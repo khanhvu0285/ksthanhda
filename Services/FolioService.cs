@@ -218,7 +218,7 @@ public sealed class FolioService : IFolioService
 
             if (string.IsNullOrWhiteSpace(dienGiai))
             {
-                dienGiai = $"Phụ thu quá giờ P.{folio.SoPhong}";
+                dienGiai = $"Phụ thu quá giờ {RoomDisplayHelper.FormatRoom(folio.SoPhong, folio.Tang)}";
             }
         }
         else if (model.LoaiDong == (int)LoaiDongFolioEnum.DichVu && model.DichVuId.HasValue && model.DichVuId.Value != Guid.Empty)
@@ -293,7 +293,7 @@ public sealed class FolioService : IFolioService
             "ChiTietFolio",
             createLine.Data,
             hanhDong,
-            $"Folio P.{folio.SoPhong} ({folio.TenKhachHang}): {dienGiai} x{model.SoLuong:0.##} = {thanhTien:#,##0}đ"
+            $"Folio {RoomDisplayHelper.FormatRoom(folio.SoPhong, folio.Tang)} ({folio.TenKhachHang}): {dienGiai} x{model.SoLuong:0.##} = {thanhTien:#,##0}đ"
             + (string.IsNullOrWhiteSpace(model.LyDoDieuChinh) ? "" : $" | Lý do: {model.LyDoDieuChinh.Trim()}"),
             transaction: tx.Transaction,
             connection: tx.Connection,
@@ -416,7 +416,7 @@ public sealed class FolioService : IFolioService
             "ChiTietFolio",
             model.ChiTietFolioId,
             "SuaChiTietFolio",
-            $"Sửa dòng Folio P.{folio.SoPhong} ({folio.TenKhachHang}): {dienGiai} | SL {(existing.SoLuong ?? 0m):0.##} -> {model.SoLuong:0.##}, Thành tiền {(existing.ThanhTien ?? 0m):#,##0}đ -> {newTotal:#,##0}đ",
+            $"Sửa dòng Folio {RoomDisplayHelper.FormatRoom(folio.SoPhong, folio.Tang)} ({folio.TenKhachHang}): {dienGiai} | SL {(existing.SoLuong ?? 0m):0.##} -> {model.SoLuong:0.##}, Thành tiền {(existing.ThanhTien ?? 0m):#,##0}đ -> {newTotal:#,##0}đ",
             duLieuCu: duLieuCu,
             duLieuMoi: duLieuMoi,
             transaction: tx.Transaction,
@@ -483,7 +483,7 @@ public sealed class FolioService : IFolioService
             "ChiTietFolio",
             model.ChiTietFolioId,
             "XoaChiTietFolio",
-            $"Xóa dòng Folio P.{folio.SoPhong} ({folio.TenKhachHang}): {existing.DienGiai} x{(existing.SoLuong ?? 0m):0.##} = {(existing.ThanhTien ?? 0m):#,##0}đ",
+            $"Xóa dòng Folio {RoomDisplayHelper.FormatRoom(folio.SoPhong, folio.Tang)} ({folio.TenKhachHang}): {existing.DienGiai} x{(existing.SoLuong ?? 0m):0.##} = {(existing.ThanhTien ?? 0m):#,##0}đ",
             duLieuCu: duLieuCu,
             transaction: tx.Transaction,
             connection: tx.Connection,
@@ -626,7 +626,7 @@ public sealed class FolioService : IFolioService
             "ThanhToan",
             payRes.Data,
             model.LoaiGiaoDich == (int)LoaiGiaoDichEnum.HoanTien ? "HoanTien" : "ThuTien",
-            $"{EnumExtensions.GetLoaiGiaoDichDescription(model.LoaiGiaoDich)} {model.SoTien:#,##0}đ ({EnumExtensions.GetPhuongThucDescription(model.PhuongThuc)}) cho P.{folio.SoPhong} ({folio.TenKhachHang}).",
+            $"{EnumExtensions.GetLoaiGiaoDichDescription(model.LoaiGiaoDich)} {model.SoTien:#,##0}đ ({EnumExtensions.GetPhuongThucDescription(model.PhuongThuc)}) cho {RoomDisplayHelper.FormatRoom(folio.SoPhong, folio.Tang)} ({folio.TenKhachHang}).",
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);

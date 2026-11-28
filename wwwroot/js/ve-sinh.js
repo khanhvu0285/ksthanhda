@@ -100,4 +100,50 @@
             }
         });
     }
+
+    const quickBar = document.getElementById('vsQuickFilters');
+    const quickEmpty = document.getElementById('vsQuickEmpty');
+    if (quickBar) {
+        const chips = quickBar.querySelectorAll('.vs-quick-chip');
+        const roomRows = document.querySelectorAll('#vsMobileList .vs-mobile-card, .ops-table tbody .ops-row');
+
+        function applyQuickFilter(mode) {
+            chips.forEach(function (c) {
+                c.classList.toggle('is-active', c.dataset.vsFilter === mode);
+            });
+
+            let visibleCount = 0;
+            roomRows.forEach(function (el) {
+                const status = el.dataset.status || '';
+                const tang = el.dataset.tang || '';
+                let match = true;
+                if (mode === 'priority') {
+                    match = status === '3' || status === '4';
+                } else if (mode.startsWith('status-')) {
+                    match = status === mode.slice(7);
+                } else if (mode.startsWith('floor-')) {
+                    match = tang === mode.slice(6);
+                }
+                el.classList.toggle('d-none', !match);
+                if (match && el.classList.contains('vs-mobile-card')) {
+                    visibleCount++;
+                }
+            });
+
+            if (visibleCount === 0) {
+                document.querySelectorAll('.ops-table tbody .ops-row').forEach(function (el) {
+                    if (!el.classList.contains('d-none')) visibleCount++;
+                });
+            }
+            if (quickEmpty) {
+                quickEmpty.classList.toggle('d-none', visibleCount > 0 || roomRows.length === 0);
+            }
+        }
+
+        chips.forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                applyQuickFilter(chip.dataset.vsFilter || 'all');
+            });
+        });
+    }
 })();

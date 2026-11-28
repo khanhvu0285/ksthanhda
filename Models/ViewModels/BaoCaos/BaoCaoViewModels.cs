@@ -60,6 +60,7 @@ public class LuuTruKhongHoaDonItem
     public Guid LuuTruId { get; set; }
     public Guid? FolioId { get; set; }
     public string SoPhong { get; set; } = string.Empty;
+    public int? Tang { get; set; }
     public string TenKhachHang { get; set; } = string.Empty;
     public DateTime? GioNhanPhong { get; set; }
     public DateTime? GioTraThucTe { get; set; }
@@ -73,6 +74,7 @@ public class DieuChinhFolioItem
 {
     public Guid FolioId { get; set; }
     public string SoPhong { get; set; } = string.Empty;
+    public int? Tang { get; set; }
     public string TenKhachHang { get; set; } = string.Empty;
     public int LoaiDong { get; set; }
     public string DienGiai { get; set; } = string.Empty;

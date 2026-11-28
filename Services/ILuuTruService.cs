@@ -45,4 +45,9 @@ public interface ILuuTruService
         Guid luuTruKhachId,
         Guid luuTruId,
         CancellationToken cancellationToken = default);
+
+    Task<Result> DoiNguoiDaiDienAsync(
+        string currentUser,
+        DoiNguoiDaiDienViewModel model,
+        CancellationToken cancellationToken = default);
 }

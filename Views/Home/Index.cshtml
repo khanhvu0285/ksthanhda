@@ -727,7 +727,7 @@
                                     <span class="dash-alert-dot" aria-hidden="true"></span>
                                     <div class="dash-alert-body">
                                         <div class="dash-alert-top">
-                                            <span class="dash-alert-room">Phòng @alert.RoomNumber</span>
+                                            <span class="dash-alert-room">@RoomDisplayHelper.FormatRoom(alert.RoomNumber, alert.Floor)</span>
                                             <span class="dash-severity">@alert.Severity</span>
                                         </div>
                                         <p class="dash-alert-desc">@alert.Description</p>

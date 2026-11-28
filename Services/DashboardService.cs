@@ -125,6 +125,7 @@ public sealed class DashboardService : IDashboardService
             .Take(8)
             .Select(a => new StaticAlertPreviewItem(
                 a.SoPhong ?? "---",
+                a.Tang,
                 EnumExtensions.GetLoaiCanhBaoDescription(a.LoaiCanhBao),
                 EnumExtensions.GetMucDoCanhBaoDescription(a.MucDo),
                 a.MoTa ?? string.Empty,

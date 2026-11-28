@@ -28,6 +28,7 @@
             </div>
         </div>
         <partial name="_HelpDrawer" />
+        <partial name="_CccdQrModal" />
     }
     else
     {
@@ -44,6 +45,8 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     @if (User.Identity?.IsAuthenticated == true)
     {
+        <script src="~/lib/jsqr/jsQR.js" asp-append-version="true"></script>
+        <script src="~/js/cccd-qr.js" asp-append-version="true"></script>
         <script src="~/js/contextual-help.js" asp-append-version="true"></script>
     }
     @await RenderSectionAsync("Scripts", required: false)

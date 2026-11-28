@@ -5,6 +5,7 @@ public class CanhBaoDoiSoat
     public Guid? CanhBaoId { get; set; }
     public Guid? PhongId { get; set; }
     public string? SoPhong { get; set; }
+    public int? Tang { get; set; }
     public int? LoaiCanhBao { get; set; }
     public int? MucDo { get; set; }
     public string? MoTa { get; set; }

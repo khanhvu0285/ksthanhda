@@ -126,6 +126,8 @@ public class PhongController : BaseMvcController
             lichSuId = x.LichSuId,
             phongId = x.PhongId,
             soPhong = x.SoPhong ?? "---",
+            tang = x.Tang,
+            roomLabel = RoomDisplayHelper.FormatRoom(x.SoPhong, x.Tang),
             tuTrangThai = x.TuTrangThai,
             tuTrangThaiText = x.TuTrangThai.HasValue
                 ? EnumExtensions.GetTrangThaiPhongDescription(x.TuTrangThai)

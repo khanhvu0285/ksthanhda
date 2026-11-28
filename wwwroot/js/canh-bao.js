@@ -53,7 +53,7 @@
         btn.addEventListener('click', function () {
             if (errBox) { errBox.textContent = ''; errBox.classList.add('d-none'); }
             document.getElementById('xlCanhBaoId').value = btn.dataset.id || '';
-            document.getElementById('xlSoPhong').textContent = btn.dataset.sophong || '';
+            document.getElementById('xlSoPhong').textContent = btn.dataset.roomlabel || ('P.' + (btn.dataset.sophong || ''));
             document.getElementById('xlMoTaBox').textContent = btn.dataset.mota || '';
             document.getElementById('xlGhiChu').value = '';
             if (modal) modal.show();

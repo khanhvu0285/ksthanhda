@@ -10,6 +10,7 @@
     const khSelectEl = document.getElementById('npKhachHangId');
     const quickBoxEl = document.getElementById('npQuickGuestBox');
     const bookingKhIdEl = document.getElementById('npBookingKhachId');
+    const restoreBookingBtn = document.getElementById('npRestoreBookingGuestBtn');
 
     const prices = {
         '1': form.dataset.giagio || '0',
@@ -23,9 +24,40 @@
         });
     }
 
-    if (khSelectEl && quickBoxEl) {
-        khSelectEl.addEventListener('change', function () {
+    function syncPrimaryGuestUi() {
+        if (khSelectEl && quickBoxEl) {
             quickBoxEl.classList.toggle('d-none', !!khSelectEl.value);
+        }
+        if (restoreBookingBtn && khSelectEl && bookingKhIdEl) {
+            const isSameAsBooking = (khSelectEl.value || '').toLowerCase() === (bookingKhIdEl.value || '').toLowerCase();
+            restoreBookingBtn.classList.toggle('d-none', isSameAsBooking);
+        }
+    }
+
+    if (khSelectEl) {
+        khSelectEl.addEventListener('change', syncPrimaryGuestUi);
+        syncPrimaryGuestUi();
+    }
+
+    if (restoreBookingBtn && khSelectEl && bookingKhIdEl) {
+        restoreBookingBtn.addEventListener('click', function () {
+            khSelectEl.value = bookingKhIdEl.value || '';
+            khSelectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+    }
+
+    if (window.HotelCccdQr) {
+        window.HotelCccdQr.bindGuestForm({
+            scanBtnEl: document.getElementById('npPrimaryQrScanBtn'),
+            hoTenEl: document.getElementById('npTenKhachMoi'),
+            soGiayToEl: document.getElementById('npCccdMoi'),
+            fileTruocEl: document.getElementById('npFileCccdTruoc'),
+            onBeforeFill: function () {
+                if (khSelectEl && khSelectEl.value) {
+                    khSelectEl.value = '';
+                    khSelectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
         });
     }
 
@@ -40,16 +72,15 @@
             primaryNameInputId: 'npTenKhachMoi',
             primarySdtInputId: 'npSdtMoi',
             primaryCccdInputId: 'npCccdMoi',
-            getBookingPrimaryId: function () { return bookingKhIdEl ? bookingKhIdEl.value : ''; }
+            primaryFileTruocInputId: 'npFileCccdTruoc',
+            primaryFileSauInputId: 'npFileCccdSau',
+            editPrimaryBtnId: 'npEditPrimaryBtn',
+            getBookingPrimaryId: function () { return khSelectEl ? (khSelectEl.value || '') : (bookingKhIdEl ? bookingKhIdEl.value : ''); }
         })
         : null;
 
     if (roster) {
         roster.reset(1);
-        if (bookingKhIdEl) {
-            const labelEl = document.querySelector('#nhanPhongForm .app-card .fw-bold.text-dark');
-            roster.setPrimaryBookingLabel(labelEl ? labelEl.textContent.trim() : '');
-        }
     }
 
     function showError(msg) {
@@ -68,7 +99,12 @@
 
         const fd = new FormData(form);
         if (roster) {
-            const rosterRes = roster.appendToFormData(fd);
+            let rosterRes = roster.appendToFormData(fd);
+            if (!rosterRes.ok && rosterRes.needsConfirm) {
+                const confirmed = await roster.confirmOverCapacity(rosterRes.total);
+                if (!confirmed) return;
+                rosterRes = roster.appendToFormData(fd);
+            }
             if (!rosterRes.ok) {
                 showError(rosterRes.message);
                 return;

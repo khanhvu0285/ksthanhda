@@ -95,7 +95,7 @@ public sealed class LuuTruService : ILuuTruService
             .ThenBy(p => p.SoPhong)
             .Select(p => new SelectOptionItem(
                 p.PhongId!.Value.ToString(),
-                $"P.{p.SoPhong} — {p.TenLoaiPhong} ({EnumExtensions.GetTrangThaiPhongDescription(p.TrangThaiPhong)})"))
+                $"{RoomDisplayHelper.FormatRoom(p.SoPhong, p.Tang)} — {p.TenLoaiPhong} ({EnumExtensions.GetTrangThaiPhongDescription(p.TrangThaiPhong)})"))
             .ToList();
 
         var khs = await _khachHangs.GetListKhachHangAsync(trangThai: 1, cancellationToken: cancellationToken);
@@ -247,14 +247,14 @@ public sealed class LuuTruService : ILuuTruService
             or (int)TrangThaiPhongEnum.DaDat))
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái {EnumExtensions.GetTrangThaiPhongDescription(phong.TrangThaiPhong)}, chưa sẵn sàng để Check-in.");
+            return Result<Guid>.Fail(400, $"Phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} đang ở trạng thái {EnumExtensions.GetTrangThaiPhongDescription(phong.TrangThaiPhong)}, chưa sẵn sàng để Check-in.");
         }
 
         if (phong.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat
             && (!model.DatPhongId.HasValue || model.DatPhongId.Value == Guid.Empty))
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt, vui lòng Check-in từ mục Đặt phòng hoặc hủy phiếu đặt trước.");
+            return Result<Guid>.Fail(400, $"Phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} đang ở trạng thái Đã đặt, vui lòng Check-in từ mục Đặt phòng hoặc hủy phiếu đặt trước.");
         }
 
         var khachHangId = model.KhachHangId ?? Guid.Empty;
@@ -397,10 +397,14 @@ public sealed class LuuTruService : ILuuTruService
 
         var totalGuests = Math.Max(model.SoNguoiO, 1 + coGuestIds.Count);
         var maxGuests = loaiPhong?.SoKhachToiDa is > 0 ? loaiPhong.SoKhachToiDa.Value : 2;
-        if (totalGuests > maxGuests)
+        var isOverCapacity = totalGuests > maxGuests;
+        if (isOverCapacity && !model.XacNhanVuotSucChua)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, $"Loại phòng '{loaiPhong?.TenLoaiPhong ?? "tiêu chuẩn"}' chỉ cho phép tối đa {maxGuests} khách/phòng (đang nhập {totalGuests} khách).");
+            return Result<Guid>.Fail(
+                400,
+                $"Loại phòng '{loaiPhong?.TenLoaiPhong ?? "tiêu chuẩn"}' quy định tối đa {maxGuests} khách/phòng (đang nhập {totalGuests} khách). Vui lòng xác nhận nếu muốn tiếp tục.",
+                ["OVER_CAPACITY"]);
         }
 
         var nowLocal = DateTime.Now;
@@ -496,7 +500,7 @@ public sealed class LuuTruService : ILuuTruService
             {
                 FolioId = folioRes.Data,
                 LoaiDong = (int)LoaiDongFolioEnum.TienPhong,
-                DienGiai = $"Tiền phòng P.{phong.SoPhong} ({hinhThucText})",
+                DienGiai = $"Tiền phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} ({hinhThucText})",
                 SoLuong = 1m,
                 DonGia = donGiaApDung,
                 NgayNghiepVu = businessDate,
@@ -643,13 +647,13 @@ public sealed class LuuTruService : ILuuTruService
             "LuuTru",
             createLt.Data,
             "NhanPhong",
-            $"Nhận phòng P.{phong.SoPhong} cho khách {khachTen}, gói {hinhThucText}, giá {donGiaApDung:#,##0}đ, xuất HĐ: {(model.CoXuatHoaDon ? "Có" : "Không")}.",
+            $"Nhận phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} cho khách {khachTen}, gói {hinhThucText}, giá {donGiaApDung:#,##0}đ, {totalGuests} khách{(isOverCapacity ? $" (vượt chuẩn {maxGuests} khách, đã xác nhận)" : "")}, xuất HĐ: {(model.CoXuatHoaDon ? "Có" : "Không")}.",
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
-        return Result<Guid>.Ok(createLt.Data, $"Nhận phòng P.{phong.SoPhong} thành công.");
+        return Result<Guid>.Ok(createLt.Data, $"Nhận phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} thành công.");
     }
 
     public async Task<Result> DoiPhongAsync(
@@ -700,17 +704,20 @@ public sealed class LuuTruService : ILuuTruService
         if (denPhong.TrangThaiPhong is not ((int)TrangThaiPhongEnum.PhongTrong or (int)TrangThaiPhongEnum.SanSangDonKhach))
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result.Fail(400, $"Phòng P.{denPhong.SoPhong} chưa sẵn sàng để chuyển khách sang.");
+            return Result.Fail(400, $"Phòng {RoomDisplayHelper.FormatRoom(denPhong.SoPhong, denPhong.Tang)} chưa sẵn sàng để chuyển khách sang.");
         }
 
         var loaiMoi = await _loaiPhongs.GetItemLoaiPhongAsync(denPhong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken);
         var maxGuestsDest = loaiMoi?.SoKhachToiDa is > 0 ? loaiMoi.SoKhachToiDa.Value : 2;
         var currentStayGuests = await _luuTrus.GetListLuuTruKhachAsync(luuTru.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
         var guestCount = Math.Max(luuTru.SoNguoiO ?? 1, currentStayGuests.Count);
-        if (guestCount > maxGuestsDest)
+        if (guestCount > maxGuestsDest && !model.XacNhanVuotSucChua)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result.Fail(400, $"Phòng đích P.{denPhong.SoPhong} ({loaiMoi?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuestsDest} khách (lượt lưu trú hiện có {guestCount} khách).");
+            return Result.Fail(
+                400,
+                $"Phòng đích {RoomDisplayHelper.FormatRoom(denPhong.SoPhong, denPhong.Tang)} ({loaiMoi?.TenLoaiPhong}) quy định tối đa {maxGuestsDest} khách (lượt lưu trú hiện có {guestCount} khách).",
+                ["OVER_CAPACITY"]);
         }
 
         var newPrice = luuTru.DonGiaApDung ?? 0m;
@@ -754,7 +761,7 @@ public sealed class LuuTruService : ILuuTruService
                 DenTrangThai = (int)TrangThaiPhongEnum.ChoDonPhong,
                 HanhDongNguon = "DoiPhong",
                 LuuTruId = luuTru.LuuTruId,
-                GhiChu = $"Khách chuyển sang P.{denPhong.SoPhong}: {model.LyDo.Trim()}",
+                GhiChu = $"Khách chuyển sang {RoomDisplayHelper.FormatRoom(denPhong.SoPhong, denPhong.Tang)}: {model.LyDo.Trim()}",
                 CurrentUser = currentUser
             },
             tx.Transaction,
@@ -774,7 +781,7 @@ public sealed class LuuTruService : ILuuTruService
                 DenTrangThai = (int)TrangThaiPhongEnum.DangCoKhach,
                 HanhDongNguon = "DoiPhong",
                 LuuTruId = luuTru.LuuTruId,
-                GhiChu = $"Khách chuyển từ P.{tuPhong.SoPhong} sang: {model.LyDo.Trim()}",
+                GhiChu = $"Khách chuyển từ {RoomDisplayHelper.FormatRoom(tuPhong.SoPhong, tuPhong.Tang)} sang: {model.LyDo.Trim()}",
                 CurrentUser = currentUser
             },
             tx.Transaction,
@@ -799,13 +806,13 @@ public sealed class LuuTruService : ILuuTruService
             "LuuTru",
             luuTru.LuuTruId,
             "DoiPhong",
-            $"Đổi phòng khách {luuTru.TenKhachHang} từ P.{tuPhong.SoPhong} sang P.{denPhong.SoPhong}. Lý do: {model.LyDo.Trim()}",
+            $"Đổi phòng khách {luuTru.TenKhachHang} từ {RoomDisplayHelper.FormatRoom(tuPhong.SoPhong, tuPhong.Tang)} sang {RoomDisplayHelper.FormatRoom(denPhong.SoPhong, denPhong.Tang)}. Lý do: {model.LyDo.Trim()}",
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
-        return Result.Ok($"Đã chuyển khách từ P.{tuPhong.SoPhong} sang P.{denPhong.SoPhong}.");
+        return Result.Ok($"Đã chuyển khách từ {RoomDisplayHelper.FormatRoom(tuPhong.SoPhong, tuPhong.Tang)} sang {RoomDisplayHelper.FormatRoom(denPhong.SoPhong, denPhong.Tang)}.");
     }
 
     public async Task<Result> CheckOutAsync(
@@ -1000,13 +1007,13 @@ public sealed class LuuTruService : ILuuTruService
             "LuuTru",
             luuTru.LuuTruId,
             "TraPhong",
-            $"Trả phòng P.{luuTru.SoPhong} ({luuTru.TenKhachHang}). Phụ thu quá giờ: {model.PhuThuQuaGio:#,##0}đ, thu thêm: {model.ThuThemTien:#,##0}đ, xuất HĐ: {(model.CoXuatHoaDon ? "Có" : "Không")}.",
+            $"Trả phòng {RoomDisplayHelper.FormatRoom(luuTru.SoPhong, luuTru.Tang)} ({luuTru.TenKhachHang}). Phụ thu quá giờ: {model.PhuThuQuaGio:#,##0}đ, thu thêm: {model.ThuThemTien:#,##0}đ, xuất HĐ: {(model.CoXuatHoaDon ? "Có" : "Không")}.",
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
-        return Result.Ok($"Đã trả phòng P.{luuTru.SoPhong} và chuyển sang Chờ dọn phòng.");
+        return Result.Ok($"Đã trả phòng {RoomDisplayHelper.FormatRoom(luuTru.SoPhong, luuTru.Tang)} và chuyển sang Chờ dọn phòng.");
     }
 
     public async Task<Result<Guid>> ThemKhachOGhepAsync(
@@ -1061,10 +1068,13 @@ public sealed class LuuTruService : ILuuTruService
                 : null;
             var maxGuests = loaiPhong?.SoKhachToiDa is > 0 ? loaiPhong.SoKhachToiDa.Value : 2;
             var existingGuests = await _luuTrus.GetListLuuTruKhachAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
-            if (existingGuests.Count >= maxGuests)
+            if (existingGuests.Count >= maxGuests && !model.XacNhanVuotSucChua)
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result<Guid>.Fail(400, $"Phòng P.{phong?.SoPhong} ({loaiPhong?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuests} khách (hiện đã có {existingGuests.Count} khách).");
+                return Result<Guid>.Fail(
+                    400,
+                    $"Phòng {RoomDisplayHelper.FormatRoom(phong?.SoPhong, phong?.Tang)} ({loaiPhong?.TenLoaiPhong}) quy định tối đa {maxGuests} khách (hiện đã có {existingGuests.Count} khách).",
+                    ["OVER_CAPACITY"]);
             }
         }
 
@@ -1141,13 +1151,13 @@ public sealed class LuuTruService : ILuuTruService
             "LuuTruKhach",
             addRes.Data,
             "ThemKhachLuuTru",
-            $"Xếp thêm khách {khachTen} vào phòng P.{luuTru.SoPhong}.",
+            $"Xếp thêm khách {khachTen} vào phòng {RoomDisplayHelper.FormatRoom(luuTru.SoPhong, luuTru.Tang)}.",
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
-        return Result<Guid>.Ok(addRes.Data, $"Đã xếp khách {khachTen} vào phòng P.{luuTru.SoPhong}.");
+        return Result<Guid>.Ok(addRes.Data, $"Đã xếp khách {khachTen} vào phòng {RoomDisplayHelper.FormatRoom(luuTru.SoPhong, luuTru.Tang)}.");
     }
 
     public async Task<Result> XoaKhachOGhepAsync(
@@ -1195,12 +1205,127 @@ public sealed class LuuTruService : ILuuTruService
             "LuuTruKhach",
             luuTruKhachId,
             "XoaKhachLuuTru",
-            $"Gỡ 1 khách ở cùng khỏi phòng P.{luuTru.SoPhong}.",
+            $"Gỡ 1 khách ở cùng khỏi phòng {RoomDisplayHelper.FormatRoom(luuTru.SoPhong, luuTru.Tang)}.",
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
         return delRes;
+    }
+
+    public async Task<Result> DoiNguoiDaiDienAsync(
+        string currentUser,
+        DoiNguoiDaiDienViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép đổi người đại diện phòng.");
+        }
+
+        if ((model.KhachHangId is null || model.KhachHangId == Guid.Empty)
+            && string.IsNullOrWhiteSpace(model.TenKhachMoi))
+        {
+            return Result.Fail(400, "Vui lòng chọn khách hàng hoặc nhập tên người đại diện mới.");
+        }
+
+        var frontBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatTruoc, "CCCD mặt trước", cancellationToken);
+        if (!frontBytesRes.Success)
+        {
+            return Result.Fail(frontBytesRes.Code, frontBytesRes.Message ?? "Ảnh CCCD mặt trước không hợp lệ.");
+        }
+
+        var backBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatSau, "CCCD mặt sau", cancellationToken);
+        if (!backBytesRes.Success)
+        {
+            return Result.Fail(backBytesRes.Code, backBytesRes.Message ?? "Ảnh CCCD mặt sau không hợp lệ.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var luuTru = await _luuTrus.GetItemLuuTruAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        if (luuTru is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
+        }
+
+        if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Chỉ có thể đổi người đại diện khi khách đang lưu trú.");
+        }
+
+        var khachHangId = model.KhachHangId ?? Guid.Empty;
+        var khachTen = model.TenKhachMoi?.Trim() ?? string.Empty;
+
+        if (khachHangId == Guid.Empty)
+        {
+            var newKh = await _khachHangs.CreateItemKhachHangAsync(
+                new KhachHang
+                {
+                    HoTen = khachTen,
+                    SoDienThoai = model.SoDienThoaiMoi?.Trim(),
+                    SoGiayTo = model.SoGiayToMoi?.Trim(),
+                    CccdMatTruoc = frontBytesRes.Data,
+                    CccdMatSau = backBytesRes.Data,
+                    TrangThai = 1,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!newKh.Success || newKh.Data == Guid.Empty)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(newKh.Code, newKh.Message ?? "Không thể tạo nhanh khách hàng.");
+            }
+            khachHangId = newKh.Data;
+        }
+        else
+        {
+            var existingKh = await _khachHangs.GetItemKhachHangAsync(khachHangId, tx.Transaction, tx.Connection, cancellationToken);
+            if (existingKh is null)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(404, "Không tìm thấy khách hàng được chọn.");
+            }
+            khachTen = existingKh.HoTen ?? string.Empty;
+        }
+
+        var res = await _luuTrus.UpdateItemLuuTruDaiDienAsync(
+            new LuuTru
+            {
+                LuuTruId = model.LuuTruId,
+                KhachHangId = khachHangId,
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!res.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return res;
+        }
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "LuuTru",
+            model.LuuTruId,
+            "DoiNguoiDaiDien",
+            $"Đổi người đại diện phòng {RoomDisplayHelper.FormatRoom(luuTru.SoPhong, luuTru.Tang)}: {luuTru.TenKhachHang} -> {khachTen}.",
+            duLieuCu: $"KhachHangId={luuTru.KhachHangId}; TenKhachHang={luuTru.TenKhachHang}",
+            duLieuMoi: $"KhachHangId={khachHangId}; TenKhachHang={khachTen}",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return Result.Ok($"Đã đổi người đại diện {RoomDisplayHelper.FormatRoom(luuTru.SoPhong, luuTru.Tang)} sang {khachTen}.");
     }
 }

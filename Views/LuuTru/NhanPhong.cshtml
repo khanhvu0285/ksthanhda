@@ -1,7 +1,7 @@
 @model Hotel.Models.ViewModels.LuuTrus.LuuTruNhanPhongViewModel
 @using Hotel.Common
 @{
-    ViewData["Title"] = $"Nhận phòng P.{Model.Phong.SoPhong}";
+    ViewData["Title"] = $"Nhận phòng {RoomDisplayHelper.FormatRoom(Model.Phong.SoPhong, Model.Phong.Tang)}";
     var isBooked = Model.Booking is not null && Model.Booking.DatPhongId.HasValue;
     var giaGio = Model.LoaiPhong?.GiaGio ?? 0m;
     var giaQuaDem = Model.LoaiPhong?.GiaQuaDem ?? 0m;
@@ -29,7 +29,7 @@
             <div>
                 <h1 class="np-hero-title">
                     Nhận phòng
-                    <span class="np-room-pill">P.@Model.Phong.SoPhong</span>
+                    <span class="np-room-pill">@RoomDisplayHelper.FormatRoom(Model.Phong.SoPhong, Model.Phong.Tang)</span>
                     <span class="np-chip is-live">Check-in</span>
                 </h1>
                 <div class="np-hero-sub">
@@ -144,8 +144,8 @@
                         <div class="row g-2 mb-2">
                             <div class="col-5">
                                 <label class="form-label" for="npSoNguoiO">Số người ở <span class="text-danger">*</span></label>
-                                <input type="number" name="SoNguoiO" id="npSoNguoiO" value="1" min="1" max="@maxGuests" class="form-control form-control-sm" />
-                                <span class="np-hint">Tối đa @maxGuests khách</span>
+                                <input type="number" name="SoNguoiO" id="npSoNguoiO" value="1" min="1" max="20" class="form-control form-control-sm" />
+                                <span class="np-hint">Tiêu chuẩn tối đa @maxGuests khách (vượt chuẩn cần xác nhận)</span>
                             </div>
                             <div class="col-7">
                                 <label class="form-label" for="npGioTraDuKien">Giờ trả dự kiến</label>
@@ -175,59 +175,79 @@
                             <span class="np-step">2</span>
                             <h2 class="np-card-title">Người đại diện (Khách #1)</h2>
                         </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 cccd-qr-btn" id="npPrimaryQrScanBtn">
+                            Quét QR CCCD
+                        </button>
                     </div>
                     <div class="np-card-body">
+                        @{
+                            var bookedKhId = (isBooked && Model.Booking is not null) ? Model.Booking.KhachHangId.ToString() : "";
+                            var hasBookedInOptions = !string.IsNullOrEmpty(bookedKhId)
+                                && Model.KhachHangOptions.Any(o => string.Equals(o.Value, bookedKhId, StringComparison.OrdinalIgnoreCase));
+                        }
                         @if (isBooked && Model.Booking is not null)
                         {
-                            <input type="hidden" name="KhachHangId" id="npBookingKhachId" value="@Model.Booking.KhachHangId" />
-                            <div class="np-booked">
-                                <span class="np-avatar" aria-hidden="true">@(string.IsNullOrWhiteSpace(Model.Booking.TenKhachHang) ? "?" : Model.Booking.TenKhachHang.Trim().Substring(0, 1))</span>
-                                <div>
-                                    <div class="fw-bold text-dark np-booked-name">@Model.Booking.TenKhachHang</div>
-                                    <div class="np-booked-meta">SĐT: @(Model.Booking.SoDienThoai ?? "---") • Cố định theo phiếu đặt phòng</div>
+                            <input type="hidden" id="npBookingKhachId" value="@bookedKhId" />
+                            <div class="np-booked mb-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="np-avatar" aria-hidden="true">@(string.IsNullOrWhiteSpace(Model.Booking.TenKhachHang) ? "?" : Model.Booking.TenKhachHang.Trim().Substring(0, 1))</span>
+                                    <div>
+                                        <div class="fw-bold text-dark np-booked-name">@Model.Booking.TenKhachHang</div>
+                                        <div class="np-booked-meta">SĐT: @(Model.Booking.SoDienThoai ?? "---") • Mặc định theo phiếu đặt (có thể đổi người ở thực tế bên dưới)</div>
+                                    </div>
                                 </div>
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary d-none"
+                                        id="npRestoreBookingGuestBtn"
+                                        data-khachid="@bookedKhId">
+                                    Khôi phục người đặt
+                                </button>
                             </div>
                         }
-                        else
-                        {
-                            <div class="mb-2">
-                                <label class="form-label" for="npKhachHangId">Chọn khách hàng có sẵn <span class="dp-label-tip">Gõ để tìm</span></label>
-                                <select name="KhachHangId" id="npKhachHangId" class="form-select form-select-sm" data-dp-combo data-placeholder="Chọn khách hàng có sẵn">
-                                    <option value="">-- Nhập nhanh khách mới bên dưới --</option>
-                                    @foreach (var kh in Model.KhachHangOptions)
-                                    {
-                                        <option value="@kh.Value">@kh.Text</option>
-                                    }
-                                </select>
-                            </div>
 
-                            <div id="npQuickGuestBox" class="np-quick-box">
-                                <div class="mb-2">
-                                    <label class="form-label" for="npTenKhachMoi">Họ và tên <span class="text-danger">*</span></label>
-                                    <input type="text" name="TenKhachMoi" id="npTenKhachMoi" class="form-control form-control-sm" maxlength="120" placeholder="Nguyễn Văn A..." />
+                        <div class="mb-2">
+                            <label class="form-label" for="npKhachHangId">Chọn khách hàng có sẵn <span class="dp-label-tip">Gõ để tìm</span></label>
+                            <select name="KhachHangId" id="npKhachHangId" class="form-select form-select-sm" data-dp-combo data-placeholder="Chọn khách hàng có sẵn">
+                                <option value="">-- Nhập nhanh khách mới bên dưới --</option>
+                                @if (isBooked && Model.Booking is not null && !hasBookedInOptions)
+                                {
+                                    <option value="@bookedKhId" selected>@Model.Booking.TenKhachHang (@(Model.Booking.SoDienThoai ?? "---"))</option>
+                                }
+                                @foreach (var kh in Model.KhachHangOptions)
+                                {
+                                    var isSelected = !string.IsNullOrEmpty(bookedKhId)
+                                        && string.Equals(kh.Value, bookedKhId, StringComparison.OrdinalIgnoreCase);
+                                    <option value="@kh.Value" selected="@(isSelected ? "selected" : null)">@kh.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div id="npQuickGuestBox" class="np-quick-box @(string.IsNullOrEmpty(bookedKhId) ? "" : "d-none")">
+                            <div class="mb-2">
+                                <label class="form-label" for="npTenKhachMoi">Họ và tên <span class="text-danger">*</span></label>
+                                <input type="text" name="TenKhachMoi" id="npTenKhachMoi" class="form-control form-control-sm" maxlength="120" placeholder="Nguyễn Văn A..." />
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label" for="npSdtMoi">Số điện thoại</label>
+                                    <input type="text" name="SoDienThoaiMoi" id="npSdtMoi" class="form-control form-control-sm" maxlength="20" />
                                 </div>
-                                <div class="row g-2 mb-2">
-                                    <div class="col-6">
-                                        <label class="form-label" for="npSdtMoi">Số điện thoại</label>
-                                        <input type="text" name="SoDienThoaiMoi" id="npSdtMoi" class="form-control form-control-sm" maxlength="20" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label" for="npCccdMoi">Số CCCD / Giấy tờ</label>
-                                        <input type="text" name="SoGiayToMoi" id="npCccdMoi" class="form-control form-control-sm" maxlength="30" />
-                                    </div>
-                                </div>
-                                <div class="row g-2">
-                                    <div class="col-6">
-                                        <label class="form-label" for="npFileCccdTruoc">Ảnh CCCD mặt trước</label>
-                                        <input type="file" id="npFileCccdTruoc" name="FileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label" for="npFileCccdSau">Ảnh CCCD mặt sau</label>
-                                        <input type="file" id="npFileCccdSau" name="FileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                                    </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="npCccdMoi">Số CCCD / Giấy tờ</label>
+                                    <input type="text" name="SoGiayToMoi" id="npCccdMoi" class="form-control form-control-sm" maxlength="30" />
                                 </div>
                             </div>
-                        }
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label" for="npFileCccdTruoc">Ảnh CCCD mặt trước</label>
+                                    <input type="file" id="npFileCccdTruoc" name="FileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="npFileCccdSau">Ảnh CCCD mặt sau</label>
+                                    <input type="file" id="npFileCccdSau" name="FileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -256,8 +276,8 @@
                                         <th style="width: 44px;" class="text-center">STT</th>
                                         <th>Họ tên</th>
                                         <th>SĐT / CCCD</th>
-                                        <th style="width: 108px;">Vai trò</th>
-                                        <th style="width: 108px;" class="text-center">Thao tác</th>
+                                        <th style="width: 112px; white-space: nowrap;">Vai trò</th>
+                                        <th style="width: 1%; white-space: nowrap;" class="text-end">Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody id="npRosterTbody">
@@ -266,7 +286,9 @@
                                         <td id="npPrimaryGuestName" class="fw-semibold text-dark">(Chưa nhập tên đại diện)</td>
                                         <td id="npPrimaryGuestContact" class="text-muted">---</td>
                                         <td><span class="badge bg-primary-subtle text-primary-emphasis">Đại diện</span></td>
-                                        <td class="text-center text-muted">---</td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" class="btn btn-sm btn-action-edit" id="npEditPrimaryBtn" title="Sửa hoặc đổi người đại diện ở bước 2">Sửa</button>
+                                        </td>
                                     </tr>
                                 </tbody>
                                 <tbody id="npCoGuestTbody"></tbody>

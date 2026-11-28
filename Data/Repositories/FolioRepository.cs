@@ -63,6 +63,9 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
                 SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                     ? reader["SoPhong"].ToString()
                     : null,
+                Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                    ? Convert.ToInt32(reader["Tang"])
+                    : null,
                 TenKhachHang = HasColumn(reader, "TenKhachHang") && reader["TenKhachHang"] != DBNull.Value
                     ? reader["TenKhachHang"].ToString()
                     : null,
@@ -101,7 +104,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
         const string sql = """
             SELECT *
             FROM [TC].[GetListFolio](@NgayNghiepVu, @TrangThai)
-            ORDER BY [NgayNghiepVu] DESC, [SoPhong];
+            ORDER BY [NgayNghiepVu] DESC, [Tang], [SoPhong];
             """;
 
         var conn = (SqlConnection?)(connection ?? _dbHelper.GetConnection());
@@ -134,6 +137,9 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
                         : null,
                     SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                         ? reader["SoPhong"].ToString()
+                        : null,
+                    Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                        ? Convert.ToInt32(reader["Tang"])
                         : null,
                     TenKhachHang = HasColumn(reader, "TenKhachHang") && reader["TenKhachHang"] != DBNull.Value
                         ? reader["TenKhachHang"].ToString()

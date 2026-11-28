@@ -163,6 +163,10 @@
                             <tr>
                                 <td>
                                     <span class="fo-room-num">P.@f.SoPhong</span>
+                                    @if (f.Tang.HasValue)
+                                    {
+                                        <div class="fo-sub">Tầng @f.Tang</div>
+                                    }
                                 </td>
                                 <td class="fo-guest-name">@f.TenKhachHang</td>
                                 <td class="fo-sub">@(f.NgayNghiepVu?.ToString("dd/MM/yyyy"))</td>

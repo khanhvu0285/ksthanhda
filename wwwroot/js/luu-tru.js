@@ -29,7 +29,7 @@
         btn.addEventListener('click', function () {
             if (dpError) { dpError.textContent = ''; dpError.classList.add('d-none'); }
             document.getElementById('doiPhongLuuTruId').value = btn.dataset.id || '';
-            document.getElementById('dpCurrentRoomLabel').textContent = 'P.' + (btn.dataset.sophong || '');
+            document.getElementById('dpCurrentRoomLabel').textContent = btn.dataset.roomlabel || ('P.' + (btn.dataset.sophong || ''));
             document.getElementById('dpGuestLabel').textContent = btn.dataset.tenkhach || '';
             document.getElementById('doiPhongLyDo').value = '';
             if (dpModal) dpModal.show();
@@ -50,7 +50,7 @@
             if (coError) { coError.textContent = ''; coError.classList.add('d-none'); }
             baseDebt = Number(btn.dataset.conno || 0);
             document.getElementById('coLuuTruId').value = btn.dataset.id || '';
-            document.getElementById('coRoomLabel').textContent = 'P.' + (btn.dataset.sophong || '');
+            document.getElementById('coRoomLabel').textContent = btn.dataset.roomlabel || ('P.' + (btn.dataset.sophong || ''));
             document.getElementById('coGuestLabel').textContent = btn.dataset.tenkhach || '';
             document.getElementById('coConNoLabel').textContent = baseDebt.toLocaleString('vi-VN') + ' đ';
             document.getElementById('coPhuThuQuaGio').value = '0';
@@ -62,18 +62,36 @@
         });
     });
 
-    async function submitAjax(form, errBox, btn) {
+    async function submitAjax(form, errBox, btn, customFormData) {
         if (!form) return;
         if (errBox) { errBox.textContent = ''; errBox.classList.add('d-none'); }
         if (btn) btn.disabled = true;
         try {
+            const fd = customFormData || new FormData(form);
             const res = await fetch(form.action, {
                 method: 'POST',
-                body: new FormData(form),
+                body: fd,
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
             const payload = await res.json().catch(function () { return null; });
             if (!res.ok || !payload || !payload.success) {
+                if (payload && Array.isArray(payload.errors) && payload.errors.includes('OVER_CAPACITY')) {
+                    const msg = (payload.message || 'Phòng đích vượt số khách tối đa tiêu chuẩn.') + ' Bạn có chắc chắn muốn tiếp tục đổi phòng không?';
+                    const ok = window.HotelConfirm
+                        ? await window.HotelConfirm.ask({
+                            title: 'Cảnh báo vượt số khách tiêu chuẩn',
+                            message: msg,
+                            confirmText: 'Xác nhận đổi phòng',
+                            cancelText: 'Hủy'
+                        })
+                        : window.confirm(msg);
+                    if (ok) {
+                        const retryFd = new FormData(form);
+                        retryFd.set('XacNhanVuotSucChua', 'true');
+                        return submitAjax(form, errBox, btn, retryFd);
+                    }
+                    return;
+                }
                 if (errBox) {
                     errBox.textContent = (payload && payload.message) ? payload.message : 'Thao tác thất bại.';
                     errBox.classList.remove('d-none');

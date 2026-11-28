@@ -241,6 +241,25 @@
                     <div class="modal-body">
                         <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
 
+                        <div class="cccd-qr-bar mb-2">
+                            <button type="button" class="btn btn-sm btn-primary cccd-qr-btn" id="khCreateQrScanBtn">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+                                    <rect x="7" y="7" width="4" height="4" rx="0.5" />
+                                    <rect x="13" y="7" width="4" height="4" rx="0.5" />
+                                    <rect x="7" y="13" width="4" height="4" rx="0.5" />
+                                    <path d="M13 13h4v4h-4z" />
+                                </svg>
+                                Quét QR CCCD
+                            </button>
+                            <input type="text"
+                                   id="khCreateQrQuickInput"
+                                   class="form-control form-control-sm flex-fill"
+                                   style="min-width: 190px;"
+                                   autocomplete="off"
+                                   placeholder="Hoặc bấm vào đây quét máy đọc QR / dán mã QR CCCD..." />
+                        </div>
+
                         <div class="row g-2 mb-2">
                             <div class="col-8">
                                 <label asp-for="CreateForm.HoTen" class="form-label">
@@ -355,7 +374,12 @@
                         <input type="hidden" name="KhachHangId" id="editKhachHangId" />
 
                         <div class="mb-2">
-                            <label class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label mb-0">Họ và tên <span class="text-danger">*</span></label>
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 cccd-qr-btn" id="khEditQrScanBtn">
+                                    Quét QR CCCD
+                                </button>
+                            </div>
                             <input type="text" name="HoTen" id="editHoTen" class="form-control" maxlength="120" required />
                         </div>
 

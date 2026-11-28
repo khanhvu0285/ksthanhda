@@ -1,5 +1,59 @@
 // @ts-nocheck
 (function () {
+    const FLOOR_TAB_KEY = 'hotel.phong.activeFloorTab';
+    const floorTabsWrap = document.getElementById('phongFloorTabs');
+    const floorPanels = Array.from(document.querySelectorAll('.phong-floor[data-floor]'));
+
+    function getActiveFloorTab() {
+        const activeBtn = floorTabsWrap ? floorTabsWrap.querySelector('.phong-floor-tab.is-active') : null;
+        return activeBtn ? activeBtn.dataset.floorTab : null;
+    }
+
+    function activateFloorTab(tabKey, persist) {
+        if (!floorTabsWrap || floorPanels.length === 0) return;
+        const buttons = Array.from(floorTabsWrap.querySelectorAll('.phong-floor-tab[data-floor-tab]'));
+        const matchedBtn = buttons.find(function (b) { return b.dataset.floorTab === tabKey; }) || buttons[0];
+        if (!matchedBtn) return;
+
+        const targetKey = matchedBtn.dataset.floorTab;
+        buttons.forEach(function (btn) {
+            const active = btn === matchedBtn;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        floorPanels.forEach(function (panel) {
+            const show = targetKey === 'all' || panel.dataset.floor === targetKey;
+            panel.classList.toggle('d-none', !show);
+        });
+
+        if (persist) {
+            try {
+                window.sessionStorage.setItem(FLOOR_TAB_KEY, targetKey);
+            } catch {
+                // Ignore storage quota / private mode errors.
+            }
+        }
+    }
+
+    if (floorTabsWrap && floorPanels.length > 0) {
+        let savedTab = null;
+        try {
+            savedTab = window.sessionStorage.getItem(FLOOR_TAB_KEY);
+        } catch {
+            savedTab = null;
+        }
+        if (savedTab) {
+            activateFloorTab(savedTab, false);
+        }
+
+        floorTabsWrap.querySelectorAll('.phong-floor-tab[data-floor-tab]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                activateFloorTab(btn.dataset.floorTab, true);
+            });
+        });
+    }
+
     const filterForm = document.getElementById('phongFilterForm');
     if (filterForm) {
         filterForm.querySelectorAll('select').forEach(function (selectEl) {
@@ -67,7 +121,8 @@
             setText('savePhongModalTitle', 'Thêm phòng mới');
             setValue('savePhongId', '');
             setValue('saveSoPhong', '');
-            setValue('saveTang', '1');
+            const activeFloor = getActiveFloorTab();
+            setValue('saveTang', activeFloor && activeFloor !== 'all' ? activeFloor : '1');
             setValue('saveLoaiPhongId', '');
             setValue('saveTrangThaiPhong', '0');
             setValue('savePhongGhiChu', '');
@@ -78,7 +133,8 @@
     document.querySelectorAll('.js-open-edit-phong').forEach(function (btn) {
         btn.addEventListener('click', function () {
             hideError(saveError);
-            setText('savePhongModalTitle', 'Cập nhật phòng P.' + (btn.dataset.sophong || ''));
+            const roomLabel = btn.dataset.roomlabel || ('P.' + (btn.dataset.sophong || ''));
+            setText('savePhongModalTitle', 'Cập nhật phòng ' + roomLabel);
             setValue('savePhongId', btn.dataset.id);
             setValue('saveSoPhong', btn.dataset.sophong);
             setValue('saveTang', btn.dataset.tang || '1');
@@ -93,7 +149,7 @@
         btn.addEventListener('click', function () {
             hideError(deleteError);
             setValue('deletePhongId', btn.dataset.id);
-            setText('deletePhongLabel', 'P.' + (btn.dataset.sophong || ''));
+            setText('deletePhongLabel', btn.dataset.roomlabel || ('P.' + (btn.dataset.sophong || '')));
             if (deleteModal) deleteModal.show();
         });
     });
@@ -102,7 +158,7 @@
         btn.addEventListener('click', function () {
             hideError(statusError);
             setValue('statusPhongId', btn.dataset.id);
-            setText('statusPhongLabel', 'P.' + (btn.dataset.sophong || ''));
+            setText('statusPhongLabel', btn.dataset.roomlabel || ('P.' + (btn.dataset.sophong || '')));
             setValue('statusGhiChu', '');
 
             const selectEl = document.getElementById('statusTrangThaiMoi');
@@ -168,7 +224,7 @@
                     const tr = document.createElement('tr');
                     tr.appendChild(createCell(String(idx + 1), 'text-muted'));
                     tr.appendChild(createCell(row.createDateText || '---', 'small text-nowrap'));
-                    tr.appendChild(createCell('P.' + (row.soPhong || '---'), 'fw-semibold'));
+                    tr.appendChild(createCell(row.roomLabel || ('P.' + (row.soPhong || '---')), 'fw-semibold'));
                     tr.appendChild(createCell(row.tuTrangThaiText || 'Khởi tạo', 'small'));
                     tr.appendChild(createCell(row.denTrangThaiText || '', 'small fw-semibold text-primary'));
                     tr.appendChild(createCell(row.hanhDongNguonText || '', 'small text-secondary'));
@@ -211,6 +267,17 @@
                     : (response.status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : 'Không thể xử lý yêu cầu.');
                 showError(errorBox, msg);
                 return;
+            }
+
+            if (form === saveForm) {
+                const tangEl = document.getElementById('saveTang');
+                if (tangEl && tangEl.value) {
+                    try {
+                        window.sessionStorage.setItem(FLOOR_TAB_KEY, tangEl.value.trim());
+                    } catch {
+                        // Ignore storage errors.
+                    }
+                }
             }
 
             window.location.reload();

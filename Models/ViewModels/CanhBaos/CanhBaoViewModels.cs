@@ -36,6 +36,8 @@ public class VeSinhIndexViewModel
     public IReadOnlyList<Phong> Rooms { get; set; } = [];
     public IReadOnlyList<CanhBaoDoiSoat> Alerts { get; set; } = [];
     public IReadOnlyList<LichSuTrangThaiPhong> Histories { get; set; } = [];
+    public Dictionary<Guid, LichSuTrangThaiPhong> LatestLogByPhong { get; set; } = [];
+    public IReadOnlyList<int> Floors { get; set; } = [];
     public IReadOnlyList<SelectOptionItem> RoomOptions { get; set; } = [];
     public int? TangFilter { get; set; }
     public int? TrangThaiFilter { get; set; }

@@ -5,6 +5,7 @@ public class LichSuTrangThaiPhong
     public Guid? LichSuId { get; set; }
     public Guid? PhongId { get; set; }
     public string? SoPhong { get; set; }
+    public int? Tang { get; set; }
     public int? TuTrangThai { get; set; }
     public int? DenTrangThai { get; set; }
     public string? HanhDongNguon { get; set; }

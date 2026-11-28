@@ -1,7 +1,8 @@
 @model Hotel.Models.ViewModels.Folios.FolioDetailViewModel
 @using Hotel.Common
 @{
-    ViewData["Title"] = $"Phiếu tính tiền P.{Model.Folio.SoPhong}";
+    var roomLabel = RoomDisplayHelper.FormatRoom(Model.Folio.SoPhong, Model.Folio.Tang);
+    ViewData["Title"] = $"Phiếu tính tiền {roomLabel}";
     var isStaying = Model.LuuTru.TrangThai == (int)TrangThaiLuuTruEnum.DangO;
     var showPaymentBox = isStaying || Model.Folio.ConNo != 0m;
     var showLeftColumn = isStaying || showPaymentBox;
@@ -24,7 +25,7 @@
             </svg>
         </div>
         <div class="fo-hero-main">
-            <div class="fo-hero-title">Phiếu tính tiền (Folio) — P.@Model.Folio.SoPhong</div>
+            <div class="fo-hero-title">Phiếu tính tiền (Folio) — @roomLabel</div>
             <div class="fo-hero-sub">
                 Khách: @Model.Folio.TenKhachHang • @(Model.LuuTru.GioNhanPhong?.ToString("HH:mm dd/MM/yyyy")) •
                 @(Model.Folio.CoXuatHoaDon ? "Có xuất hóa đơn" : "Không xuất hóa đơn")
@@ -123,7 +124,7 @@
                         <div class="p-3">
                             <form asp-action="ThemDong" method="post" id="themDongFolioForm"
                                   data-phuthuquagio="@Model.GiaPhuThuQuaGioMacDinh.ToString("0")"
-                                  data-sophong="@Model.Folio.SoPhong">
+                                  data-sophong="@roomLabel">
                                 <div id="themDongError" class="alert alert-danger d-none py-2 small"></div>
                                 <input type="hidden" name="FolioId" value="@Model.Folio.FolioId" />
 
@@ -442,7 +443,7 @@
                         @foreach (var dp in Model.LichSuDoiPhongs)
                         {
                             <div class="fo-history-item">
-                                <strong>@(dp.CreateDate?.ToString("HH:mm dd/MM"))</strong>: P.@dp.TuSoPhong &rarr; P.@dp.DenSoPhong (<em>@dp.LyDo</em>) — @dp.CreateBy
+                                <strong>@(dp.CreateDate?.ToString("HH:mm dd/MM"))</strong>: @RoomDisplayHelper.FormatRoom(dp.TuSoPhong, dp.TuTang) &rarr; @RoomDisplayHelper.FormatRoom(dp.DenSoPhong, dp.DenTang) (<em>@dp.LyDo</em>) — @dp.CreateBy
                             </div>
                         }
                     </div>
@@ -460,15 +461,24 @@
                         </svg>
                     </span>
                     <span>Danh sách khách ở trong phòng (@Model.KhachTrongPhongs.Count / @Model.SoKhachToiDa người)</span>
-                    @if (isStaying && Model.KhachTrongPhongs.Count < Model.SoKhachToiDa)
+                    @if (isStaying)
                     {
-                        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold js-open-add-guest">
-                            + Thêm khách vào phòng
-                        </button>
-                    }
-                    else if (isStaying)
-                    {
-                        <span class="fo-tag fo-tag-warn">Đã đủ số khách tối đa (@Model.SoKhachToiDa)</span>
+                        <div class="d-flex align-items-center gap-2">
+                            @if (Model.KhachTrongPhongs.Count >= Model.SoKhachToiDa)
+                            {
+                                <span class="fo-tag fo-tag-warn">Đã đạt chuẩn @Model.SoKhachToiDa khách</span>
+                            }
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary fw-semibold js-open-change-primary">
+                                Đổi đại diện
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary fw-semibold js-open-add-guest"
+                                    data-currentcount="@Model.KhachTrongPhongs.Count"
+                                    data-maxguests="@Model.SoKhachToiDa">
+                                + Thêm khách vào phòng
+                            </button>
+                        </div>
                     }
                 </div>
                 <div class="table-responsive">
@@ -545,14 +555,24 @@
                                             <td class="text-center">
                                                 @if (!gk.LaKhachChinh)
                                                 {
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-outline-danger py-0 px-2 js-remove-folio-guest"
-                                                            data-id="@gk.LuuTruKhachId"
-                                                            data-luutruid="@gk.LuuTruId"
-                                                            data-ten="@gk.HoTen"
-                                                            data-url="@Url.Action("XoaKhach", "LuuTru")">
-                                                        Gỡ
-                                                    </button>
+                                                    <div class="d-inline-flex gap-1 flex-wrap justify-content-center">
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-outline-primary py-0 px-2 js-set-primary-guest"
+                                                                data-khachhangid="@gk.KhachHangId"
+                                                                data-luutruid="@gk.LuuTruId"
+                                                                data-ten="@gk.HoTen"
+                                                                data-url="@Url.Action("DoiDaiDien", "LuuTru")">
+                                                            Đặt làm đại diện
+                                                        </button>
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-outline-danger py-0 px-2 js-remove-folio-guest"
+                                                                data-id="@gk.LuuTruKhachId"
+                                                                data-luutruid="@gk.LuuTruId"
+                                                                data-ten="@gk.HoTen"
+                                                                data-url="@Url.Action("XoaKhach", "LuuTru")">
+                                                            Gỡ
+                                                        </button>
+                                                    </div>
                                                 }
                                             </td>
                                         }
@@ -605,12 +625,13 @@
             <div class="modal-content">
                 <form asp-controller="LuuTru" asp-action="ThemKhach" method="post" enctype="multipart/form-data" id="themKhachPhongForm">
                     <div class="modal-header">
-                        <h5 class="modal-title">Xếp thêm khách vào P.@Model.Folio.SoPhong</h5>
+                        <h5 class="modal-title">Xếp thêm khách vào @roomLabel</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
                         <div id="themKhachError" class="alert alert-danger d-none py-2 small"></div>
                         <input type="hidden" name="LuuTruId" value="@Model.LuuTru.LuuTruId" />
+                        <input type="hidden" name="XacNhanVuotSucChua" id="tkXacNhanVuotSucChua" value="false" />
 
                         <div class="mb-3">
                             <label class="form-label" for="tkKhachHangId">Chọn khách hàng có sẵn</label>
@@ -624,22 +645,27 @@
                         </div>
 
                         <div id="tkQuickGuestBox" class="border rounded-3 p-2 bg-light">
-                            <div class="small fw-bold text-primary mb-2">NHẬP KHÁCH MỚI KÈM CCCD</div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-primary">NHẬP KHÁCH MỚI KÈM CCCD</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 cccd-qr-btn" id="tkQrScanBtn">
+                                    Quét QR CCCD
+                                </button>
+                            </div>
                             <div class="mb-2">
-                                <input type="text" name="TenKhachMoi" class="form-control form-control-sm" placeholder="Họ và tên khách..." />
+                                <input type="text" name="TenKhachMoi" id="tkTenKhachMoi" class="form-control form-control-sm" placeholder="Họ và tên khách..." />
                             </div>
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
                                     <input type="text" name="SoDienThoaiMoi" class="form-control form-control-sm" placeholder="SĐT..." />
                                 </div>
                                 <div class="col-6">
-                                    <input type="text" name="SoGiayToMoi" class="form-control form-control-sm" placeholder="Số CCCD..." />
+                                    <input type="text" name="SoGiayToMoi" id="tkSoGiayToMoi" class="form-control form-control-sm" placeholder="Số CCCD..." />
                                 </div>
                             </div>
                             <div class="row g-2">
                                 <div class="col-6">
                                     <label class="form-label small text-secondary mb-1">Mặt trước CCCD</label>
-                                    <input type="file" name="FileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                    <input type="file" name="FileCccdMatTruoc" id="tkFileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
                                 </div>
                                 <div class="col-6">
                                     <label class="form-label small text-secondary mb-1">Mặt sau CCCD</label>
@@ -656,6 +682,70 @@
             </div>
         </div>
     </div>
+
+    <!-- Modal Đổi Người Đại Diện Phòng -->
+    <div class="modal fade fo-modal" id="doiDaiDienModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-controller="LuuTru" asp-action="DoiDaiDien" method="post" enctype="multipart/form-data" id="doiDaiDienForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Đổi người đại diện @roomLabel</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="doiDaiDienError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="LuuTruId" value="@Model.LuuTru.LuuTruId" />
+
+                        <div class="mb-3">
+                            <label class="form-label" for="ddKhachHangId">Chọn khách hàng có sẵn làm đại diện</label>
+                            <select name="KhachHangId" id="ddKhachHangId" class="form-select" data-dp-combo data-placeholder="Chọn khách hàng có sẵn">
+                                <option value="">-- Hoặc nhập nhanh khách mới bên dưới --</option>
+                                @foreach (var kh in Model.KhachHangOptions)
+                                {
+                                    var isCur = string.Equals(kh.Value, Model.LuuTru.KhachHangId.ToString(), StringComparison.OrdinalIgnoreCase);
+                                    <option value="@kh.Value" selected="@(isCur ? "selected" : null)">@kh.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div id="ddQuickGuestBox" class="border rounded-3 p-2 bg-light d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-primary">NHẬP KHÁCH ĐẠI DIỆN MỚI KÈM CCCD</span>
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 cccd-qr-btn" id="ddQrScanBtn">
+                                    Quét QR CCCD
+                                </button>
+                            </div>
+                            <div class="mb-2">
+                                <input type="text" name="TenKhachMoi" id="ddTenKhachMoi" class="form-control form-control-sm" maxlength="120" placeholder="Họ và tên khách đại diện..." />
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <input type="text" name="SoDienThoaiMoi" class="form-control form-control-sm" maxlength="20" placeholder="SĐT..." />
+                                </div>
+                                <div class="col-6">
+                                    <input type="text" name="SoGiayToMoi" id="ddSoGiayToMoi" class="form-control form-control-sm" maxlength="30" placeholder="Số CCCD..." />
+                                </div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small text-secondary mb-1">Mặt trước CCCD</label>
+                                    <input type="file" name="FileCccdMatTruoc" id="ddFileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-secondary mb-1">Mặt sau CCCD</label>
+                                    <input type="file" name="FileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary fw-semibold" id="doiDaiDienSubmitBtn">Lưu người đại diện</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 }
 
 @if (isStaying)
@@ -666,7 +756,7 @@
             <div class="modal-content">
                 <form asp-controller="LuuTru" asp-action="CheckOut" method="post" id="folioCheckOutForm">
                     <div class="modal-header">
-                        <h5 class="modal-title">Trả phòng P.@Model.Folio.SoPhong</h5>
+                        <h5 class="modal-title">Trả phòng @roomLabel</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">

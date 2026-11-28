@@ -62,6 +62,8 @@ public class PhongIndexViewModel
     public IReadOnlyList<Phong> Items { get; set; } = [];
     public Dictionary<Guid, LuuTru> ActiveStaysByPhong { get; set; } = [];
     public Dictionary<Guid, PendingBookingInfo> PendingBookingsByPhong { get; set; } = [];
+    public Dictionary<Guid, LichSuTrangThaiPhong> LatestStatusLogsByPhong { get; set; } = [];
+    public Dictionary<Guid, LichSuTrangThaiPhong> LatestCleanDoneLogsByPhong { get; set; } = [];
     public string? TuKhoa { get; set; }
     public Guid? LoaiPhongIdFilter { get; set; }
     public int? TrangThaiPhongFilter { get; set; }

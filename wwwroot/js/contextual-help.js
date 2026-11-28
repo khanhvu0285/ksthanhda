@@ -85,7 +85,7 @@
                 'Ở khung "2. Người Đại Diện": chọn khách quen có sẵn hoặc nhập mới Họ tên, SĐT, số CCCD kèm ảnh CCCD mặt trước/mặt sau.',
                 'Nếu phòng có từ 2 khách trở lên: điền thêm thông tin khách ở cùng ở cột bên phải rồi bấm Xác nhận Check-in.'
             ],
-            tip: 'Hệ thống tự động giới hạn số người ở không vượt quá sức chứa tối đa của loại phòng và tự khởi tạo Folio ngay khi lưu.',
+            tip: 'Hệ thống cảnh báo khi số người ở vượt sức chứa tiêu chuẩn của loại phòng (hỗ trợ xác nhận cho trẻ em/người đi cùng) và tự khởi tạo Folio ngay khi lưu.',
             sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
             tour: [
                 { selector: '.page-banner', title: 'Bảng giá niêm yết của phòng', text: 'Đối chiếu nhanh giá Giờ, Qua đêm, Theo ngày và Phụ thu quá giờ của phòng đang làm thủ tục.' },

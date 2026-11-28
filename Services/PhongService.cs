@@ -159,11 +159,23 @@ public sealed class PhongService : IPhongService
                 .ToList();
         }
 
+        var allStatusLogs = await _lichSuTrangThaiPhongs.GetListLichSuTrangThaiPhongAsync(cancellationToken: cancellationToken);
+        var latestStatusLogsByPhong = allStatusLogs
+            .Where(l => l.PhongId.HasValue)
+            .GroupBy(l => l.PhongId!.Value)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreateDate).First());
+        var latestCleanDoneLogsByPhong = allStatusLogs
+            .Where(l => l.PhongId.HasValue && l.DenTrangThai == (int)TrangThaiPhongEnum.SanSangDonKhach)
+            .GroupBy(l => l.PhongId!.Value)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreateDate).First());
+
         var vm = new PhongIndexViewModel
         {
             Items = items,
             ActiveStaysByPhong = activeStaysByPhong,
             PendingBookingsByPhong = pendingBookingsByPhong,
+            LatestStatusLogsByPhong = latestStatusLogsByPhong,
+            LatestCleanDoneLogsByPhong = latestCleanDoneLogsByPhong,
             TuKhoa = tuKhoa?.Trim(),
             LoaiPhongIdFilter = loaiPhongIdFilter,
             TrangThaiPhongFilter = trangThaiPhongFilter,
@@ -392,7 +404,7 @@ public sealed class PhongService : IPhongService
             if (activeStays.Count > 0)
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result.Fail(409, $"Phòng P.{existing.SoPhong} đang có khách lưu trú ({activeStays[0].TenKhachHang}). Vui lòng dùng chức năng Trả phòng (Check-out) thay vì đổi trạng thái thủ công.");
+                return Result.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(existing.SoPhong, existing.Tang)} đang có khách lưu trú ({activeStays[0].TenKhachHang}). Vui lòng dùng chức năng Trả phòng (Check-out) thay vì đổi trạng thái thủ công.");
             }
         }
 
@@ -437,7 +449,7 @@ public sealed class PhongService : IPhongService
         }
 
         await tx.CommitAsync(cancellationToken);
-        return Result.Ok($"Đã cập nhật phòng {existing.SoPhong} sang trạng thái {EnumExtensions.GetTrangThaiPhongDescription(model.TrangThaiMoi)}.");
+        return Result.Ok($"Đã cập nhật phòng {RoomDisplayHelper.FormatRoom(existing.SoPhong, existing.Tang)} sang trạng thái {EnumExtensions.GetTrangThaiPhongDescription(model.TrangThaiMoi)}.");
     }
 
     public async Task<Result> DeleteAsync(

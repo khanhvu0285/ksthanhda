@@ -79,6 +79,7 @@
         const list = wrap.querySelector('.dp-combo-list');
         const noneEl = wrap.querySelector('.dp-combo-none');
         const surface = wrap.closest('.np-card');
+        const guestCard = wrap.closest('#npCoGuestCards > div');
 
         const seq = comboSeq++;
         const items = options.map(function (opt, index) {
@@ -201,6 +202,7 @@
 
         function setSurfaceOpen(on) {
             if (surface) surface.classList.toggle('is-combo-open', on);
+            if (guestCard) guestCard.classList.toggle('is-combo-open', on);
         }
 
         function openPop() {
