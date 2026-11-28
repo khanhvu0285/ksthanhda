@@ -37,15 +37,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-    padding: 16px 20px;
+    gap: 16px;
+    padding: 10px 14px;
     border: 1px solid #dbeafe;
-    border-radius: 18px;
+    border-radius: 14px;
     overflow: hidden;
     isolation: isolate;
     color: var(--phong-ink);
     background: linear-gradient(135deg, #ffffff 0%, #f5f9ff 55%, #eef4ff 100%);
-    box-shadow: 0 16px 40px -34px rgba(29, 91, 214, 0.55);
+    box-shadow: 0 12px 30px -30px rgba(29, 91, 214, 0.55);
 }
 
 .phong-hero::before {
@@ -112,9 +112,12 @@
 .phong-hero-main {
     position: relative;
     z-index: 1;
+    display: flex;
     flex: 1 1 auto;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
     min-width: 0;
-    max-width: 640px;
 }
 
 .phong-hero-eyebrow {
@@ -142,9 +145,9 @@
 }
 
 .phong-hero-title {
-    margin: 8px 0 0;
+    margin: 0;
     color: var(--phong-ink);
-    font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+    font-size: clamp(1.2rem, 1.8vw, 1.4rem);
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.15;
@@ -153,25 +156,25 @@
 .phong-hero-meta {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 9px;
+    gap: 5px;
+    margin-top: 0;
 }
 
 .phong-meta-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 8px;
+    gap: 4px;
+    padding: 3px 7px;
     border: 1px solid #dbeafe;
-    border-radius: 8px;
+    border-radius: 7px;
     background: #ffffff;
     color: #475569;
-    font-size: 0.7rem;
+    font-size: 0.65rem;
 }
 
 .phong-meta-pill .phong-ico {
     color: #3b82f6;
-    font-size: 0.85rem;
+    font-size: 0.78rem;
 }
 
 .phong-meta-pill strong {
@@ -185,27 +188,27 @@
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
 }
 
 .phong-hero-actions {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    flex-direction: row;
+    gap: 5px;
 }
 
 .phong-hero-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 6px 10px;
+    gap: 5px;
+    padding: 5px 8px;
     border: 1px solid #dbeafe;
-    border-radius: 9px;
+    border-radius: 8px;
     background: #ffffff;
     color: #1d4ed8;
     font-family: inherit;
-    font-size: 0.7rem;
+    font-size: 0.65rem;
     font-weight: 700;
     text-decoration: none;
     box-shadow: 0 2px 6px rgba(37, 99, 235, 0.05);
@@ -235,10 +238,10 @@
 .phong-hero-ring-card {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
+    gap: 8px;
+    padding: 5px 8px;
     border: 1px solid #dbeafe;
-    border-radius: 14px;
+    border-radius: 11px;
     background: #ffffff;
     box-shadow: 0 6px 16px -14px rgba(29, 91, 214, 0.45);
 }
@@ -246,8 +249,8 @@
 .phong-ring {
     position: relative;
     flex: 0 0 auto;
-    width: 64px;
-    height: 64px;
+    width: 46px;
+    height: 46px;
 }
 
 .phong-ring-svg {
@@ -285,34 +288,34 @@
 
 .phong-ring-center strong {
     color: #1d4ed8;
-    font-size: 0.95rem;
+    font-size: 0.78rem;
     font-weight: 800;
     line-height: 1;
     font-variant-numeric: tabular-nums;
 }
 
 .phong-ring-center > span {
-    margin-top: 2px;
+    margin-top: 1px;
     color: #64748b;
-    font-size: 0.5rem;
+    font-size: 0.42rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
 .phong-ring-legend {
     display: flex;
     flex-direction: column;
-    gap: 3px;
-    min-width: 112px;
+    gap: 1px;
+    min-width: 92px;
 }
 
 .phong-ring-item {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     color: #475569;
-    font-size: 0.68rem;
+    font-size: 0.62rem;
 }
 
 .phong-ring-item strong {
@@ -322,8 +325,8 @@
 }
 
 .phong-legend-dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 50%;
 }
 
@@ -346,8 +349,8 @@
 .phong-kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-top: 16px;
+    gap: 10px;
+    margin-top: 10px;
 }
 
 .phong-kpi {
@@ -355,22 +358,25 @@
     --kpi-soft: #eef4ff;
     --kpi-rgb: 29, 91, 214;
     position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     overflow: hidden;
-    padding: 16px 18px 14px;
+    padding: 10px 12px 13px;
     border: 1px solid #e8edf5;
-    border-radius: 18px;
+    border-radius: 14px;
     background: #fff;
-    box-shadow: 0 10px 30px -24px rgba(15, 23, 42, 0.35);
+    box-shadow: 0 8px 24px -22px rgba(15, 23, 42, 0.35);
     transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .phong-kpi::before {
     content: "";
     position: absolute;
-    top: -50px;
-    right: -40px;
-    width: 120px;
-    height: 120px;
+    top: -45px;
+    right: -35px;
+    width: 100px;
+    height: 100px;
     border-radius: 50%;
     background: radial-gradient(circle, rgba(var(--kpi-rgb), 0.14), transparent 70%);
 }
@@ -378,8 +384,8 @@
 .phong-kpi::after {
     content: "";
     position: absolute;
-    top: 18px;
-    bottom: 18px;
+    top: 9px;
+    bottom: 9px;
     left: 0;
     width: 3px;
     border-radius: 0 4px 4px 0;
@@ -388,9 +394,9 @@
 }
 
 .phong-kpi:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     border-color: rgba(var(--kpi-rgb), 0.35);
-    box-shadow: 0 22px 40px -28px rgba(var(--kpi-rgb), 0.55);
+    box-shadow: 0 18px 34px -26px rgba(var(--kpi-rgb), 0.55);
 }
 
 .phong-kpi--success {
@@ -413,61 +419,70 @@
 
 .phong-kpi-head {
     display: flex;
+    flex: 1 1 auto;
     align-items: center;
-    gap: 9px;
+    gap: 8px;
+    min-width: 0;
 }
 
 .phong-kpi-icon {
     display: inline-flex;
+    flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
     background: var(--kpi-soft);
     color: var(--kpi);
-    font-size: 1.05rem;
+    font-size: 0.95rem;
 }
 
 .phong-kpi-label {
+    overflow: hidden;
     color: #64748b;
-    font-size: 0.7rem;
+    font-size: 0.62rem;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .phong-kpi-value {
     display: flex;
+    flex: 0 0 auto;
     align-items: baseline;
-    gap: 6px;
-    margin-top: 10px;
+    gap: 4px;
+    margin: 0;
     color: var(--phong-ink);
-    font-size: 1.75rem;
+    font-size: 1.3rem;
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     line-height: 1;
     font-variant-numeric: tabular-nums;
 }
 
 .phong-kpi-unit {
     color: #64748b;
-    font-size: 0.68rem;
+    font-size: 0.58rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
 .phong-kpi-foot {
-    margin-top: 6px;
-    color: #64748b;
-    font-size: 0.72rem;
+    display: none;
 }
 
 .phong-kpi-bar {
-    height: 5px;
-    margin-top: 12px;
-    border-radius: 999px;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    margin: 0;
+    border-radius: 0;
     background: #f1f5f9;
     overflow: hidden;
 }
@@ -483,12 +498,12 @@
 
 /* ---------- Filter toolbar ---------- */
 .phong-toolbar {
-    margin-top: 16px;
-    padding: 18px;
+    margin-top: 10px;
+    padding: 12px;
     border: 1px solid #e8edf5;
-    border-radius: 20px;
+    border-radius: 16px;
     background: #fff;
-    box-shadow: 0 14px 36px -30px rgba(15, 23, 42, 0.45);
+    box-shadow: 0 12px 30px -28px rgba(15, 23, 42, 0.45);
 }
 
 .phong-toolbar-head {
@@ -546,11 +561,11 @@
 }
 
 .phong-toolbar .form-label {
-    margin-bottom: 6px;
+    margin-bottom: 3px;
     color: #64748b;
-    font-size: 0.66rem;
+    font-size: 0.6rem;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
@@ -561,26 +576,25 @@
 .phong-search .phong-ico {
     position: absolute;
     top: 50%;
-    left: 12px;
+    left: 10px;
     z-index: 1;
     transform: translateY(-50%);
     color: #64748b;
-    font-size: 1rem;
+    font-size: 0.9rem;
     pointer-events: none;
 }
 
 .phong-search .form-control {
-    padding-left: 36px;
+    padding-left: 32px;
 }
 
 .phong-toolbar .form-control,
 .phong-toolbar .form-select {
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
+    padding: 0.4rem 0.55rem;
     border-color: #e2e8f0;
-    border-radius: 11px;
+    border-radius: 9px;
     background-color: #f8fafc;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
     transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
 }
 
@@ -595,10 +609,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 0.5rem 0.9rem;
-    border-radius: 11px;
-    font-size: 0.8rem;
+    gap: 5px;
+    padding: 0.4rem 0.7rem;
+    border-radius: 9px;
+    font-size: 0.76rem;
     font-weight: 700;
 }
 
@@ -606,13 +620,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 0.5rem 0.9rem;
+    gap: 5px;
+    padding: 0.4rem 0.7rem;
     border: 1px solid #e2e8f0;
-    border-radius: 11px;
+    border-radius: 9px;
     background: #fff;
     color: #64748b;
-    font-size: 0.8rem;
+    font-size: 0.76rem;
     font-weight: 600;
     text-decoration: none;
     transition: background 0.18s ease, color 0.18s ease;
@@ -624,8 +638,8 @@
 }
 
 .phong-status-block {
-    margin-top: 16px;
-    padding-top: 14px;
+    margin-top: 8px;
+    padding-top: 8px;
     border-top: 1px dashed #e2e8f0;
 }
 
@@ -654,19 +668,19 @@
 .phong-status-strip {
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: 5px;
 }
 
 .phong-chip {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 7px 10px 7px 11px;
+    gap: 5px;
+    padding: 4px 8px;
     border: 1px solid rgba(var(--tone-rgb), 0.16);
     border-radius: 999px;
     background: var(--tone-soft);
     color: var(--tone-ink);
-    font-size: 0.75rem;
+    font-size: 0.68rem;
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
@@ -688,11 +702,11 @@
 }
 
 .phong-chip-dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     background: var(--tone);
-    box-shadow: 0 0 0 3px rgba(var(--tone-rgb), 0.12);
+    box-shadow: 0 0 0 2px rgba(var(--tone-rgb), 0.12);
 }
 
 .phong-chip.is-active .phong-chip-dot {
@@ -714,13 +728,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.72);
     color: var(--tone-strong);
-    font-size: 0.68rem;
+    font-size: 0.62rem;
     font-weight: 800;
 }
 
@@ -797,45 +811,50 @@
 /* ---------- Results / floors ---------- */
 .phong-results-head {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     flex-wrap: wrap;
-    margin: 22px 2px 4px;
+    margin: 14px 2px 2px;
 }
 
 .phong-results-title {
-    margin: 2px 0 0;
+    margin: 0;
     color: var(--phong-ink);
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 800;
+}
+
+.phong-results-count {
+    color: #64748b;
+    font-size: 0.75rem;
 }
 
 .phong-filter-badge {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 5px 9px;
+    gap: 4px;
+    padding: 4px 8px;
     border: 1px solid #fde68a;
     border-radius: 999px;
     background: #fffbeb;
     color: #b45309;
-    font-size: 0.68rem;
+    font-size: 0.62rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
 
 .phong-floor {
-    margin-top: 20px;
+    margin-top: 14px;
 }
 
 .phong-floor-head {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
     padding: 0 2px;
     animation: phongFadeIn 0.5s ease both;
 }
@@ -1563,9 +1582,9 @@
     .phong-hero {
         flex-direction: column;
         align-items: stretch;
-        gap: 12px;
-        padding: 14px 16px;
-        border-radius: 16px;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 14px;
     }
 
     .phong-hero-side {
@@ -1588,19 +1607,30 @@
     }
 
     .phong-kpi-grid {
-        gap: 10px;
+        gap: 8px;
     }
 
     .phong-kpi {
-        padding: 14px;
+        padding: 9px 10px 12px;
     }
 
     .phong-kpi-value {
-        font-size: 1.5rem;
+        font-size: 1.2rem;
     }
 
     .phong-toolbar {
-        padding: 14px;
+        padding: 10px;
+    }
+
+    .phong-status-strip {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 3px;
+        scrollbar-width: none;
+    }
+
+    .phong-status-strip::-webkit-scrollbar {
+        display: none;
     }
 
     .phong-floor-line {
@@ -1613,20 +1643,18 @@
 }
 
 @media (max-width: 575.98px) {
-    .phong-kpi-grid {
-        grid-template-columns: 1fr;
-    }
-
     .phong-hero-meta {
-        gap: 5px;
+        gap: 4px;
     }
 
     .phong-meta-pill {
-        font-size: 0.66rem;
+        font-size: 0.62rem;
     }
+}
 
-    .phong-status-hint {
-        display: none;
+@media (max-width: 479.98px) {
+    .phong-kpi-grid {
+        grid-template-columns: 1fr;
     }
 }
 

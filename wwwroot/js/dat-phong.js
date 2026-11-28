@@ -1,5 +1,6 @@
-// @ts-nocheck
+﻿// @ts-nocheck
 (function () {
+
     const filterForm = document.getElementById('datPhongFilterForm');
     if (filterForm) {
         filterForm.querySelectorAll('select').forEach(function (el) {

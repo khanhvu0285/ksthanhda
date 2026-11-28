@@ -1,5 +1,28 @@
 // @ts-nocheck
 (function () {
+    const reduceMotion = window.matchMedia
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function countUp(el) {
+        const target = parseInt(el.getAttribute('data-lp-count') || '', 10);
+        if (!Number.isFinite(target) || target <= 0 || reduceMotion) return;
+
+        const duration = 700;
+        const start = performance.now();
+        el.textContent = '0';
+
+        function tick(now) {
+            const progress = Math.min((now - start) / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.round(target * eased).toLocaleString('vi-VN');
+            if (progress < 1) requestAnimationFrame(tick);
+        }
+
+        requestAnimationFrame(tick);
+    }
+
+    document.querySelectorAll('[data-lp-count]').forEach(countUp);
+
     const filterForm = document.getElementById('loaiPhongFilterForm');
     if (filterForm) {
         filterForm.querySelectorAll('select').forEach(function (selectEl) {

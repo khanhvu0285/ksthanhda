@@ -31,11 +31,11 @@
         <div class="lp-hero-stats">
             <div class="lp-stat">
                 <span class="lp-stat-label">Loại phòng</span>
-                <span class="lp-stat-value">@Model.Items.Count</span>
+                <span class="lp-stat-value" data-lp-count="@Model.Items.Count">@Model.Items.Count</span>
             </div>
             <div class="lp-stat">
                 <span class="lp-stat-label">Hoạt động</span>
-                <span class="lp-stat-value is-mint">@activeCount</span>
+                <span class="lp-stat-value is-mint" data-lp-count="@activeCount">@activeCount</span>
             </div>
             <div class="lp-stat">
                 <span class="lp-stat-label">Giá ngày từ</span>
@@ -44,7 +44,7 @@
         </div>
     </div>
 
-    <div class="row g-3 align-items-start">
+    <div class="row g-2 align-items-start">
         @if (Model.CoQuyenQuanTri)
         {
             <!-- Cột trái: Thêm mới loại phòng (Admin) -->
@@ -58,14 +58,13 @@
                                 </svg>
                                 Thêm loại phòng
                             </h2>
-                            <p class="lp-card-sub">Khai báo loại phòng và giá niêm yết</p>
                         </div>
                     </div>
                     <div class="lp-card-body">
                         <form asp-action="Create" method="post" id="createLoaiPhongForm">
-                            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                            <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
 
-                            <div class="mb-3">
+                            <div class="mb-2">
                                 <label asp-for="CreateForm.TenLoaiPhong" class="form-label">
                                     Tên loại phòng <span class="text-danger">*</span>
                                 </label>
@@ -106,10 +105,9 @@
 
                             <div class="lp-section-label">Thông tin phòng</div>
 
-                            <div class="row g-2 mb-3">
+                            <div class="row g-2 mb-2">
                                 <div class="col-6">
-                                    <label asp-for="CreateForm.SoKhachToiDa" class="form-label">Số khách tối đa</label>
-                                    <input asp-for="CreateForm.SoKhachToiDa" type="number" min="1" max="50" class="form-control" />
+                                    <label asp-for="CreateForm.SoKhachToiDa" class="form-label">Số khách tối đa</label>                                    <input asp-for="CreateForm.SoKhachToiDa" type="number" min="1" max="50" class="form-control" />
                                     <span asp-validation-for="CreateForm.SoKhachToiDa" class="text-danger small"></span>
                                 </div>
                                 <div class="col-6">
@@ -121,7 +119,7 @@
                                 </div>
                             </div>
 
-                            <div class="mb-3">
+                            <div class="mb-2">
                                 <label asp-for="CreateForm.MoTa" class="form-label">Mô tả</label>
                                 <textarea asp-for="CreateForm.MoTa" rows="2" class="form-control" placeholder="Tiện nghi, loại giường, diện tích..."></textarea>
                                 <span asp-validation-for="CreateForm.MoTa" class="text-danger small"></span>
@@ -148,7 +146,6 @@
                             </svg>
                             Danh sách loại phòng
                         </h2>
-                        <p class="lp-card-sub">Giá hiển thị theo đơn vị đồng (VNĐ)</p>
                     </div>
                     @if (!Model.CoQuyenQuanTri)
                     {
@@ -186,7 +183,7 @@
                     <table class="table lp-table align-middle mb-0">
                         <thead>
                             <tr>
-                                <th style="width: 58px;">STT</th>
+                                <th style="width: 40px;">STT</th>
                                 <th>Loại phòng</th>
                                 <th class="text-end">Giá giờ</th>
                                 <th class="text-end">Qua đêm</th>
@@ -228,16 +225,13 @@
                                     <tr class="lp-row" style="--lp-i: @stt;">
                                         <td><span class="lp-stt">@stt</span></td>
                                         <td>
-                                            <div class="lp-name">@item.TenLoaiPhong</div>
-                                            @if (!string.IsNullOrWhiteSpace(item.MoTa))
-                                            {
-                                                <div class="lp-desc">
-                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                                                        <path d="M4 6h16M4 12h12M4 18h8" />
-                                                    </svg>
-                                                    <span>@item.MoTa</span>
-                                                </div>
-                                            }
+                                            <div class="lp-name">
+                                                <span class="lp-name-text">@item.TenLoaiPhong</span>
+                                                @if (!string.IsNullOrWhiteSpace(item.MoTa))
+                                                {
+                                                    <span class="lp-name-desc" title="@item.MoTa">@item.MoTa</span>
+                                                }
+                                            </div>
                                         </td>
                                         <td class="text-end lp-money">@((item.GiaGio ?? 0m).ToString("#,##0"))<span class="lp-unit">đ</span></td>
                                         <td class="text-end lp-money">@((item.GiaQuaDem ?? 0m).ToString("#,##0"))<span class="lp-unit">đ</span></td>
@@ -326,7 +320,7 @@
                             <div id="editLoaiPhongError" class="alert alert-danger d-none py-2 small"></div>
                             <input type="hidden" name="LoaiPhongId" id="editLoaiPhongId" />
 
-                            <div class="mb-3">
+                            <div class="mb-2">
                                 <label class="form-label">Tên loại phòng <span class="text-danger">*</span></label>
                                 <input type="text" name="TenLoaiPhong" id="editTenLoaiPhong" class="form-control" maxlength="100" required />
                             </div>
@@ -357,7 +351,7 @@
 
                             <div class="lp-section-label">Thông tin phòng</div>
 
-                            <div class="row g-2 mb-3">
+                            <div class="row g-2 mb-2">
                                 <div class="col-6">
                                     <label class="form-label">Số khách tối đa</label>
                                     <input type="number" name="SoKhachToiDa" id="editSoKhachToiDa" class="form-control" min="1" max="50" />

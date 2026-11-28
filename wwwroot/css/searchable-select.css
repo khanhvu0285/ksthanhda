@@ -1,0 +1,388 @@
+/* =========================================================
+   Searchable select (combobox) dùng chung
+   Markup gốc: <select data-dp-combo>
+   ========================================================= */
+
+.dp-label-tip {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border: 1px solid #dbeafe;
+    border-radius: 999px;
+    background: #eef6ff;
+    color: #4a8cf7;
+    font-size: .56rem;
+    font-weight: 700;
+    letter-spacing: .04em;
+    vertical-align: middle;
+}
+
+.dp-combo {
+    position: relative;
+}
+
+/* Giữ select gốc để submit form, ẩn khỏi giao diện */
+.dp-combo-native {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+.dp-combo-trigger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 8px 11px;
+    border: 1px solid #dfe9f6;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #fbfdff, #f6faff);
+    color: #3a526b;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 #fff;
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+}
+
+.dp-combo-trigger:hover {
+    border-color: #c9dcf2;
+    background: #fff;
+}
+
+.dp-combo-trigger:focus-visible,
+.dp-combo.is-open .dp-combo-trigger {
+    outline: 0;
+    border-color: #9cc4ff;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(74, 140, 247, .13), inset 0 1px 0 #fff;
+}
+
+.dp-combo-avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #d6e8ff;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #e8f2ff, #dbeafe);
+    color: #4a8cf7;
+    font-size: .78rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.dp-combo-avatar svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dp-combo-avatar--empty {
+    border-color: #e3eefb;
+    background: #f1f7ff;
+    color: #9bb6d6;
+}
+
+.dp-combo-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.dp-combo-title {
+    overflow: hidden;
+    color: #2b4258;
+    font-size: .82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.dp-combo.is-placeholder .dp-combo-title {
+    color: #6b8299;
+}
+
+.dp-combo-sub {
+    overflow: hidden;
+    color: #94a9bd;
+    font-size: .66rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.dp-combo-caret {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: #eff6ff;
+    color: #7da2cc;
+    transition: transform .25s ease, background .2s ease, color .2s ease;
+}
+
+.dp-combo-caret svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dp-combo.is-open .dp-combo-caret {
+    color: #4a8cf7;
+    background: #e6f1ff;
+    transform: rotate(180deg);
+}
+
+.dp-combo-pop {
+    position: absolute;
+    top: calc(100% + 7px);
+    right: 0;
+    left: 0;
+    z-index: 60;
+    padding: 8px;
+    border: 1px solid #e0ebf8;
+    border-radius: 15px;
+    background: #fff;
+    box-shadow:
+        0 24px 50px -24px rgba(47, 86, 140, .45),
+        0 8px 18px -14px rgba(47, 86, 140, .25);
+    animation: dpComboPop .2s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@keyframes dpComboPop {
+    from {
+        opacity: 0;
+        transform: translateY(-5px) scale(.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.dp-combo-search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 9px;
+    border: 1px solid #e4eefb;
+    border-radius: 10px;
+    background: #f7fbff;
+}
+
+.dp-combo-search > svg {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    color: #9db4cc;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dp-combo-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #334155;
+    font-size: .8rem;
+}
+
+.dp-combo-input::placeholder {
+    color: #a9bcd1;
+}
+
+.dp-combo-esc {
+    flex-shrink: 0;
+    padding: 2px 5px;
+    border: 1px solid #dce9f8;
+    border-radius: 5px;
+    background: #fff;
+    color: #a4b8cd;
+    font-size: .55rem;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.dp-combo-list {
+    max-height: 232px;
+    margin: 6px 0 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+    scrollbar-width: thin;
+}
+
+.dp-combo-option {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.dp-combo-option:hover,
+.dp-combo-option.is-active {
+    background: #f2f8ff;
+}
+
+.dp-combo-option.is-selected {
+    background: #eaf4ff;
+}
+
+.dp-combo-option.is-blocked {
+    display: none;
+}
+
+.dp-combo-option .dp-combo-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    font-size: .7rem;
+}
+
+.dp-combo-avatar--new {
+    border: 1px dashed #bcd7f7;
+    background: #fff;
+    color: #4a8cf7;
+}
+
+.dp-combo-avatar--new svg {
+    width: 14px;
+    height: 14px;
+}
+
+.dp-combo-option-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.dp-combo-option-name {
+    overflow: hidden;
+    color: #334a61;
+    font-size: .79rem;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.dp-combo-option-sub {
+    overflow: hidden;
+    color: #94a9bd;
+    font-size: .65rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.dp-combo-option--new .dp-combo-option-name {
+    color: #4a8cf7;
+}
+
+.dp-combo-check {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: #4a8cf7;
+    color: #fff;
+    opacity: 0;
+    transform: scale(.7);
+    transition: opacity .18s ease, transform .18s ease;
+}
+
+.dp-combo-check svg {
+    width: 11px;
+    height: 11px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dp-combo-option.is-selected .dp-combo-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.dp-combo-none {
+    padding: 14px 10px;
+    color: #9db2c8;
+    font-size: .74rem;
+    text-align: center;
+}
+
+.dp-combo-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 7px 6px 1px;
+    border-top: 1px solid #f0f5fb;
+    margin-top: 6px;
+    color: #a9bccd;
+    font-size: .6rem;
+    font-weight: 600;
+}
+
+/* Cho panel thoát khỏi card bo góc khi mở */
+.np-card.is-combo-open {
+    overflow: visible;
+}
+
+.np-card.is-combo-open > .np-card-head {
+    border-radius: var(--np-radius) var(--np-radius) 0 0;
+}
+
+/* Mũi tên mềm cho các select còn lại */
+.dp-page .form-select:not([multiple]),
+.dp-modal .form-select:not([multiple]),
+.np-page .form-select:not([multiple]) {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%237da2cc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 14px 14px;
+    padding-right: 2.15rem;
+    cursor: pointer;
+}
+
+.dp-page .form-select:not([multiple]):focus,
+.dp-modal .form-select:not([multiple]):focus,
+.np-page .form-select:not([multiple]):focus {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234a8cf7' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}

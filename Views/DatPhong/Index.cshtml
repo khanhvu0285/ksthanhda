@@ -11,6 +11,7 @@
 
 @section Styles {
     <link rel="stylesheet" href="~/css/dat-phong.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/searchable-select.css" asp-append-version="true" />
 }
 
 <div class="dp-page">
@@ -279,8 +280,8 @@
 
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="dpKhachHangId">Khách hàng có sẵn</label>
-                            <select name="KhachHangId" id="dpKhachHangId" class="form-select">
+                            <label class="form-label" for="dpKhachHangId">Khách hàng có sẵn <span class="dp-label-tip">Gõ để tìm</span></label>
+                            <select name="KhachHangId" id="dpKhachHangId" class="form-select" data-dp-combo data-placeholder="Chọn khách hàng có sẵn">
                                 <option value="">-- Hoặc nhập nhanh khách mới bên dưới --</option>
                                 @foreach (var kh in Model.KhachHangOptions)
                                 {
@@ -414,5 +415,6 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/searchable-select.js" asp-append-version="true"></script>
     <script src="~/js/dat-phong.js" asp-append-version="true"></script>
 }

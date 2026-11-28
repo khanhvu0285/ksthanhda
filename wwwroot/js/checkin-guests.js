@@ -149,6 +149,8 @@
             selectLabel.textContent = 'CHỌN KHÁCH CÓ SẴN (NẾU ĐÃ CÓ HỒ SƠ)';
             const selectEl = document.createElement('select');
             selectEl.className = 'form-select form-select-sm';
+            selectEl.setAttribute('data-dp-combo', '');
+            selectEl.setAttribute('data-placeholder', 'Chọn khách hàng có sẵn');
             if (optionsSourceEl) {
                 Array.from(optionsSourceEl.options).forEach(function (srcOpt) {
                     const opt = document.createElement('option');

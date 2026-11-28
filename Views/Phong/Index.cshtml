@@ -1,6 +1,5 @@
 @model Hotel.Models.ViewModels.Phongs.PhongIndexViewModel
 @using Hotel.Common
-@using System.Globalization
 @{
     ViewData["Title"] = "Sơ đồ phòng & trạng thái";
 
@@ -16,11 +15,6 @@
 
     var totalRooms = Model.Items.Count;
     var totalFloors = groupedFloors.Count;
-    var typeCount = Model.Items
-        .Where(r => r.LoaiPhongId.HasValue)
-        .Select(r => r.LoaiPhongId)
-        .Distinct()
-        .Count();
 
     var statusCounts = Enum.GetValues<TrangThaiPhongEnum>()
         .ToDictionary(
@@ -30,17 +24,14 @@
     var availableCount = statusCounts[(int)TrangThaiPhongEnum.PhongTrong]
         + statusCounts[(int)TrangThaiPhongEnum.SanSangDonKhach];
     var occupiedCount = statusCounts[(int)TrangThaiPhongEnum.DangCoKhach];
-    var bookedCount = statusCounts[(int)TrangThaiPhongEnum.DaDat];
-    var cleaningCount = statusCounts[(int)TrangThaiPhongEnum.ChoDonPhong]
-        + statusCounts[(int)TrangThaiPhongEnum.DangVeSinh];
-    var maintenanceCount = statusCounts[(int)TrangThaiPhongEnum.DangBaoTri]
+    var attentionCount = statusCounts[(int)TrangThaiPhongEnum.ChoDonPhong]
+        + statusCounts[(int)TrangThaiPhongEnum.DangVeSinh]
+        + statusCounts[(int)TrangThaiPhongEnum.DangBaoTri]
         + statusCounts[(int)TrangThaiPhongEnum.NgungSuDung];
-    var attentionCount = cleaningCount + maintenanceCount;
 
     var occupancyPct = PercentOf(occupiedCount, totalRooms);
     var availablePct = PercentOf(availableCount, totalRooms);
     var attentionPct = PercentOf(attentionCount, totalRooms);
-    var ringOffset = (263.89 * (1 - occupancyPct / 100.0)).ToString("0.##", CultureInfo.InvariantCulture);
 
     var hasAnyFilter = !string.IsNullOrWhiteSpace(Model.TuKhoa)
         || Model.LoaiPhongIdFilter.HasValue
@@ -158,10 +149,6 @@
         <span class="phong-orb phong-orb-2" aria-hidden="true"></span>
 
         <div class="phong-hero-main">
-            <div class="phong-hero-eyebrow">
-                <span class="phong-live-dot" aria-hidden="true"></span>
-                Trạng thái vận hành
-            </div>
             <h1 class="phong-hero-title" id="phongPageTitle">Sơ đồ phòng</h1>
             <div class="phong-hero-meta">
                 <span class="phong-meta-pill">
@@ -185,55 +172,20 @@
                         class="phong-hero-btn js-open-history-modal"
                         data-phongid=""
                         data-sophong="Tất cả phòng"
-                        data-historyurl="@Url.Action("History", "Phong")">
+                        data-historyurl="@Url.Action("History", "Phong")"
+                        aria-label="Lịch sử đổi trạng thái"
+                        title="Lịch sử đổi trạng thái">
                     <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-history" /></svg>
-                    Lịch sử đổi trạng thái
+                    Lịch sử
                 </button>
                 @if (Model.CoQuyenQuanTri)
                 {
-                    <button type="button" class="phong-hero-btn phong-hero-btn-solid js-open-create-phong">
+                    <button type="button" class="phong-hero-btn phong-hero-btn-solid js-open-create-phong"
+                            aria-label="Thêm phòng mới" title="Thêm phòng mới">
                         <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-plus" /></svg>
-                        Thêm phòng mới
+                        Thêm phòng
                     </button>
                 }
-            </div>
-
-            <div class="phong-hero-ring-card">
-                <div class="phong-ring">
-                    <svg class="phong-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="phongRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#60a5fa" />
-                                <stop offset="100%" stop-color="#34d399" />
-                            </linearGradient>
-                        </defs>
-                        <circle class="phong-ring-track" cx="50" cy="50" r="42"></circle>
-                        <circle class="phong-ring-value" cx="50" cy="50" r="42" style="stroke:url(#phongRingGradient);--ring-offset:@ringOffset"></circle>
-                    </svg>
-                    <div class="phong-ring-center">
-                        <strong>
-                            <span class="phong-count" data-count="@occupancyPct" data-suffix="%">@(occupancyPct)%</span>
-                        </strong>
-                        <span>Công suất</span>
-                    </div>
-                </div>
-                <div class="phong-ring-legend">
-                    <div class="phong-ring-item">
-                        <span class="phong-legend-dot is-blue" aria-hidden="true"></span>
-                        <span>Đang ở</span>
-                        <strong>@occupiedCount</strong>
-                    </div>
-                    <div class="phong-ring-item">
-                        <span class="phong-legend-dot is-green" aria-hidden="true"></span>
-                        <span>Sẵn sàng</span>
-                        <strong>@availableCount</strong>
-                    </div>
-                    <div class="phong-ring-item">
-                        <span class="phong-legend-dot is-amber" aria-hidden="true"></span>
-                        <span>Đã đặt</span>
-                        <strong>@bookedCount</strong>
-                    </div>
-                </div>
             </div>
         </div>
     </section>
@@ -251,7 +203,6 @@
                 <span class="phong-count" data-count="@totalRooms">@totalRooms</span>
                 <span class="phong-kpi-unit">phòng</span>
             </div>
-            <div class="phong-kpi-foot">@totalFloors tầng · @typeCount loại phòng</div>
             <div class="phong-kpi-bar" aria-hidden="true"><span style="--pct:100%"></span></div>
         </article>
 
@@ -260,13 +211,12 @@
                 <span class="phong-kpi-icon">
                     <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-check-circle" /></svg>
                 </span>
-                <span class="phong-kpi-label">Sẵn sàng đón khách</span>
+                <span class="phong-kpi-label">Sẵn sàng</span>
             </div>
             <div class="phong-kpi-value">
                 <span class="phong-count" data-count="@availableCount">@availableCount</span>
                 <span class="phong-kpi-unit">phòng</span>
             </div>
-            <div class="phong-kpi-foot">Phòng trống &amp; sẵn sàng phục vụ</div>
             <div class="phong-kpi-bar" aria-hidden="true"><span style="--pct:@(availablePct)%"></span></div>
         </article>
 
@@ -281,7 +231,6 @@
                 <span class="phong-count" data-count="@occupiedCount">@occupiedCount</span>
                 <span class="phong-kpi-unit">phòng</span>
             </div>
-            <div class="phong-kpi-foot">@(occupancyPct)% công suất sử dụng</div>
             <div class="phong-kpi-bar" aria-hidden="true"><span style="--pct:@(occupancyPct)%"></span></div>
         </article>
 
@@ -296,35 +245,13 @@
                 <span class="phong-count" data-count="@attentionCount">@attentionCount</span>
                 <span class="phong-kpi-unit">phòng</span>
             </div>
-            <div class="phong-kpi-foot">@cleaningCount cần dọn · @maintenanceCount bảo trì / ngưng</div>
             <div class="phong-kpi-bar" aria-hidden="true"><span style="--pct:@(attentionPct)%"></span></div>
         </article>
     </section>
 
     <!-- ============ BỘ LỌC ============ -->
     <section class="phong-toolbar" aria-label="Bộ lọc phòng">
-        <div class="phong-toolbar-head">
-            <div>
-                <div class="phong-section-kicker">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-filter" /></svg>
-                    Bộ lọc thông minh
-                </div>
-                <h2 class="phong-section-title">Tìm đúng phòng, đúng trạng thái</h2>
-            </div>
-            @if (hasAnyFilter)
-            {
-                <a asp-action="Index" class="phong-clear-filter">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-x" /></svg>
-                    Xóa tất cả bộ lọc
-                </a>
-            }
-            else
-            {
-                <span class="phong-result-note">@totalRooms phòng đang hiển thị</span>
-            }
-        </div>
-
-        <form method="get" asp-action="Index" id="phongFilterForm" class="row g-3 align-items-end">
+        <form method="get" asp-action="Index" id="phongFilterForm" class="row g-2 align-items-end">
             <div class="col-12 col-lg-3">
                 <label class="form-label" for="phongSearchInput">Tìm nhanh</label>
                 <div class="phong-search">
@@ -368,11 +295,7 @@
         </form>
 
         <div class="phong-status-block">
-            <div class="phong-status-head">
-                <span class="phong-status-title">Chú thích &amp; lọc theo trạng thái</span>
-                <span class="phong-status-hint">Bấm vào một trạng thái để lọc nhanh</span>
-            </div>
-            <div class="phong-status-strip">
+            <div class="phong-status-strip" aria-label="Lọc nhanh theo trạng thái">
                 @foreach (var st in Enum.GetValues<TrangThaiPhongEnum>())
                 {
                     var intVal = (int)st;
@@ -437,17 +360,14 @@
     else
     {
         <div class="phong-results-head">
-            <div>
-                <div class="phong-section-kicker">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-layers" /></svg>
-                    Sơ đồ theo tầng
-                </div>
-                <h2 class="phong-results-title">@totalRooms phòng · @totalFloors tầng</h2>
+            <h2 class="phong-results-title">Sơ đồ theo tầng</h2>
+            <div class="d-flex align-items-center gap-2">
+                <span class="phong-results-count">@totalRooms phòng · @totalFloors tầng</span>
+                @if (hasAnyFilter)
+                {
+                    <span class="phong-filter-badge">Đang lọc</span>
+                }
             </div>
-            @if (hasAnyFilter)
-            {
-                <span class="phong-filter-badge">Đang lọc</span>
-            }
         </div>
 
         @foreach (var floorGroup in groupedFloors)
