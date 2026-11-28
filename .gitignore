@@ -46,7 +46,6 @@ coverage.*
 *.trn
 
 # Secrets / local config
-appsettings.json
 .env
 .env.*
 !.env.example
