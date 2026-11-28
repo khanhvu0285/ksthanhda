@@ -94,6 +94,18 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
                     ? "Đang sử dụng (ẩn thông tin khách)"
                     : r.GhiChu
             })
+            .OrderBy(r => (r.TrangThaiPhong ?? 0) switch
+            {
+                (int)TrangThaiPhongEnum.ChoDonPhong => 0,
+                (int)TrangThaiPhongEnum.DangVeSinh => 1,
+                (int)TrangThaiPhongEnum.DangBaoTri => 2,
+                (int)TrangThaiPhongEnum.SanSangDonKhach => 3,
+                (int)TrangThaiPhongEnum.PhongTrong => 4,
+                (int)TrangThaiPhongEnum.DangCoKhach => 5,
+                _ => 6
+            })
+            .ThenBy(r => r.Tang ?? 0)
+            .ThenBy(r => r.SoPhong)
             .ToList();
 
         var alerts = await _canhBaos.GetListCanhBaoDoiSoatAsync(cancellationToken: cancellationToken);
@@ -104,18 +116,24 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
                 .ToList();
         }
 
-        var histories = await _lichSuTrangThaiPhongs.GetListLichSuTrangThaiPhongAsync(cancellationToken: cancellationToken);
-        if (!isAdmin)
-        {
-            histories = histories
+        var allHistories = await _lichSuTrangThaiPhongs.GetListLichSuTrangThaiPhongAsync(cancellationToken: cancellationToken);
+        var latestLogByPhong = allHistories
+            .Where(h => h.PhongId.HasValue)
+            .GroupBy(h => h.PhongId!.Value)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreateDate).First());
+
+        var histories = !isAdmin
+            ? allHistories
                 .Where(h => string.Equals(h.CreateBy, currentUser, StringComparison.OrdinalIgnoreCase))
                 .Take(20)
-                .ToList();
-        }
-        else
-        {
-            histories = histories.Take(30).ToList();
-        }
+                .ToList()
+            : allHistories.Take(30).ToList();
+
+        var floors = activeRooms
+            .Select(r => r.Tang ?? 0)
+            .Distinct()
+            .OrderBy(t => t)
+            .ToList();
 
         var roomOptions = activeRooms
             .Where(r => r.PhongId.HasValue)
@@ -142,6 +160,8 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             Rooms = filteredRooms,
             Alerts = alerts,
             Histories = histories,
+            LatestLogByPhong = latestLogByPhong,
+            Floors = floors,
             RoomOptions = roomOptions,
             DichVuList = dichVuList,
             PhongCoLuuTru = phongCoLuuTru,
@@ -221,7 +241,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             "CanhBaoDoiSoat",
             createRes.Data,
             "BaoCanhBaoDoiSoat",
-            $"Báo bất thường P.{phong.SoPhong} ({EnumExtensions.GetLoaiCanhBaoDescription(loaiCanhBao)}): {model.MoTa.Trim()}",
+            $"Báo bất thường {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} ({EnumExtensions.GetLoaiCanhBaoDescription(loaiCanhBao)}): {model.MoTa.Trim()}",
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);
@@ -256,7 +276,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             .Where(r => r.PhongId.HasValue && r.TrangThaiPhong != (int)TrangThaiPhongEnum.NgungSuDung)
             .OrderBy(r => r.Tang ?? 0)
             .ThenBy(r => r.SoPhong)
-            .Select(r => new SelectOptionItem(r.PhongId!.Value.ToString(), $"P.{r.SoPhong} — {EnumExtensions.GetTrangThaiPhongDescription(r.TrangThaiPhong)}"))
+            .Select(r => new SelectOptionItem(r.PhongId!.Value.ToString(), $"{RoomDisplayHelper.FormatRoom(r.SoPhong, r.Tang)} — {EnumExtensions.GetTrangThaiPhongDescription(r.TrangThaiPhong)}"))
             .ToList();
 
         return Result<CanhBaoIndexViewModel>.Ok(new CanhBaoIndexViewModel
@@ -338,7 +358,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
                     pid,
                     (int)LoaiCanhBaoDoiSoatEnum.OccupiedWithoutActiveStay,
                     (int)MucDoCanhBaoEnum.Cao,
-                    $"P.{room.SoPhong} đang ở trạng thái 'Đang có khách' nhưng không có lượt lưu trú (Stay) đang hoạt động.");
+                    $"{RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)} đang ở trạng thái 'Đang có khách' nhưng không có lượt lưu trú (Stay) đang hoạt động.");
             }
         }
 
@@ -353,7 +373,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
                     pid,
                     (int)LoaiCanhBaoDoiSoatEnum.ActiveStayRoomNotOccupied,
                     (int)MucDoCanhBaoEnum.Cao,
-                    $"P.{room.SoPhong} có lượt lưu trú đang ở (khách {stay.TenKhachHang}) nhưng trạng thái phòng đang là '{EnumExtensions.GetTrangThaiPhongDescription(room.TrangThaiPhong)}'.");
+                    $"{RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)} có lượt lưu trú đang ở (khách {stay.TenKhachHang}) nhưng trạng thái phòng đang là '{EnumExtensions.GetTrangThaiPhongDescription(room.TrangThaiPhong)}'.");
             }
 
             if (stay.GioTraDuKien.HasValue && stay.GioTraDuKien.Value < nowLocal)
@@ -362,7 +382,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
                     pid,
                     (int)LoaiCanhBaoDoiSoatEnum.OverdueCheckout,
                     (int)MucDoCanhBaoEnum.TrungBinh,
-                    $"P.{stay.SoPhong} (khách {stay.TenKhachHang}) đã quá giờ trả dự kiến ({stay.GioTraDuKien:HH:mm dd/MM/yyyy}).");
+                    $"{RoomDisplayHelper.FormatRoom(stay.SoPhong, stay.Tang)} (khách {stay.TenKhachHang}) đã quá giờ trả dự kiến ({stay.GioTraDuKien:HH:mm dd/MM/yyyy}).");
             }
         }
 
@@ -376,7 +396,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
                     f.PhongId!.Value,
                     (int)LoaiCanhBaoDoiSoatEnum.FolioBalanceMismatch,
                     (int)MucDoCanhBaoEnum.Cao,
-                    $"Folio P.{f.SoPhong} có sai lệch số dư: Chi phí {f.TongChiPhi:#,##0}đ - Đã thu {f.TongDaThu:#,##0}đ = {expectedConNo:#,##0}đ nhưng ConNo={f.ConNo:#,##0}đ.");
+                    $"Folio {RoomDisplayHelper.FormatRoom(f.SoPhong, f.Tang)} có sai lệch số dư: Chi phí {f.TongChiPhi:#,##0}đ - Đã thu {f.TongDaThu:#,##0}đ = {expectedConNo:#,##0}đ nhưng ConNo={f.ConNo:#,##0}đ.");
             }
         }
 
@@ -472,7 +492,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             "CanhBaoDoiSoat",
             model.CanhBaoId,
             "XuLyCanhBaoDoiSoat",
-            $"Đóng cảnh báo P.{existing.SoPhong} ({EnumExtensions.GetTrangThaiCanhBaoDescription(nextStatus)}): {model.GhiChuXuLy.Trim()}",
+            $"Đóng cảnh báo {RoomDisplayHelper.FormatRoom(existing.SoPhong, existing.Tang)} ({EnumExtensions.GetTrangThaiCanhBaoDescription(nextStatus)}): {model.GhiChuXuLy.Trim()}",
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);

@@ -6,6 +6,7 @@ public class Folio
     public Guid? LuuTruId { get; set; }
     public Guid? PhongId { get; set; }
     public string? SoPhong { get; set; }
+    public int? Tang { get; set; }
     public string? TenKhachHang { get; set; }
     public bool CoXuatHoaDon { get; set; }
     public DateTime? NgayNghiepVu { get; set; }

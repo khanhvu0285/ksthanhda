@@ -79,6 +79,7 @@
         const list = wrap.querySelector('.dp-combo-list');
         const noneEl = wrap.querySelector('.dp-combo-none');
         const surface = wrap.closest('.np-card');
+        const guestCard = wrap.closest('#npCoGuestCards > div');
 
         const seq = comboSeq++;
         const items = options.map(function (opt, index) {
@@ -200,24 +201,8 @@
         }
 
         function setSurfaceOpen(on) {
-            if (!surface) return;
-            if (on) {
-                surface.classList.add('is-combo-open');
-                return;
-            }
-            if (!surface.querySelector('.dp-combo.is-open')) {
-                surface.classList.remove('is-combo-open');
-            }
-        }
-
-        function positionPop() {
-            if (pop.hidden) return;
-            const rect = trigger.getBoundingClientRect();
-            const spaceBelow = window.innerHeight - rect.bottom;
-            const spaceAbove = rect.top;
-            const height = pop.offsetHeight;
-            const openUp = spaceBelow < height + 12 && spaceAbove > spaceBelow;
-            wrap.classList.toggle('dp-combo--up', openUp);
+            if (surface) surface.classList.toggle('is-combo-open', on);
+            if (guestCard) guestCard.classList.toggle('is-combo-open', on);
         }
 
         function openPop() {
@@ -228,7 +213,6 @@
             setSurfaceOpen(true);
             input.value = '';
             applyFilter();
-            positionPop();
             requestAnimationFrame(function () {
                 input.focus({ preventScroll: true });
             });
@@ -237,7 +221,7 @@
         function closePop() {
             if (pop.hidden) return;
             pop.hidden = true;
-            wrap.classList.remove('is-open', 'dp-combo--up');
+            wrap.classList.remove('is-open');
             trigger.setAttribute('aria-expanded', 'false');
             input.removeAttribute('aria-activedescendant');
             setSurfaceOpen(false);
@@ -303,14 +287,6 @@
         });
 
         select.addEventListener('change', syncFromSelect);
-
-        window.addEventListener('scroll', function () {
-            if (!pop.hidden) positionPop();
-        }, true);
-
-        window.addEventListener('resize', function () {
-            if (!pop.hidden) positionPop();
-        });
 
         const optionObserver = new MutationObserver(function () {
             syncBlocked();

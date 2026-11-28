@@ -66,6 +66,9 @@ public sealed class LuuTruRepository : SharedFunctions, ILuuTruRepository
                 SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                     ? reader["SoPhong"].ToString()
                     : null,
+                Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                    ? Convert.ToInt32(reader["Tang"])
+                    : null,
                 TenLoaiPhong = HasColumn(reader, "TenLoaiPhong") && reader["TenLoaiPhong"] != DBNull.Value
                     ? reader["TenLoaiPhong"].ToString()
                     : null,
@@ -162,6 +165,9 @@ public sealed class LuuTruRepository : SharedFunctions, ILuuTruRepository
                         : null,
                     SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                         ? reader["SoPhong"].ToString()
+                        : null,
+                    Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                        ? Convert.ToInt32(reader["Tang"])
                         : null,
                     TenLoaiPhong = HasColumn(reader, "TenLoaiPhong") && reader["TenLoaiPhong"] != DBNull.Value
                         ? reader["TenLoaiPhong"].ToString()
@@ -334,11 +340,17 @@ public sealed class LuuTruRepository : SharedFunctions, ILuuTruRepository
                     TuSoPhong = HasColumn(reader, "TuSoPhong") && reader["TuSoPhong"] != DBNull.Value
                         ? reader["TuSoPhong"].ToString()
                         : null,
+                    TuTang = HasColumn(reader, "TuTang") && reader["TuTang"] != DBNull.Value
+                        ? Convert.ToInt32(reader["TuTang"])
+                        : null,
                     DenPhongId = HasColumn(reader, "DenPhongId") && reader["DenPhongId"] != DBNull.Value
                         ? (reader["DenPhongId"] is Guid dp ? dp : Guid.Parse(reader["DenPhongId"].ToString()!))
                         : null,
                     DenSoPhong = HasColumn(reader, "DenSoPhong") && reader["DenSoPhong"] != DBNull.Value
                         ? reader["DenSoPhong"].ToString()
+                        : null,
+                    DenTang = HasColumn(reader, "DenTang") && reader["DenTang"] != DBNull.Value
+                        ? Convert.ToInt32(reader["DenTang"])
                         : null,
                     LyDo = HasColumn(reader, "LyDo") && reader["LyDo"] != DBNull.Value
                         ? reader["LyDo"].ToString()
@@ -519,6 +531,34 @@ public sealed class LuuTruRepository : SharedFunctions, ILuuTruRepository
             connection,
             _logger,
             defaultErrorMessage: "Lỗi cơ sở dữ liệu khi gỡ khách khỏi phòng.",
+            cancellationToken: cancellationToken);
+    }
+
+    public Task<Result> UpdateItemLuuTruDaiDienAsync(
+        LuuTru item,
+        DbTransaction? transaction = null,
+        DbConnection? connection = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (item is null || item.LuuTruId is null || item.LuuTruId == Guid.Empty
+            || item.KhachHangId is null || item.KhachHangId == Guid.Empty)
+            return Task.FromResult(Result.Fail(400, "Thông tin đổi người đại diện không hợp lệ."));
+
+        var currentUser = !string.IsNullOrWhiteSpace(item.CurrentUser) ? item.CurrentUser.Trim() : "system";
+
+        return ExecuteStoredProcedureAsync(
+            _dbHelper,
+            "[LT].[UpdateItemLuuTruDaiDien]",
+            cmd =>
+            {
+                AddParam(cmd, "@LuuTruId", SqlDbType.UniqueIdentifier, item.LuuTruId.Value);
+                AddParam(cmd, "@KhachHangId", SqlDbType.UniqueIdentifier, item.KhachHangId.Value);
+                AddParam(cmd, "@CurrentUser", SqlDbType.NVarChar, currentUser, 50);
+            },
+            transaction,
+            connection,
+            _logger,
+            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi đổi người đại diện phòng.",
             cancellationToken: cancellationToken);
     }
 

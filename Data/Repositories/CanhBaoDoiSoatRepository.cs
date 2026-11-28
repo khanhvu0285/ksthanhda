@@ -60,6 +60,9 @@ public sealed class CanhBaoDoiSoatRepository : SharedFunctions, ICanhBaoDoiSoatR
                 SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                     ? reader["SoPhong"].ToString()
                     : null,
+                Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                    ? Convert.ToInt32(reader["Tang"])
+                    : null,
                 LoaiCanhBao = HasColumn(reader, "LoaiCanhBao") && reader["LoaiCanhBao"] != DBNull.Value
                     ? Convert.ToInt32(reader["LoaiCanhBao"])
                     : null,
@@ -137,6 +140,9 @@ public sealed class CanhBaoDoiSoatRepository : SharedFunctions, ICanhBaoDoiSoatR
                         : null,
                     SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                         ? reader["SoPhong"].ToString()
+                        : null,
+                    Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                        ? Convert.ToInt32(reader["Tang"])
                         : null,
                     LoaiCanhBao = HasColumn(reader, "LoaiCanhBao") && reader["LoaiCanhBao"] != DBNull.Value
                         ? Convert.ToInt32(reader["LoaiCanhBao"])

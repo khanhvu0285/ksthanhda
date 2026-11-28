@@ -13,6 +13,7 @@ public sealed record StaticRoomPreviewItem(
 
 public sealed record StaticAlertPreviewItem(
     string RoomNumber,
+    int? Floor,
     string AlertType,
     string Severity,
     string Description,

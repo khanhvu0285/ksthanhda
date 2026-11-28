@@ -40,6 +40,8 @@ public class DatPhongCreateViewModel
 
     public int PhuongThucCoc { get; set; } = 1;
 
+    public bool XacNhanVuotSucChua { get; set; }
+
     [StringLength(500)]
     public string? GhiChu { get; set; }
 }
@@ -74,6 +76,7 @@ public class DatPhongRoomOption
 {
     public Guid PhongId { get; set; }
     public string SoPhong { get; set; } = string.Empty;
+    public int Tang { get; set; }
     public string TenLoaiPhong { get; set; } = string.Empty;
     public string TrangThaiText { get; set; } = string.Empty;
     public int SoKhachToiDa { get; set; } = 2;

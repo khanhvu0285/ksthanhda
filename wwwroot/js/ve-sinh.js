@@ -101,104 +101,49 @@
         });
     }
 
-    // ---------- Ghi dịch vụ vào phiếu ----------
-    const svcModalEl = document.getElementById('serviceModal');
-    const svcForm = document.getElementById('serviceForm');
-    const svcError = document.getElementById('serviceError');
-    const svcSubmitBtn = document.getElementById('serviceSubmitBtn');
-    const svcModal = (bs && bs.Modal && svcModalEl) ? bs.Modal.getOrCreateInstance(svcModalEl) : null;
-    const svcPhongId = document.getElementById('svPhongId');
-    const svcPhongLabel = document.getElementById('svPhongLabel');
-    const svcQty = document.getElementById('svSoLuong');
-    const svcTotal = document.getElementById('svTotal');
-    const svcMinus = document.getElementById('svMinus');
-    const svcPlus = document.getElementById('svPlus');
+    const quickBar = document.getElementById('vsQuickFilters');
+    const quickEmpty = document.getElementById('vsQuickEmpty');
+    if (quickBar) {
+        const chips = quickBar.querySelectorAll('.vs-quick-chip');
+        const roomRows = document.querySelectorAll('#vsMobileList .vs-mobile-card, .ops-table tbody .ops-row');
 
-    function svcSelectedPrice() {
-        if (!svcForm) return 0;
-        const checked = svcForm.querySelector('input[name="DichVuId"]:checked');
-        return checked ? Number(checked.dataset.gia || 0) : 0;
-    }
+        function applyQuickFilter(mode) {
+            chips.forEach(function (c) {
+                c.classList.toggle('is-active', c.dataset.vsFilter === mode);
+            });
 
-    function svcRefreshTotal() {
-        if (!svcTotal) return;
-        const qty = Math.max(1, Math.floor(Number(svcQty ? svcQty.value : 1) || 1));
-        const amount = Math.round(svcSelectedPrice() * qty);
-        svcTotal.textContent = amount.toLocaleString('vi-VN') + ' đ';
-    }
-
-    function svcShowError(msg) {
-        if (!svcError) return;
-        svcError.textContent = msg || 'Có lỗi xảy ra.';
-        svcError.classList.remove('d-none');
-    }
-
-    document.querySelectorAll('.js-open-service').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            if (!svcForm) return;
-            svcForm.reset();
-            if (svcQty) svcQty.value = '1';
-            if (svcPhongId) svcPhongId.value = btn.dataset.phongid || '';
-            if (svcPhongLabel) svcPhongLabel.textContent = 'P.' + (btn.dataset.phongso || '—');
-            if (svcError) { svcError.textContent = ''; svcError.classList.add('d-none'); }
-            svcRefreshTotal();
-            if (svcModal) svcModal.show();
-        });
-    });
-
-    if (svcForm) {
-        svcForm.addEventListener('change', function (e) {
-            if (e.target && e.target.name === 'DichVuId') svcRefreshTotal();
-        });
-    }
-
-    if (svcQty) {
-        svcQty.addEventListener('input', svcRefreshTotal);
-    }
-
-    if (svcMinus && svcQty) {
-        svcMinus.addEventListener('click', function () {
-            svcQty.value = String(Math.max(1, (Math.floor(Number(svcQty.value) || 1)) - 1));
-            svcRefreshTotal();
-        });
-    }
-
-    if (svcPlus && svcQty) {
-        svcPlus.addEventListener('click', function () {
-            svcQty.value = String(Math.min(999, (Math.floor(Number(svcQty.value) || 1)) + 1));
-            svcRefreshTotal();
-        });
-    }
-
-    if (svcForm) {
-        svcForm.addEventListener('submit', async function (e) {
-            e.preventDefault();
-            if (svcError) { svcError.textContent = ''; svcError.classList.add('d-none'); }
-
-            const checked = svcForm.querySelector('input[name="DichVuId"]:checked');
-            if (!checked) {
-                svcShowError('Vui lòng chọn dịch vụ đã sử dụng.');
-                return;
-            }
-
-            if (svcSubmitBtn) svcSubmitBtn.disabled = true;
-            try {
-                const res = await fetch(svcForm.action, {
-                    method: 'POST',
-                    body: new FormData(svcForm),
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const payload = await res.json().catch(function () { return null; });
-                if (!res.ok || !payload || !payload.success) {
-                    svcShowError((payload && payload.message) ? payload.message : 'Không thể ghi dịch vụ.');
-                    return;
+            let visibleCount = 0;
+            roomRows.forEach(function (el) {
+                const status = el.dataset.status || '';
+                const tang = el.dataset.tang || '';
+                let match = true;
+                if (mode === 'priority') {
+                    match = status === '3' || status === '4';
+                } else if (mode.startsWith('status-')) {
+                    match = status === mode.slice(7);
+                } else if (mode.startsWith('floor-')) {
+                    match = tang === mode.slice(6);
                 }
-                window.location.reload();
-            } catch {
-                svcShowError('Lỗi kết nối đến máy chủ.');
-            } finally {
-                if (svcSubmitBtn) svcSubmitBtn.disabled = false;
+                el.classList.toggle('d-none', !match);
+                if (match && el.classList.contains('vs-mobile-card')) {
+                    visibleCount++;
+                }
+            });
+
+            if (visibleCount === 0) {
+                document.querySelectorAll('.ops-table tbody .ops-row').forEach(function (el) {
+                    if (!el.classList.contains('d-none')) visibleCount++;
+                });
             }
+            if (quickEmpty) {
+                quickEmpty.classList.toggle('d-none', visibleCount > 0 || roomRows.length === 0);
+            }
+        }
+
+        chips.forEach(function (chip) {
+            chip.addEventListener('click', function () {
+                applyQuickFilter(chip.dataset.vsFilter || 'all');
+            });
         });
     }
 })();

@@ -62,4 +62,10 @@ public interface ILuuTruRepository
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
+
+    Task<Result> UpdateItemLuuTruDaiDienAsync(
+        LuuTru item,
+        DbTransaction? transaction = null,
+        DbConnection? connection = null,
+        CancellationToken cancellationToken = default);
 }

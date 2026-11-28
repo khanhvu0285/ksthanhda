@@ -107,6 +107,7 @@ public sealed class DatPhongService : IDatPhongService
             {
                 PhongId = p.PhongId!.Value,
                 SoPhong = p.SoPhong ?? string.Empty,
+                Tang = p.Tang ?? 0,
                 TenLoaiPhong = lp?.TenLoaiPhong ?? p.TenLoaiPhong ?? "Phòng tiêu chuẩn",
                 TrangThaiText = EnumExtensions.GetTrangThaiPhongDescription(p.TrangThaiPhong),
                 SoKhachToiDa = lp?.SoKhachToiDa is > 0 ? lp.SoKhachToiDa.Value : 2,
@@ -119,7 +120,7 @@ public sealed class DatPhongService : IDatPhongService
         var roomOptions = roomDetails
             .Select(r => new SelectOptionItem(
                 r.PhongId.ToString(),
-                $"P.{r.SoPhong} — {r.TenLoaiPhong} (Tối đa {r.SoKhachToiDa} khách • {r.GiaNgay:#,##0}đ) — {r.TrangThaiText}"))
+                $"{RoomDisplayHelper.FormatRoom(r.SoPhong, r.Tang)} — {r.TenLoaiPhong} (Tối đa {r.SoKhachToiDa} khách • {r.GiaNgay:#,##0}đ) — {r.TrangThaiText}"))
             .ToList();
 
         var openShifts = await _caThuNgans.GetListCaThuNganAsync(
@@ -278,7 +279,7 @@ public sealed class DatPhongService : IDatPhongService
             if (phong.TrangThaiPhong is (int)TrangThaiPhongEnum.DangBaoTri or (int)TrangThaiPhongEnum.NgungSuDung)
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang bảo trì hoặc ngưng sử dụng.");
+                return Result<Guid>.Fail(400, $"Phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} đang bảo trì hoặc ngưng sử dụng.");
             }
 
             // Kiem tra trung lich voi cac phieu DatPhong khac
@@ -295,7 +296,7 @@ public sealed class DatPhongService : IDatPhongService
                     && model.NgayTraDuKien > otherDp.NgayNhanDuKien.Value)
                 {
                     await tx.RollbackAsync(cancellationToken);
-                    return Result<Guid>.Fail(409, $"Phòng P.{phong.SoPhong} đã được đặt trùng lịch bởi phiếu {otherDp.MaDatPhong} ({otherDp.NgayNhanDuKien:HH:mm dd/MM} - {otherDp.NgayTraDuKien:HH:mm dd/MM}).");
+                    return Result<Guid>.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} đã được đặt trùng lịch bởi phiếu {otherDp.MaDatPhong} ({otherDp.NgayNhanDuKien:HH:mm dd/MM} - {otherDp.NgayTraDuKien:HH:mm dd/MM}).");
                 }
             }
 
@@ -307,13 +308,13 @@ public sealed class DatPhongService : IDatPhongService
                 if (model.NgayNhanDuKien < busyUntil || model.NgayNhanDuKien <= DateTime.Now.AddHours(2))
                 {
                     await tx.RollbackAsync(cancellationToken);
-                    return Result<Guid>.Fail(409, $"Phòng P.{phong.SoPhong} hiện đang có khách lưu trú (dự kiến đến {busyUntil:HH:mm dd/MM}).");
+                    return Result<Guid>.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} hiện đang có khách lưu trú (dự kiến đến {busyUntil:HH:mm dd/MM}).");
                 }
             }
             else if (phong.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat && model.NgayNhanDuKien <= DateTime.Now.AddDays(1))
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result<Guid>.Fail(409, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt, không thể đặt trùng thời gian.");
+                return Result<Guid>.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} đang ở trạng thái Đã đặt, không thể đặt trùng thời gian.");
             }
 
             var loaiPhong = await _loaiPhongs.GetItemLoaiPhongAsync(phong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken);
@@ -376,14 +377,17 @@ public sealed class DatPhongService : IDatPhongService
                     cancellationToken);
             }
 
-            soPhongList.Add($"P.{phong.SoPhong}");
+            soPhongList.Add(RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang));
         }
 
         var soNguoiDuKien = Math.Max(1, model.SoNguoiDuKien);
-        if (soNguoiDuKien > totalCapacity)
+        if (soNguoiDuKien > totalCapacity && !model.XacNhanVuotSucChua)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, $"Số khách dự kiến ({soNguoiDuKien} người) vượt quá sức chứa tối đa của các phòng đã chọn ({totalCapacity} người). Vui lòng chọn thêm phòng hoặc giảm số khách.");
+            return Result<Guid>.Fail(
+                400,
+                $"Số khách dự kiến ({soNguoiDuKien} người) vượt quá sức chứa tiêu chuẩn của các phòng đã chọn ({totalCapacity} người).",
+                ["OVER_CAPACITY"]);
         }
 
         if (model.TienCoc > 0)

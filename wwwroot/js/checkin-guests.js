@@ -3,11 +3,15 @@
     function createRosterManager(opts) {
         const prefix = opts.prefix;
         const maxGuests = Math.max(1, Number(opts.maxGuests || 20));
+        const hardMaxGuests = 20;
         const soNguoiEl = document.getElementById(opts.soNguoiInputId);
         const primarySelectEl = opts.primarySelectId ? document.getElementById(opts.primarySelectId) : null;
         const primaryNameInputEl = opts.primaryNameInputId ? document.getElementById(opts.primaryNameInputId) : null;
         const primarySdtInputEl = opts.primarySdtInputId ? document.getElementById(opts.primarySdtInputId) : null;
         const primaryCccdInputEl = opts.primaryCccdInputId ? document.getElementById(opts.primaryCccdInputId) : null;
+        const primaryFileTruocInputEl = opts.primaryFileTruocInputId ? document.getElementById(opts.primaryFileTruocInputId) : null;
+        const primaryFileSauInputEl = opts.primaryFileSauInputId ? document.getElementById(opts.primaryFileSauInputId) : null;
+        const editPrimaryBtnEl = opts.editPrimaryBtnId ? document.getElementById(opts.editPrimaryBtnId) : null;
 
         const countBadge = document.getElementById(prefix + 'RosterCountBadge');
         const primaryNameTd = document.getElementById(prefix + 'PrimaryGuestName');
@@ -20,6 +24,9 @@
         // Each item: { khachHangId, displayName, hoTen, soDienThoai, soGiayTo, fileTruoc, fileSau, cardEl, titleEl, selectEl, manualBox, hoTenEl, sdtEl, cccdEl, fileTruocEl, fileSauEl }
         let coGuests = [];
         let bookingPrimaryText = '';
+        let confirmedOverCapacity = false;
+        let confirmPending = false;
+        let lastAcceptedCount = 1;
 
         function setPrimaryBookingLabel(label) {
             bookingPrimaryText = label || '';
@@ -45,6 +52,10 @@
                 const cccd = primaryCccdInputEl ? primaryCccdInputEl.value.trim() : '';
                 if (sdt) contactParts.push('SĐT: ' + sdt);
                 if (cccd) contactParts.push('CCCD: ' + cccd);
+                if ((primaryFileTruocInputEl && primaryFileTruocInputEl.files && primaryFileTruocInputEl.files[0])
+                    || (primaryFileSauInputEl && primaryFileSauInputEl.files && primaryFileSauInputEl.files[0])) {
+                    contactParts.push('Có ảnh CCCD');
+                }
             }
 
             primaryNameTd.textContent = nameText;
@@ -52,19 +63,25 @@
         }
 
         function updateCapacityUi(displayCount) {
-            const count = Math.min(maxGuests, Math.max(1, displayCount || (1 + coGuests.length)));
+            const count = Math.max(1, displayCount || (1 + coGuests.length));
+            const isOver = count > maxGuests;
             if (countBadge) {
-                countBadge.textContent = count + ' / ' + maxGuests + ' người';
+                countBadge.textContent = count + ' / ' + maxGuests + ' người' + (isOver ? ' (Vượt chuẩn)' : '');
+                countBadge.classList.toggle('is-over', isOver);
             }
             if (addBtn) {
-                const isFull = (1 + coGuests.length) >= maxGuests;
-                addBtn.disabled = isFull;
-                addBtn.title = isFull ? ('Đã đạt tối đa ' + maxGuests + ' khách/phòng') : '';
+                const isHardFull = (1 + coGuests.length) >= hardMaxGuests;
+                addBtn.disabled = isHardFull;
+                addBtn.title = isHardFull ? ('Đã đạt giới hạn tối đa ' + hardMaxGuests + ' khách/phòng') : '';
             }
         }
 
         function syncSoNguoiCount() {
-            const total = Math.min(maxGuests, Math.max(1, 1 + coGuests.length));
+            const total = Math.min(hardMaxGuests, Math.max(1, 1 + coGuests.length));
+            lastAcceptedCount = total;
+            if (total <= maxGuests) {
+                confirmedOverCapacity = false;
+            }
             if (soNguoiEl) {
                 const currentVal = Number(soNguoiEl.value || 1);
                 if (currentVal !== total) {
@@ -72,6 +89,35 @@
                 }
             }
             updateCapacityUi(total);
+        }
+
+        async function confirmOverCapacity(targetCount) {
+            if (targetCount <= maxGuests) return true;
+            if (confirmedOverCapacity) return true;
+            if (confirmPending) return false;
+
+            confirmPending = true;
+            try {
+                const message = 'Loại phòng này quy định tối đa tiêu chuẩn ' + maxGuests + ' khách/phòng. '
+                    + 'Bạn đang chọn ' + targetCount + ' người ở (ví dụ có em bé đi cùng hoặc ở thêm người). '
+                    + 'Bấm "Xác nhận tiếp tục" để cho phép nhập thông tin đủ ' + targetCount + ' khách.';
+
+                const ok = window.HotelConfirm
+                    ? await window.HotelConfirm.ask({
+                        title: 'Cảnh báo vượt số khách tiêu chuẩn',
+                        message: message,
+                        confirmText: 'Xác nhận tiếp tục',
+                        cancelText: 'Giữ tối đa ' + maxGuests + ' khách'
+                    })
+                    : window.confirm(message);
+
+                if (ok) {
+                    confirmedOverCapacity = true;
+                }
+                return ok;
+            } finally {
+                confirmPending = false;
+            }
         }
 
         function syncExistingGuestExclusion() {
@@ -128,6 +174,14 @@
             titleEl.className = 'small fw-bold text-primary';
             titleEl.textContent = 'Thông tin Khách đi cùng';
 
+            const hdrActions = document.createElement('div');
+            hdrActions.className = 'd-inline-flex align-items-center gap-1';
+
+            const qrBtn = document.createElement('button');
+            qrBtn.type = 'button';
+            qrBtn.className = 'btn btn-sm btn-action-primary';
+            qrBtn.textContent = 'Quét QR CCCD';
+
             const removeBtn = document.createElement('button');
             removeBtn.type = 'button';
             removeBtn.className = 'btn btn-sm btn-action-lock';
@@ -137,8 +191,10 @@
                 if (idx >= 0) removeGuestAt(idx);
             });
 
+            hdrActions.appendChild(qrBtn);
+            hdrActions.appendChild(removeBtn);
             header.appendChild(titleEl);
-            header.appendChild(removeBtn);
+            header.appendChild(hdrActions);
             card.appendChild(header);
 
             // Dropdown chon khach co san
@@ -260,11 +316,26 @@
             fTruoc.input.addEventListener('change', onFieldChanged);
             fSau.input.addEventListener('change', onFieldChanged);
 
+            if (window.HotelCccdQr) {
+                window.HotelCccdQr.bindGuestForm({
+                    scanBtnEl: qrBtn,
+                    hoTenEl: nameField.input,
+                    soGiayToEl: cccdField.input,
+                    fileTruocEl: fTruoc.input,
+                    onBeforeFill: function () {
+                        if (selectEl.value) {
+                            selectEl.value = '';
+                            selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    }
+                });
+            }
+
             return card;
         }
 
         function addGuestCard(focusNew) {
-            if ((1 + coGuests.length) >= maxGuests) return null;
+            if ((1 + coGuests.length) >= hardMaxGuests) return null;
             const guest = {
                 khachHangId: '',
                 displayName: '',
@@ -286,6 +357,81 @@
                 setTimeout(function () { guest.hoTenEl.focus(); }, 40);
             }
             return guest;
+        }
+
+        function setInputFile(inputEl, file) {
+            if (!inputEl) return;
+            if (!file) {
+                inputEl.value = '';
+                return;
+            }
+            try {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                inputEl.files = dt.files;
+            } catch {
+                // Bỏ qua nếu trình duyệt chặn gán FileList
+            }
+        }
+
+        function promoteCoGuestToPrimary(idx) {
+            if (idx < 0 || idx >= coGuests.length) return;
+            const g = coGuests[idx];
+
+            const oldPrimaryId = primarySelectEl ? (primarySelectEl.value || '') : '';
+            const oldName = primaryNameInputEl ? primaryNameInputEl.value : '';
+            const oldSdt = primarySdtInputEl ? primarySdtInputEl.value : '';
+            const oldCccd = primaryCccdInputEl ? primaryCccdInputEl.value : '';
+            const oldFileTruoc = (primaryFileTruocInputEl && primaryFileTruocInputEl.files && primaryFileTruocInputEl.files[0]) || null;
+            const oldFileSau = (primaryFileSauInputEl && primaryFileSauInputEl.files && primaryFileSauInputEl.files[0]) || null;
+
+            const newPrimaryId = g.khachHangId || '';
+            const newName = g.hoTen || '';
+            const newSdt = g.soDienThoai || '';
+            const newCccd = g.soGiayTo || '';
+            const newFileTruoc = g.fileTruoc || null;
+            const newFileSau = g.fileSau || null;
+
+            if (primarySelectEl) {
+                Array.from(primarySelectEl.options).forEach(function (opt) {
+                    if (newPrimaryId && opt.value === newPrimaryId) {
+                        opt.disabled = false;
+                        opt.hidden = false;
+                    }
+                });
+                primarySelectEl.value = newPrimaryId;
+            }
+            if (primaryNameInputEl) primaryNameInputEl.value = newPrimaryId ? '' : newName;
+            if (primarySdtInputEl) primarySdtInputEl.value = newPrimaryId ? '' : newSdt;
+            if (primaryCccdInputEl) primaryCccdInputEl.value = newPrimaryId ? '' : newCccd;
+            setInputFile(primaryFileTruocInputEl, newPrimaryId ? null : newFileTruoc);
+            setInputFile(primaryFileSauInputEl, newPrimaryId ? null : newFileSau);
+
+            if (g.selectEl) {
+                Array.from(g.selectEl.options).forEach(function (opt) {
+                    if (oldPrimaryId && opt.value === oldPrimaryId) {
+                        opt.disabled = false;
+                        opt.hidden = false;
+                    }
+                });
+                g.selectEl.value = oldPrimaryId;
+            }
+            if (g.hoTenEl) g.hoTenEl.value = oldPrimaryId ? '' : oldName;
+            if (g.sdtEl) g.sdtEl.value = oldPrimaryId ? '' : oldSdt;
+            if (g.cccdEl) g.cccdEl.value = oldPrimaryId ? '' : oldCccd;
+            setInputFile(g.fileTruocEl, oldPrimaryId ? null : oldFileTruoc);
+            setInputFile(g.fileSauEl, oldPrimaryId ? null : oldFileSau);
+
+            if (primarySelectEl) {
+                primarySelectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (g.selectEl) {
+                g.selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+            } else {
+                syncExistingGuestExclusion();
+                renderCoGuestRows();
+            }
+            renderPrimaryRow();
         }
 
         function removeGuestAt(idx) {
@@ -343,9 +489,18 @@
                 tdRole.appendChild(roleBadge);
 
                 const tdAction = document.createElement('td');
-                tdAction.className = 'text-center text-nowrap';
+                tdAction.className = 'text-end text-nowrap';
                 const wrap = document.createElement('div');
-                wrap.className = 'd-inline-flex gap-1';
+                wrap.className = 'd-inline-flex gap-1 align-items-center flex-nowrap';
+
+                const makePrimaryBtn = document.createElement('button');
+                makePrimaryBtn.type = 'button';
+                makePrimaryBtn.className = 'btn btn-sm btn-action-primary';
+                makePrimaryBtn.textContent = 'Làm đại diện';
+                makePrimaryBtn.title = 'Đổi khách này thành người đại diện (#1)';
+                makePrimaryBtn.addEventListener('click', function () {
+                    promoteCoGuestToPrimary(idx);
+                });
 
                 const focusBtn = document.createElement('button');
                 focusBtn.type = 'button';
@@ -367,6 +522,7 @@
                     removeGuestAt(idx);
                 });
 
+                wrap.appendChild(makePrimaryBtn);
                 wrap.appendChild(focusBtn);
                 wrap.appendChild(delBtn);
                 tdAction.appendChild(wrap);
@@ -380,16 +536,10 @@
             });
         }
 
-        function handleSoNguoiUpdate(focusFirstBlank) {
-            if (!soNguoiEl) return;
-            const raw = (soNguoiEl.value || '').trim();
-            if (raw === '') return;
-
-            let count = parseInt(raw, 10);
-            if (isNaN(count) || count < 1) count = 1;
-            if (count > maxGuests) {
-                count = maxGuests;
-                soNguoiEl.value = String(count);
+        function applySoNguoiCount(count, focusFirstBlank) {
+            lastAcceptedCount = count;
+            if (count <= maxGuests) {
+                confirmedOverCapacity = false;
             }
 
             const neededCo = count - 1;
@@ -424,9 +574,40 @@
             }
         }
 
+        async function handleSoNguoiUpdate(focusFirstBlank) {
+            if (!soNguoiEl) return;
+            const raw = (soNguoiEl.value || '').trim();
+            if (raw === '') return;
+
+            let count = parseInt(raw, 10);
+            if (isNaN(count) || count < 1) count = 1;
+            if (count > hardMaxGuests) {
+                count = hardMaxGuests;
+                soNguoiEl.value = String(count);
+            }
+
+            if (count > maxGuests && !confirmedOverCapacity) {
+                if (confirmPending) return;
+                const ok = await confirmOverCapacity(count);
+                if (!ok) {
+                    const fallbackCount = Math.min(maxGuests, Math.max(1, lastAcceptedCount, 1 + coGuests.length));
+                    soNguoiEl.value = String(fallbackCount);
+                    applySoNguoiCount(fallbackCount, false);
+                    return;
+                }
+            }
+
+            applySoNguoiCount(count, focusFirstBlank);
+        }
+
         if (addBtn) {
-            addBtn.addEventListener('click', function () {
-                if ((1 + coGuests.length) >= maxGuests) return;
+            addBtn.addEventListener('click', async function () {
+                const nextCount = 1 + coGuests.length + 1;
+                if (nextCount > hardMaxGuests) return;
+                if (nextCount > maxGuests && !confirmedOverCapacity) {
+                    const ok = await confirmOverCapacity(nextCount);
+                    if (!ok) return;
+                }
                 addGuestCard(true);
                 syncSoNguoiCount();
             });
@@ -441,10 +622,32 @@
         if (primaryNameInputEl) primaryNameInputEl.addEventListener('input', renderPrimaryRow);
         if (primarySdtInputEl) primarySdtInputEl.addEventListener('input', renderPrimaryRow);
         if (primaryCccdInputEl) primaryCccdInputEl.addEventListener('input', renderPrimaryRow);
+        if (primaryFileTruocInputEl) primaryFileTruocInputEl.addEventListener('change', renderPrimaryRow);
+        if (primaryFileSauInputEl) primaryFileSauInputEl.addEventListener('change', renderPrimaryRow);
+        if (editPrimaryBtnEl) {
+            editPrimaryBtnEl.addEventListener('click', function () {
+                const target = (primarySelectEl && primarySelectEl.closest('.np-card'))
+                    || (primaryNameInputEl && primaryNameInputEl.closest('.np-card'))
+                    || primarySelectEl
+                    || primaryNameInputEl;
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(function () {
+                    if (primarySelectEl && !primarySelectEl.value && primaryNameInputEl) {
+                        primaryNameInputEl.focus();
+                    } else if (primarySelectEl) {
+                        const comboTrigger = primarySelectEl.parentElement && primarySelectEl.parentElement.querySelector('.dp-combo-trigger');
+                        if (comboTrigger) comboTrigger.focus();
+                        else primarySelectEl.focus();
+                    }
+                }, 150);
+            });
+        }
 
         return {
             reset: function (initialCount) {
-                const startCount = Math.min(maxGuests, Math.max(1, initialCount || 1));
+                const startCount = Math.min(hardMaxGuests, Math.max(1, initialCount || 1));
+                confirmedOverCapacity = startCount > maxGuests;
+                lastAcceptedCount = startCount;
                 coGuests = [];
                 if (cardsContainer) {
                     cardsContainer.innerHTML = '';
@@ -459,14 +662,24 @@
                 syncExistingGuestExclusion();
                 updateCapacityUi(startCount);
             },
+            confirmOverCapacity: confirmOverCapacity,
             setPrimaryBookingLabel: setPrimaryBookingLabel,
             refreshPrimary: renderPrimaryRow,
             appendToFormData: function (fd) {
                 const finalTotal = Math.max(soNguoiEl ? Number(soNguoiEl.value || 1) : 1, 1 + coGuests.length);
-                if (finalTotal > maxGuests) {
+                if (finalTotal > hardMaxGuests) {
                     return {
                         ok: false,
-                        message: 'Loại phòng này chỉ cho phép tối đa ' + maxGuests + ' khách/phòng (đang có ' + finalTotal + ' khách).'
+                        message: 'Số người ở tối đa mỗi lượt là ' + hardMaxGuests + ' khách.'
+                    };
+                }
+
+                if (finalTotal > maxGuests && !confirmedOverCapacity) {
+                    return {
+                        ok: false,
+                        needsConfirm: true,
+                        total: finalTotal,
+                        message: 'Loại phòng này quy định tối đa ' + maxGuests + ' khách/phòng (đang có ' + finalTotal + ' khách).'
                     };
                 }
 
@@ -495,6 +708,7 @@
                 if (soNguoiEl) {
                     fd.set('SoNguoiO', String(finalTotal));
                 }
+                fd.set('XacNhanVuotSucChua', finalTotal > maxGuests && confirmedOverCapacity ? 'true' : 'false');
 
                 return { ok: true };
             }

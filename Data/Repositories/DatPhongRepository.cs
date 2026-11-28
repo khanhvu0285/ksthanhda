@@ -320,6 +320,9 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                 SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                     ? reader["SoPhong"].ToString()
                     : null,
+                Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                    ? Convert.ToInt32(reader["Tang"])
+                    : null,
                 TenLoaiPhong = HasColumn(reader, "TenLoaiPhong") && reader["TenLoaiPhong"] != DBNull.Value
                     ? reader["TenLoaiPhong"].ToString()
                     : null,
@@ -350,7 +353,7 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
         const string sql = """
             SELECT *
             FROM [DP].[GetListChiTietDatPhong](@DatPhongId, @PhongId)
-            ORDER BY [SoPhong];
+            ORDER BY [Tang], [SoPhong];
             """;
 
         var conn = (SqlConnection?)(connection ?? _dbHelper.GetConnection());
@@ -383,6 +386,9 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                         : null,
                     SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                         ? reader["SoPhong"].ToString()
+                        : null,
+                    Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                        ? Convert.ToInt32(reader["Tang"])
                         : null,
                     TenLoaiPhong = HasColumn(reader, "TenLoaiPhong") && reader["TenLoaiPhong"] != DBNull.Value
                         ? reader["TenLoaiPhong"].ToString()

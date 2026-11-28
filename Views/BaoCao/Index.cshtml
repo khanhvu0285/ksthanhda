@@ -517,7 +517,7 @@
                                             l++;
                                             <tr class="bc-row" style="--bc-i:@l;">
                                                 <td class="bc-cell-meta">
-                                                    <span class="bc-strong">P.@lt.SoPhong</span> — @lt.TenKhachHang
+                                                    <span class="bc-strong">@RoomDisplayHelper.FormatRoom(lt.SoPhong, lt.Tang)</span> — @lt.TenKhachHang
                                                     <div class="bc-muted">@EnumExtensions.GetTrangThaiLuuTruDescription(lt.TrangThai)</div>
                                                 </td>
                                                 <td class="bc-cell-meta text-nowrap">
@@ -587,7 +587,7 @@
                                             dc2++;
                                             <tr class="bc-row" style="--bc-i:@dc2;">
                                                 <td class="bc-cell-meta text-nowrap">
-                                                    <span class="bc-strong">P.@dc.SoPhong</span> (@dc.TenKhachHang)
+                                                    <span class="bc-strong">@RoomDisplayHelper.FormatRoom(dc.SoPhong, dc.Tang)</span> (@dc.TenKhachHang)
                                                     <div class="bc-muted">@(dc.CreateDate?.ToString("HH:mm dd/MM")) • @dc.CreateBy</div>
                                                 </td>
                                                 <td class="bc-cell-meta">

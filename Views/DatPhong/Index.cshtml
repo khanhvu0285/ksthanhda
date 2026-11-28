@@ -211,7 +211,7 @@
                                         {
                                             <div class="d-flex align-items-center gap-2 mb-1">
                                                 <span class="dp-room-chip">
-                                                    <b>P.@ct.SoPhong</b>
+                                                    <b>@RoomDisplayHelper.FormatRoom(ct.SoPhong, ct.Tang)</b>
                                                     <span>@EnumExtensions.GetHinhThucThueDescription(ct.HinhThucThue)</span>
                                                 </span>
                                                 @if (canCheckInBooking && ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong)
@@ -332,7 +332,7 @@
                                             data-giagio="@r.GiaGio.ToString("0")"
                                             data-giaquadem="@r.GiaQuaDem.ToString("0")"
                                             data-giangay="@r.GiaNgay.ToString("0")">
-                                        P.@r.SoPhong — @r.TenLoaiPhong (Tối đa @r.SoKhachToiDa khách • Ngày @r.GiaNgay.ToString("#,##0")đ) — @r.TrangThaiText
+                                        @RoomDisplayHelper.FormatRoom(r.SoPhong, r.Tang) — @r.TenLoaiPhong (Tối đa @r.SoKhachToiDa khách • Ngày @r.GiaNgay.ToString("#,##0")đ) — @r.TrangThaiText
                                     </option>
                                 }
                             </select>

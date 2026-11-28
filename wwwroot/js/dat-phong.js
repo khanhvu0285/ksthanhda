@@ -55,9 +55,7 @@
 
     function updateBookingSummary() {
         const info = getSelectionCapacityAndTotal();
-        if (dpSoNguoi && info.count > 0) {
-            dpSoNguoi.max = String(info.maxGuests);
-        } else if (dpSoNguoi) {
+        if (dpSoNguoi) {
             dpSoNguoi.max = '50';
         }
         if (!dpSummary) return;
@@ -72,9 +70,9 @@
         const guestCount = dpSoNguoi ? Number(dpSoNguoi.value || 1) : 1;
         const over = guestCount > info.maxGuests;
         dpSummary.className = over ? 'form-text small text-danger fw-semibold' : 'form-text small text-primary fw-semibold';
-        dpSummary.textContent = 'Đã chọn ' + info.count + ' phòng • Tối đa ' + info.maxGuests
+        dpSummary.textContent = 'Đã chọn ' + info.count + ' phòng • Tiêu chuẩn tối đa ' + info.maxGuests
             + ' khách • Đơn giá (' + htLabel + '): ' + info.totalUnitPrice.toLocaleString('vi-VN') + ' đ'
-            + (over ? (' (Vượt quá sức chứa!)') : '');
+            + (over ? (' (Vượt sức chứa tiêu chuẩn!)') : '');
     }
 
     if (dpPhongIds) dpPhongIds.addEventListener('change', updateBookingSummary);
@@ -140,18 +138,26 @@
         }
     }
 
-    if (createForm) createForm.addEventListener('submit', function (e) {
+    if (createForm) createForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const info = getSelectionCapacityAndTotal();
         const guestCount = dpSoNguoi ? Number(dpSoNguoi.value || 1) : 1;
+        const fd = new FormData(createForm);
         if (info.count > 0 && guestCount > info.maxGuests) {
-            if (createError) {
-                createError.textContent = 'Số khách dự kiến (' + guestCount + ' người) vượt quá sức chứa tối đa của các phòng đã chọn (' + info.maxGuests + ' người). Vui lòng chọn thêm phòng hoặc giảm số khách.';
-                createError.classList.remove('d-none');
-            }
-            return;
+            const msg = 'Số khách dự kiến (' + guestCount + ' người) vượt quá sức chứa tiêu chuẩn của các phòng đã chọn ('
+                + info.maxGuests + ' người). Bạn có chắc chắn muốn đặt với ' + guestCount + ' khách không?';
+            const ok = window.HotelConfirm
+                ? await window.HotelConfirm.ask({
+                    title: 'Cảnh báo vượt số khách tiêu chuẩn',
+                    message: msg,
+                    confirmText: 'Xác nhận đặt phòng',
+                    cancelText: 'Hủy'
+                })
+                : window.confirm(msg);
+            if (!ok) return;
+            fd.set('XacNhanVuotSucChua', 'true');
         }
-        submitAjax(createForm, createError, createSubmitBtn);
+        submitAjax(createForm, createError, createSubmitBtn, fd);
     });
     if (huyForm) huyForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(huyForm, huyError, huySubmitBtn); });
 })();

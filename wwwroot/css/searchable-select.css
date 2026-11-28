@@ -22,6 +22,10 @@
     position: relative;
 }
 
+.dp-combo.is-open {
+    z-index: 95;
+}
+
 /* Giữ select gốc để submit form, ẩn khỏi giao diện */
 .dp-combo-native {
     position: absolute !important;
@@ -378,6 +382,7 @@
 /* Cho panel thoát khỏi card bo góc khi mở */
 .np-card.is-combo-open {
     overflow: visible;
+    z-index: 40;
 }
 
 .np-card.is-combo-open > .np-card-head {

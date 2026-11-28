@@ -232,6 +232,7 @@ public sealed class BaoCaoService : IBaoCaoService
                     LuuTruId = s.LuuTruId!.Value,
                     FolioId = f?.FolioId,
                     SoPhong = s.SoPhong ?? string.Empty,
+                    Tang = s.Tang,
                     TenKhachHang = s.TenKhachHang ?? string.Empty,
                     GioNhanPhong = s.GioNhanPhong,
                     GioTraThucTe = s.GioTraThucTe,
@@ -253,6 +254,7 @@ public sealed class BaoCaoService : IBaoCaoService
                 {
                     FolioId = l.FolioId ?? Guid.Empty,
                     SoPhong = f?.SoPhong ?? "---",
+                    Tang = f?.Tang,
                     TenKhachHang = f?.TenKhachHang ?? "---",
                     LoaiDong = l.LoaiDong ?? 0,
                     DienGiai = l.DienGiai ?? string.Empty,

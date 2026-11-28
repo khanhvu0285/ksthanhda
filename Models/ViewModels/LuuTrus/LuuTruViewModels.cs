@@ -46,6 +46,8 @@ public class CheckInViewModel
 
     public bool CoXuatHoaDon { get; set; }
 
+    public bool XacNhanVuotSucChua { get; set; }
+
     [StringLength(500)]
     public string? GhiChu { get; set; }
 }
@@ -63,6 +65,8 @@ public class DoiPhongViewModel
     public string LyDo { get; set; } = string.Empty;
 
     public bool GiuNguyenGiaCu { get; set; } = true;
+
+    public bool XacNhanVuotSucChua { get; set; }
 }
 
 public class CheckOutViewModel
@@ -79,6 +83,8 @@ public class CheckOutViewModel
     public int PhuongThucThanhToan { get; set; } = 1;
 
     public bool CoXuatHoaDon { get; set; }
+
+    public bool XacNhanVuotSucChua { get; set; }
 
     [StringLength(500)]
     public string? GhiChu { get; set; }
@@ -99,9 +105,33 @@ public class KhachDiCungCheckInDto
 
     public IFormFile? FileCccdMatTruoc { get; set; }
     public IFormFile? FileCccdMatSau { get; set; }
+
+    public bool XacNhanVuotSucChua { get; set; }
 }
 
 public class ThemKhachOGhepViewModel
+{
+    [Required]
+    public Guid LuuTruId { get; set; }
+
+    public Guid? KhachHangId { get; set; }
+
+    [StringLength(120)]
+    public string? TenKhachMoi { get; set; }
+
+    [StringLength(20)]
+    public string? SoDienThoaiMoi { get; set; }
+
+    [StringLength(30)]
+    public string? SoGiayToMoi { get; set; }
+
+    public IFormFile? FileCccdMatTruoc { get; set; }
+    public IFormFile? FileCccdMatSau { get; set; }
+
+    public bool XacNhanVuotSucChua { get; set; }
+}
+
+public class DoiNguoiDaiDienViewModel
 {
     [Required]
     public Guid LuuTruId { get; set; }

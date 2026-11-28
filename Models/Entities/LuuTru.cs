@@ -7,6 +7,7 @@ public class LuuTru
     public string? MaDatPhong { get; set; }
     public Guid? PhongId { get; set; }
     public string? SoPhong { get; set; }
+    public int? Tang { get; set; }
     public string? TenLoaiPhong { get; set; }
     public Guid? KhachHangId { get; set; }
     public string? TenKhachHang { get; set; }

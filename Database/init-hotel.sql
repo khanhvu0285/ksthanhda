@@ -3007,10 +3007,14 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [SoPhong] = @SoPhong)
+        IF EXISTS (
+            SELECT 1 FROM [dbo].[Phong]
+            WHERE [SoPhong] = @SoPhong
+              AND ISNULL([Tang], -1) = ISNULL(@Tang, -1)
+        )
         BEGIN
             SET @ResultCode = -1;
-            SET @ResultMessage = N'Số phòng đã tồn tại.';
+            SET @ResultMessage = N'Số phòng tại tầng này đã tồn tại.';
             RETURN;
         END
 
@@ -4540,20 +4544,30 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [PhongId] = @PhongId)
+        DECLARE @TargetSoPhong NVARCHAR(20);
+        DECLARE @TargetTang INT;
+
+        SELECT @TargetSoPhong = COALESCE(@SoPhong, [SoPhong]),
+               @TargetTang = COALESCE(@Tang, [Tang])
+        FROM [dbo].[Phong]
+        WHERE [PhongId] = @PhongId;
+
+        IF @TargetSoPhong IS NULL AND NOT EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [PhongId] = @PhongId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy bản ghi cần cập nhật';
             RETURN;
         END
 
-        IF @SoPhong IS NOT NULL AND EXISTS (
+        IF EXISTS (
             SELECT 1 FROM [dbo].[Phong]
-            WHERE [SoPhong] = @SoPhong AND [PhongId] <> @PhongId
+            WHERE [SoPhong] = @TargetSoPhong
+              AND ISNULL([Tang], -1) = ISNULL(@TargetTang, -1)
+              AND [PhongId] <> @PhongId
         )
         BEGIN
             SET @ResultCode = -1;
-            SET @ResultMessage = N'Số phòng đã tồn tại.';
+            SET @ResultMessage = N'Số phòng tại tầng này đã tồn tại.';
             RETURN;
         END
 

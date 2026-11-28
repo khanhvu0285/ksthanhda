@@ -184,7 +184,7 @@ public sealed class PhongRepository : SharedFunctions, IPhongRepository
             transaction,
             connection,
             _logger,
-            duplicateMessage: "Số phòng bị trùng lặp.",
+            duplicateMessage: "Số phòng tại tầng này bị trùng lặp.",
             defaultErrorMessage: "Lỗi cơ sở dữ liệu khi tạo phòng.",
             cancellationToken: cancellationToken);
     }
@@ -216,7 +216,7 @@ public sealed class PhongRepository : SharedFunctions, IPhongRepository
             transaction,
             connection,
             _logger,
-            duplicateMessage: "Số phòng bị trùng lặp.",
+            duplicateMessage: "Số phòng tại tầng này bị trùng lặp.",
             defaultErrorMessage: "Lỗi cơ sở dữ liệu khi cập nhật phòng.",
             cancellationToken: cancellationToken);
     }

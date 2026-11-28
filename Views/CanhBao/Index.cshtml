@@ -130,7 +130,13 @@
                         };
                         <tr>
                             <td class="small text-nowrap">@(a.ThoiGianPhatHien?.ToString("HH:mm dd/MM/yyyy"))</td>
-                            <td class="fw-bold">P.@a.SoPhong</td>
+                            <td class="fw-bold">
+                                P.@a.SoPhong
+                                @if (a.Tang.HasValue)
+                                {
+                                    <div class="small text-muted fw-normal">Tầng @a.Tang</div>
+                                }
+                            </td>
                             <td class="small fw-semibold">@EnumExtensions.GetLoaiCanhBaoDescription(a.LoaiCanhBao)</td>
                             <td class="small"><span class="badge @mucDoCls">@EnumExtensions.GetMucDoCanhBaoDescription(a.MucDo)</span></td>
                             <td class="small">
@@ -153,6 +159,7 @@
                                                 class="btn btn-sm btn-outline-success fw-semibold js-open-resolve-alert"
                                                 data-id="@a.CanhBaoId"
                                                 data-sophong="@a.SoPhong"
+                                                data-roomlabel="@RoomDisplayHelper.FormatRoom(a.SoPhong, a.Tang)"
                                                 data-mota="@a.MoTa">
                                             Xử lý / Đóng
                                         </button>
@@ -178,7 +185,7 @@
             <div class="modal-content">
                 <form asp-action="XuLy" method="post" id="xuLyCanhBaoForm">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">Xử lý cảnh báo — P.<span id="xlSoPhong"></span></h5>
+                        <h5 class="modal-title fw-bold">Xử lý cảnh báo — <span id="xlSoPhong"></span></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">

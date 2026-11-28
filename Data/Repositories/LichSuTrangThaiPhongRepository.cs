@@ -60,6 +60,9 @@ public sealed class LichSuTrangThaiPhongRepository : SharedFunctions, ILichSuTra
                 SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                     ? reader["SoPhong"].ToString()
                     : null,
+                Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                    ? Convert.ToInt32(reader["Tang"])
+                    : null,
                 TuTrangThai = HasColumn(reader, "TuTrangThai") && reader["TuTrangThai"] != DBNull.Value
                     ? Convert.ToInt32(reader["TuTrangThai"])
                     : null,
@@ -130,6 +133,9 @@ public sealed class LichSuTrangThaiPhongRepository : SharedFunctions, ILichSuTra
                         : null,
                     SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
                         ? reader["SoPhong"].ToString()
+                        : null,
+                    Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                        ? Convert.ToInt32(reader["Tang"])
                         : null,
                     TuTrangThai = HasColumn(reader, "TuTrangThai") && reader["TuTrangThai"] != DBNull.Value
                         ? Convert.ToInt32(reader["TuTrangThai"])

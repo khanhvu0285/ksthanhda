@@ -101,4 +101,94 @@
             bindToast(toast);
         }
     };
+
+    window.HotelConfirm = (function () {
+        let modalEl = null;
+        let activeResolver = null;
+        let confirmed = false;
+
+        function ensureModal() {
+            if (modalEl) return modalEl;
+
+            modalEl = document.createElement('div');
+            modalEl.className = 'modal fade';
+            modalEl.id = 'hotelGlobalConfirmModal';
+            modalEl.tabIndex = -1;
+            modalEl.setAttribute('aria-hidden', 'true');
+            modalEl.style.zIndex = '1065';
+            modalEl.innerHTML =
+                '<div class="modal-dialog modal-dialog-centered">' +
+                '  <div class="modal-content border-0 shadow-lg">' +
+                '    <div class="modal-header border-bottom-0 pb-1">' +
+                '      <h5 class="modal-title fw-bold d-flex align-items-center gap-2 text-warning-emphasis">' +
+                '        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis px-2 py-1">!</span>' +
+                '        <span id="hotelConfirmTitle">Xác nhận</span>' +
+                '      </h5>' +
+                '      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>' +
+                '    </div>' +
+                '    <div class="modal-body pt-2 pb-3">' +
+                '      <p id="hotelConfirmMessage" class="mb-0 small text-secondary" style="line-height: 1.55;"></p>' +
+                '    </div>' +
+                '    <div class="modal-footer border-top-0 pt-0">' +
+                '      <button type="button" class="btn btn-sm btn-light border fw-semibold" id="hotelConfirmCancelBtn" data-bs-dismiss="modal">Hủy</button>' +
+                '      <button type="button" class="btn btn-sm btn-warning fw-semibold text-dark" id="hotelConfirmOkBtn">Xác nhận tiếp tục</button>' +
+                '    </div>' +
+                '  </div>' +
+                '</div>';
+
+            document.body.appendChild(modalEl);
+
+            const okBtn = modalEl.querySelector('#hotelConfirmOkBtn');
+            okBtn.addEventListener('click', function () {
+                confirmed = true;
+                const bs = window.bootstrap;
+                if (bs && bs.Modal) {
+                    bs.Modal.getOrCreateInstance(modalEl).hide();
+                }
+            });
+
+            modalEl.addEventListener('shown.bs.modal', function () {
+                const backdrops = document.querySelectorAll('.modal-backdrop');
+                if (backdrops.length > 1) {
+                    backdrops[backdrops.length - 1].style.zIndex = '1060';
+                }
+            });
+
+            modalEl.addEventListener('hidden.bs.modal', function () {
+                const resolve = activeResolver;
+                activeResolver = null;
+                const result = confirmed;
+                confirmed = false;
+                if (resolve) resolve(result);
+            });
+
+            return modalEl;
+        }
+
+        return {
+            ask: function (opts) {
+                const title = (opts && opts.title) || 'Xác nhận thao tác';
+                const message = (opts && opts.message) || '';
+                const confirmText = (opts && opts.confirmText) || 'Xác nhận tiếp tục';
+                const cancelText = (opts && opts.cancelText) || 'Hủy';
+
+                const bs = window.bootstrap;
+                if (!bs || !bs.Modal) {
+                    return Promise.resolve(window.confirm(message || title));
+                }
+
+                const el = ensureModal();
+                el.querySelector('#hotelConfirmTitle').textContent = title;
+                el.querySelector('#hotelConfirmMessage').textContent = message;
+                el.querySelector('#hotelConfirmOkBtn').textContent = confirmText;
+                el.querySelector('#hotelConfirmCancelBtn').textContent = cancelText;
+
+                confirmed = false;
+                return new Promise(function (resolve) {
+                    activeResolver = resolve;
+                    bs.Modal.getOrCreateInstance(el).show();
+                });
+            }
+        };
+    })();
 })();

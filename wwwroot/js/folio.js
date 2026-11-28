@@ -87,7 +87,10 @@
 
         if (isOvertime) {
             if (dichVuSelect) dichVuSelect.value = '';
-            if (dienGiaiInput) dienGiaiInput.value = 'Phụ thu quá giờ P.' + roomNumber;
+            if (dienGiaiInput) {
+                const label = roomNumber.startsWith('P.') ? roomNumber : ('P.' + roomNumber);
+                dienGiaiInput.value = 'Phụ thu quá giờ ' + label;
+            }
             if (donGiaInput) {
                 donGiaInput.value = String(overtimeRate);
                 donGiaInput.readOnly = overtimeRate > 0;
@@ -332,9 +335,30 @@
         });
     }
 
+    const tkXacNhanInput = document.getElementById('tkXacNhanVuotSucChua');
     document.querySelectorAll('.js-open-add-guest').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
             if (tkError) { tkError.textContent = ''; tkError.classList.add('d-none'); }
+            const currentCount = Number(btn.dataset.currentcount || 0);
+            const maxGuests = Number(btn.dataset.maxguests || 2);
+            let allowOver = false;
+
+            if (currentCount >= maxGuests) {
+                const msg = 'Phòng này quy định tối đa tiêu chuẩn ' + maxGuests + ' khách (hiện đã có ' + currentCount + ' khách). '
+                    + 'Bạn có muốn xác nhận thêm người ở (VD: trẻ em đi cùng) và nhập thông tin khách mới không?';
+                const ok = window.HotelConfirm
+                    ? await window.HotelConfirm.ask({
+                        title: 'Cảnh báo vượt số khách tiêu chuẩn',
+                        message: msg,
+                        confirmText: 'Xác nhận thêm khách',
+                        cancelText: 'Hủy'
+                    })
+                    : window.confirm(msg);
+                if (!ok) return;
+                allowOver = true;
+            }
+
+            if (tkXacNhanInput) tkXacNhanInput.value = allowOver ? 'true' : 'false';
             if (tkModal) tkModal.show();
         });
     });
@@ -345,6 +369,109 @@
             submitAjax(tkForm, tkError, tkBtn);
         });
     }
+
+    if (window.HotelCccdQr) {
+        window.HotelCccdQr.bindGuestForm({
+            scanBtnEl: document.getElementById('tkQrScanBtn'),
+            hoTenEl: document.getElementById('tkTenKhachMoi'),
+            soGiayToEl: document.getElementById('tkSoGiayToMoi'),
+            fileTruocEl: document.getElementById('tkFileCccdMatTruoc'),
+            onBeforeFill: function () {
+                if (tkSelect && tkSelect.value) {
+                    tkSelect.value = '';
+                    tkSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        });
+    }
+
+    const ddModalEl = document.getElementById('doiDaiDienModal');
+    const ddForm = document.getElementById('doiDaiDienForm');
+    const ddError = document.getElementById('doiDaiDienError');
+    const ddBtn = document.getElementById('doiDaiDienSubmitBtn');
+    const ddSelect = document.getElementById('ddKhachHangId');
+    const ddBox = document.getElementById('ddQuickGuestBox');
+    const ddModal = (bs && bs.Modal && ddModalEl) ? bs.Modal.getOrCreateInstance(ddModalEl) : null;
+
+    if (ddSelect && ddBox) {
+        const syncDdBox = function () {
+            ddBox.classList.toggle('d-none', !!ddSelect.value);
+        };
+        ddSelect.addEventListener('change', syncDdBox);
+        syncDdBox();
+    }
+
+    document.querySelectorAll('.js-open-change-primary').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (ddError) { ddError.textContent = ''; ddError.classList.add('d-none'); }
+            if (ddSelect && ddBox) ddBox.classList.toggle('d-none', !!ddSelect.value);
+            if (ddModal) ddModal.show();
+        });
+    });
+
+    if (ddForm) {
+        ddForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            submitAjax(ddForm, ddError, ddBtn);
+        });
+    }
+
+    if (window.HotelCccdQr) {
+        window.HotelCccdQr.bindGuestForm({
+            scanBtnEl: document.getElementById('ddQrScanBtn'),
+            hoTenEl: document.getElementById('ddTenKhachMoi'),
+            soGiayToEl: document.getElementById('ddSoGiayToMoi'),
+            fileTruocEl: document.getElementById('ddFileCccdMatTruoc'),
+            onBeforeFill: function () {
+                if (ddSelect && ddSelect.value) {
+                    ddSelect.value = '';
+                    ddSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        });
+    }
+
+    document.querySelectorAll('.js-set-primary-guest').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const url = btn.dataset.url || '/LuuTru/DoiDaiDien';
+            const khachHangId = btn.dataset.khachhangid || '';
+            const luuTruId = btn.dataset.luutruid || '';
+            const ten = btn.dataset.ten || 'khách này';
+            if (!khachHangId || !luuTruId) return;
+
+            const msg = 'Đặt "' + ten + '" làm người đại diện chính cho phòng này?';
+            const ok = window.HotelConfirm
+                ? await window.HotelConfirm.ask({
+                    title: 'Đổi người đại diện phòng',
+                    message: msg,
+                    confirmText: 'Xác nhận đổi',
+                    cancelText: 'Hủy'
+                })
+                : window.confirm(msg);
+            if (!ok) return;
+
+            const tokenInput = document.querySelector('#doiDaiDienForm input[name="__RequestVerificationToken"]')
+                || document.querySelector('#themKhachPhongForm input[name="__RequestVerificationToken"]')
+                || document.querySelector('#themDongFolioForm input[name="__RequestVerificationToken"]');
+            const fd = new FormData();
+            fd.append('LuuTruId', luuTruId);
+            fd.append('KhachHangId', khachHangId);
+            if (tokenInput) fd.append('__RequestVerificationToken', tokenInput.value);
+
+            btn.disabled = true;
+            try {
+                const res = await fetch(url, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const payload = await res.json().catch(function () { return null; });
+                if (res.ok && payload && payload.success) {
+                    window.location.reload();
+                } else if (window.HotelToast) {
+                    window.HotelToast.show((payload && payload.message) ? payload.message : 'Không thể đổi người đại diện.', 'error');
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    });
 
     const cccdModalEl = document.getElementById('folioCccdModal');
     const cccdModal = (bs && bs.Modal && cccdModalEl) ? bs.Modal.getOrCreateInstance(cccdModalEl) : null;

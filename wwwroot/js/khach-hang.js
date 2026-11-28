@@ -173,6 +173,34 @@
             submitModalForm(deleteForm, deleteError, deleteSubmitBtn);
         });
     }
+
+    if (window.HotelCccdQr) {
+        const createFormEl = document.getElementById('createKhachHangForm');
+        if (createFormEl) {
+            window.HotelCccdQr.bindGuestForm({
+                scanBtnEl: document.getElementById('khCreateQrScanBtn'),
+                quickInputEl: document.getElementById('khCreateQrQuickInput'),
+                hoTenEl: createFormEl.querySelector('[name="CreateForm.HoTen"]'),
+                gioiTinhEl: createFormEl.querySelector('[name="CreateForm.GioiTinh"]'),
+                soGiayToEl: createFormEl.querySelector('[name="CreateForm.SoGiayTo"]'),
+                quocTichEl: createFormEl.querySelector('[name="CreateForm.QuocTich"]'),
+                ghiChuEl: createFormEl.querySelector('[name="CreateForm.GhiChu"]'),
+                fileTruocEl: createFormEl.querySelector('[name="CreateForm.FileCccdMatTruoc"]')
+            });
+        }
+
+        if (editForm) {
+            window.HotelCccdQr.bindGuestForm({
+                scanBtnEl: document.getElementById('khEditQrScanBtn'),
+                hoTenEl: document.getElementById('editHoTen'),
+                gioiTinhEl: document.getElementById('editGioiTinh'),
+                soGiayToEl: document.getElementById('editSoGiayTo'),
+                quocTichEl: document.getElementById('editQuocTich'),
+                ghiChuEl: document.getElementById('editKhachHangGhiChu'),
+                fileTruocEl: document.getElementById('editFileCccdMatTruoc')
+            });
+        }
+    }
 })();
 
 // Phím tắt thao tác nhanh + chọn dòng bằng bàn phím

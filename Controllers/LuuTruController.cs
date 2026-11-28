@@ -147,4 +147,23 @@ public class LuuTruController : BaseMvcController
         TempData["Success"] = res.Message ?? "Đã gỡ khách khỏi danh sách phòng.";
         return Json(res);
     }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DoiDaiDien(
+        DoiNguoiDaiDienViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Where(m => !string.IsNullOrWhiteSpace(m)).ToList();
+            return StatusCode(400, Result.Fail(400, errors.FirstOrDefault() ?? "Dữ liệu người đại diện không hợp lệ.", errors));
+        }
+
+        var res = await _luuTruService.DoiNguoiDaiDienAsync(CurrentUserName, model, cancellationToken);
+        if (!res.Success) return StatusCode(res.Code, res);
+
+        TempData["Success"] = res.Message ?? "Đã cập nhật người đại diện phòng.";
+        return Json(res);
+    }
 }

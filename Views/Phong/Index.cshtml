@@ -370,14 +370,45 @@
             </div>
         </div>
 
+        <div class="phong-floor-tabs" id="phongFloorTabs" role="tablist" aria-label="Sơ đồ theo tầng">
+            @{
+                var firstFloorKey = groupedFloors.FirstOrDefault()?.Key;
+            }
+            @foreach (var floorGroup in groupedFloors)
+            {
+                var isFirst = floorGroup.Key == firstFloorKey;
+                var floorCount = floorGroup.Count();
+                <button type="button"
+                        class="phong-floor-tab @(isFirst ? "is-active" : "")"
+                        role="tab"
+                        aria-selected="@(isFirst ? "true" : "false")"
+                        data-floor-tab="@floorGroup.Key">
+                    <span>Tầng @floorGroup.Key</span>
+                    <span class="phong-floor-tab-count">@floorCount</span>
+                </button>
+            }
+            @if (groupedFloors.Count > 1)
+            {
+                <button type="button"
+                        class="phong-floor-tab"
+                        role="tab"
+                        aria-selected="false"
+                        data-floor-tab="all">
+                    <span>Tất cả tầng</span>
+                    <span class="phong-floor-tab-count">@totalRooms</span>
+                </button>
+            }
+        </div>
+
         @foreach (var floorGroup in groupedFloors)
         {
+            var isFirstFloor = floorGroup.Key == firstFloorKey;
             var floorRooms = floorGroup.OrderBy(r => r.SoPhong).ToList();
             var floorOccupied = floorRooms.Count(r =>
                 (r.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong) == (int)TrangThaiPhongEnum.DangCoKhach);
             var floorPct = PercentOf(floorOccupied, floorRooms.Count);
 
-            <div class="phong-floor">
+            <div class="phong-floor @(isFirstFloor ? "" : "d-none")" data-floor="@floorGroup.Key" role="tabpanel">
                 <div class="phong-floor-head">
                     <div class="phong-floor-heading">
                         <span class="phong-floor-badge">Tầng @floorGroup.Key</span>
@@ -409,10 +440,54 @@
                             : (string.IsNullOrWhiteSpace(room.GhiChu) ? "Không có ghi chú" : room.GhiChu);
                         Hotel.Models.Entities.LuuTru? activeStay = null;
                         Hotel.Models.ViewModels.Phongs.PendingBookingInfo? pendingBooking = null;
+                        Hotel.Models.Entities.LichSuTrangThaiPhong? latestStatusLog = null;
+                        Hotel.Models.Entities.LichSuTrangThaiPhong? latestCleanDoneLog = null;
                         if (Model.CoQuyenLeTan && room.PhongId.HasValue)
                         {
                             Model.ActiveStaysByPhong.TryGetValue(room.PhongId.Value, out activeStay);
                             Model.PendingBookingsByPhong.TryGetValue(room.PhongId.Value, out pendingBooking);
+                        }
+                        if (room.PhongId.HasValue)
+                        {
+                            Model.LatestStatusLogsByPhong.TryGetValue(room.PhongId.Value, out latestStatusLog);
+                            Model.LatestCleanDoneLogsByPhong.TryGetValue(room.PhongId.Value, out latestCleanDoneLog);
+                        }
+                        var housekeepingBadgeText = "";
+                        var housekeepingBadgeTone = "";
+                        if (statusInt == (int)TrangThaiPhongEnum.ChoDonPhong)
+                        {
+                            housekeepingBadgeText = latestStatusLog?.CreateDate is not null
+                                ? $"Chưa dọn • Chờ từ {latestStatusLog.CreateDate.Value:HH:mm dd/MM}"
+                                : "Chưa dọn • Cần vệ sinh";
+                            housekeepingBadgeTone = "is-dirty";
+                        }
+                        else if (statusInt == (int)TrangThaiPhongEnum.DangVeSinh)
+                        {
+                            var cleaner = string.IsNullOrWhiteSpace(latestStatusLog?.CreateBy) ? "Buồng phòng" : latestStatusLog!.CreateBy;
+                            housekeepingBadgeText = latestStatusLog?.CreateDate is not null
+                                ? $"{cleaner} đang dọn từ {latestStatusLog.CreateDate.Value:HH:mm}"
+                                : $"{cleaner} đang dọn phòng";
+                            housekeepingBadgeTone = "is-cleaning";
+                        }
+                        else if (statusInt == (int)TrangThaiPhongEnum.SanSangDonKhach)
+                        {
+                            var log = latestCleanDoneLog ?? latestStatusLog;
+                            if (log is not null)
+                            {
+                                var cleaner = string.IsNullOrWhiteSpace(log.CreateBy) ? "Buồng phòng" : log.CreateBy;
+                                housekeepingBadgeText = log.CreateDate is not null
+                                    ? $"{cleaner} dọn xong lúc {log.CreateDate.Value:HH:mm dd/MM}"
+                                    : $"{cleaner} đã dọn xong";
+                                housekeepingBadgeTone = "is-clean";
+                            }
+                        }
+                        else if (statusInt is (int)TrangThaiPhongEnum.PhongTrong or (int)TrangThaiPhongEnum.DaDat && latestCleanDoneLog is not null)
+                        {
+                            var cleaner = string.IsNullOrWhiteSpace(latestCleanDoneLog.CreateBy) ? "Buồng phòng" : latestCleanDoneLog.CreateBy;
+                            housekeepingBadgeText = latestCleanDoneLog.CreateDate is not null
+                                ? $"Đã dọn ({cleaner}) lúc {latestCleanDoneLog.CreateDate.Value:HH:mm dd/MM}"
+                                : $"Đã dọn ({cleaner})";
+                            housekeepingBadgeTone = "is-clean";
                         }
                         var canCheckIn = Model.CoQuyenLeTan
                             && activeStay is null
@@ -503,6 +578,14 @@
                                     </div>
                                 }
 
+                                @if (!string.IsNullOrEmpty(housekeepingBadgeText))
+                                {
+                                    <div class="phong-hk-meta @housekeepingBadgeTone">
+                                        <span class="phong-hk-dot" aria-hidden="true"></span>
+                                        <span>@housekeepingBadgeText</span>
+                                    </div>
+                                }
+
                                 <div class="phong-room-note">
                                     <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-note" /></svg>
                                     <span>@displayNote</span>
@@ -542,6 +625,7 @@
                                                     class="btn phong-btn phong-btn-ghost js-open-status-modal"
                                                     data-id="@room.PhongId"
                                                     data-sophong="@room.SoPhong"
+                                                    data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)"
                                                     data-trangthai="@statusInt">
                                                 <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-refresh" /></svg>
                                                 Trạng thái
@@ -550,7 +634,7 @@
                                         <button type="button"
                                                 class="btn phong-btn phong-btn-ghost js-open-history-modal"
                                                 data-phongid="@room.PhongId"
-                                                data-sophong="Phòng @room.SoPhong"
+                                                data-sophong="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)"
                                                 data-historyurl="@Url.Action("History", "Phong")">
                                             <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-history" /></svg>
                                             Lịch sử
@@ -561,6 +645,7 @@
                                                     class="btn phong-btn phong-btn-ghost js-open-edit-phong"
                                                     data-id="@room.PhongId"
                                                     data-sophong="@room.SoPhong"
+                                                    data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)"
                                                     data-tang="@(room.Tang ?? 1)"
                                                     data-loaiphongid="@room.LoaiPhongId"
                                                     data-trangthai="@statusInt"
@@ -571,7 +656,8 @@
                                             <button type="button"
                                                     class="btn phong-btn phong-btn-danger js-open-delete-phong"
                                                     data-id="@room.PhongId"
-                                                    data-sophong="@room.SoPhong">
+                                                    data-sophong="@room.SoPhong"
+                                                    data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)">
                                                 <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-trash" /></svg>
                                                 Xóa
                                             </button>
