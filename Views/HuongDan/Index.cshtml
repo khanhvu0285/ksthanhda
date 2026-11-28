@@ -1,0 +1,661 @@
+@model HuongDanIndexViewModel
+@{
+    ViewData["Title"] = "Hướng dẫn sử dụng phần mềm";
+    var rolesDisplay = Model.UserRoles.Count > 0 ? string.Join(", ", Model.UserRoles) : "Nhân viên";
+}
+
+<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2" id="guideBanner">
+    <div>
+        <div>SỔ TAY &amp; HƯỚNG DẪN SỬ DỤNG PHẦN MỀM — HOTEL PMS</div>
+        <div class="small fw-normal opacity-75">
+            Hướng dẫn thao tác trực tiếp theo vai trò thực tế • Đang đăng nhập: <strong>@Model.UserName</strong> (@rolesDisplay)
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap guide-no-print">
+        <button type="button" class="btn btn-sm btn-warning fw-semibold" id="btnStartPageTour">
+            ▶ Dẫn hướng trực quan giao diện
+        </button>
+        <button type="button" class="btn btn-sm btn-light text-primary fw-semibold" id="btnExpandAllGuide">
+            Mở rộng tất cả
+        </button>
+        <button type="button" class="btn btn-sm btn-light text-secondary fw-semibold" id="btnPrintGuide">
+            In sổ tay
+        </button>
+    </div>
+</div>
+
+<div class="info-callout mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2 guide-no-print">
+    <div>
+        <strong>Mẹo sử dụng nhanh:</strong> Ở bất kỳ màn hình nào của phần mềm, bạn luôn có thể bấm nút
+        <span class="guide-kbd">? Hướng dẫn</span> trên thanh công cụ phía trên (hoặc nhấn phím tắt <span class="guide-kbd">Alt + H</span>)
+        để xem chỉ dẫn đúng cho màn hình đang mở và bật <strong>Tour chỉ dẫn từng bước</strong>.
+    </div>
+</div>
+
+<!-- Thanh tìm kiếm & Lọc theo vai trò -->
+<div class="app-card mb-3 guide-no-print" id="guideFilterBar" data-default-role="@Model.DefaultRoleFilter" data-initial-section="@Model.ActiveSection">
+    <div class="p-3">
+        <div class="row g-3 align-items-center">
+            <div class="col-12 col-lg-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light fw-semibold text-secondary">Tìm kiếm</span>
+                    <input type="text"
+                           id="guideSearchInput"
+                           class="form-control"
+                           placeholder="Nhập từ khóa: mở ca, đặt cọc, nhận phòng, CCCD, quá giờ, đổi phòng, hóa đơn..." />
+                    <button type="button" class="btn btn-outline-secondary d-none" id="guideClearSearchBtn">Xóa</button>
+                </div>
+            </div>
+            <div class="col-12 col-lg-7">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="small fw-bold text-secondary me-1">VAI TRÒ:</span>
+                    <button type="button" class="guide-role-pill @(Model.DefaultRoleFilter == "all" ? "active" : "")" data-role-filter="all">
+                        Tất cả vai trò
+                    </button>
+                    <button type="button" class="guide-role-pill @(Model.DefaultRoleFilter == "letan" ? "active" : "")" data-role-filter="letan">
+                        Lễ tân (Receptionist)
+                    </button>
+                    <button type="button" class="guide-role-pill @(Model.DefaultRoleFilter == "buongphong" ? "active" : "")" data-role-filter="buongphong">
+                        Buồng phòng (Housekeeping)
+                    </button>
+                    <button type="button" class="guide-role-pill @(Model.DefaultRoleFilter == "admin" ? "active" : "")" data-role-filter="admin">
+                        Quản trị (Admin)
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div id="guideSearchResultSummary" class="small text-primary fw-semibold mt-2 d-none"></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Cột trái: Mục lục điều hướng nhanh -->
+    <div class="col-12 col-xl-3 guide-no-print">
+        <div class="app-card guide-toc-sticky">
+            <div class="app-card-header d-flex justify-content-between align-items-center">
+                <span>Mục lục hướng dẫn</span>
+                <span class="badge bg-primary-subtle text-primary-emphasis">7 phần</span>
+            </div>
+            <div class="p-2 d-flex flex-column gap-1" id="guideTocNav">
+                <a href="#sec-quy-trinh-ca" class="guide-toc-link active">
+                    <span>1. Quy trình chuẩn 1 ca trực</span>
+                </a>
+                <a href="#sec-trang-thai-phong" class="guide-toc-link">
+                    <span>2. Ý nghĩa 8 trạng thái phòng</span>
+                </a>
+                <a href="#sec-nghiep-vu-le-tan" class="guide-toc-link">
+                    <span>3. Nghiệp vụ Lễ tân &amp; Thu ngân</span>
+                </a>
+                <a href="#sec-buong-phong" class="guide-toc-link">
+                    <span>4. Nghiệp vụ Buồng phòng</span>
+                </a>
+                <a href="#sec-quan-tri" class="guide-toc-link">
+                    <span>5. Thiết lập &amp; Kiểm soát Admin</span>
+                </a>
+                <a href="#sec-phan-quyen-bao-mat" class="guide-toc-link">
+                    <span>6. Phân quyền &amp; Bảo mật CCCD</span>
+                </a>
+                <a href="#sec-xu-ly-tinh-huong" class="guide-toc-link">
+                    <span>7. Tình huống thường gặp (FAQ)</span>
+                </a>
+            </div>
+            <div class="p-3 border-top bg-light rounded-bottom-3 small text-muted">
+                <div class="fw-semibold text-dark mb-1">Ngày nghiệp vụ (BusinessDate)</div>
+                Hệ thống tính ngày vận hành từ <strong>06:00 sáng hôm nay đến 05:59 sáng hôm sau</strong> (giờ Việt Nam) để khớp đặc thù lưu trú qua đêm.
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Nội dung chi tiết -->
+    <div class="col-12 col-xl-9 d-flex flex-column gap-3" id="guideContentContainer">
+
+        <div id="guideEmptyState" class="app-card p-5 text-center d-none">
+            <div class="fs-5 fw-bold text-secondary mb-1">Không tìm thấy mục hướng dẫn phù hợp</div>
+            <div class="small text-muted mb-3">Hãy thử từ khóa ngắn hơn hoặc chuyển bộ lọc Vai trò sang "Tất cả vai trò".</div>
+            <button type="button" class="btn btn-sm btn-primary" id="guideResetFilterBtn">Hiển thị lại toàn bộ hướng dẫn</button>
+        </div>
+
+        <!-- PHẦN 1: QUY TRÌNH CHUẨN 1 CA TRỰC -->
+        <section id="sec-quy-trinh-ca" class="app-card guide-section-anchor guide-filter-block" data-roles="all letan buongphong admin">
+            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>1. Lộ trình vận hành chuẩn trong một ca trực</span>
+                <span class="badge bg-success-subtle text-success-emphasis">Luồng khép kín chống thất thoát</span>
+            </div>
+            <div class="p-3">
+                <p class="small text-muted mb-3">
+                    Thực hiện đúng thứ tự 6 bước dưới đây giúp số liệu phòng, tiền mặt trong két và công nợ Folio luôn khớp 100% giữa Lễ tân — Buồng phòng — Chủ khách sạn:
+                </p>
+                <div class="row g-3">
+                    <div class="col-12 col-md-6 col-lg-4 guide-searchable-item" data-roles="letan admin">
+                        <div class="guide-step-card d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="guide-step-num">1</span>
+                                    <span class="fw-bold text-dark">Mở ca thu ngân đầu ca</span>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    Kiểm đếm tiền mặt bàn giao trong két và bấm <strong>Mở ca thu ngân</strong>. Nếu chưa mở ca, hệ thống sẽ khóa thu/chi bằng Tiền mặt.
+                                </div>
+                            </div>
+                            @if (Model.CanAccessFrontDesk)
+                            {
+                                <a asp-controller="CaThuNgan" asp-action="Index" class="btn btn-sm btn-outline-primary w-100 guide-no-print">Mở Ca thu ngân →</a>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-lg-4 guide-searchable-item" data-roles="letan admin">
+                        <div class="guide-step-card d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="guide-step-num">2</span>
+                                    <span class="fw-bold text-dark">Đặt phòng / Nhận phòng</span>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    Tạo Booking giữ phòng (nếu khách đặt trước) hoặc bấm <strong>Nhận phòng</strong> ngay trên Sơ đồ phòng, nhập CCCD &amp; hình thức thuê (Giờ / Đêm / Ngày).
+                                </div>
+                            </div>
+                            @if (Model.CanAccessFrontDesk)
+                            {
+                                <a asp-controller="Phong" asp-action="Index" class="btn btn-sm btn-outline-primary w-100 guide-no-print">Mở Sơ đồ phòng →</a>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-lg-4 guide-searchable-item" data-roles="letan admin">
+                        <div class="guide-step-card d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="guide-step-num">3</span>
+                                    <span class="fw-bold text-dark">Cập nhật Dịch vụ &amp; Đổi phòng</span>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    Khách dùng nước uống, giặt ủi, trả trễ hoặc đổi phòng → ghi ngay vào <strong>Phiếu tính tiền (Folio)</strong> của lượt lưu trú đó.
+                                </div>
+                            </div>
+                            @if (Model.CanAccessFrontDesk)
+                            {
+                                <a asp-controller="Folio" asp-action="Index" class="btn btn-sm btn-outline-primary w-100 guide-no-print">Mở danh sách Folio →</a>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-lg-4 guide-searchable-item" data-roles="letan admin">
+                        <div class="guide-step-card d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="guide-step-num">4</span>
+                                    <span class="fw-bold text-dark">Quyết toán &amp; Trả phòng</span>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    Thu đủ số tiền <strong>Còn phải thu</strong> trên Folio rồi bấm <strong>Trả phòng (Check-out)</strong>. Phòng tự động chuyển sang <em>Chờ dọn phòng</em>.
+                                </div>
+                            </div>
+                            @if (Model.CanAccessFrontDesk)
+                            {
+                                <a asp-controller="LuuTru" asp-action="Index" class="btn btn-sm btn-outline-primary w-100 guide-no-print">Mở Quản lý lưu trú →</a>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-lg-4 guide-searchable-item" data-roles="buongphong admin">
+                        <div class="guide-step-card d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="guide-step-num">5</span>
+                                    <span class="fw-bold text-dark">Vệ sinh &amp; Báo bất thường</span>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    Buồng phòng bấm <strong>Bắt đầu dọn</strong> → <strong>Đã dọn xong</strong> để mở bán lại phòng, hoặc <strong>Báo bất thường</strong> nếu thấy dấu hiệu lạ.
+                                </div>
+                            </div>
+                            @if (Model.CanAccessHousekeeping)
+                            {
+                                <a asp-controller="CanhBao" asp-action="VeSinh" class="btn btn-sm btn-outline-success w-100 guide-no-print">Mở Vệ sinh buồng phòng →</a>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-lg-4 guide-searchable-item" data-roles="letan admin">
+                        <div class="guide-step-card d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <span class="guide-step-num">6</span>
+                                    <span class="fw-bold text-dark">Chốt ca &amp; Đối soát cuối ca</span>
+                                </div>
+                                <div class="small text-muted mb-2">
+                                    Đếm tiền thực tế trong két, nhập số liệu <strong>Chốt ca &amp; Bàn giao quỹ</strong>. Admin kiểm tra báo cáo đột xuất và đóng cảnh báo đối soát.
+                                </div>
+                            </div>
+                            @if (Model.CanAccessAdmin)
+                            {
+                                <a asp-controller="BaoCao" asp-action="Index" class="btn btn-sm btn-outline-primary w-100 guide-no-print">Mở Kiểm tra &amp; Báo cáo →</a>
+                            }
+                            else if (Model.CanAccessFrontDesk)
+                            {
+                                <a asp-controller="CaThuNgan" asp-action="Index" class="btn btn-sm btn-outline-danger w-100 guide-no-print">Chốt ca thu ngân →</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 2: BẢNG GIẢI THÍCH 8 TRẠNG THÁI PHÒNG -->
+        <section id="sec-trang-thai-phong" class="app-card guide-section-anchor guide-filter-block" data-roles="all letan buongphong admin">
+            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>2. Ý nghĩa màu sắc &amp; 8 trạng thái trên Sơ đồ phòng</span>
+                <span class="small text-muted">Đồng bộ thời gian thực trên toàn hệ thống</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 190px;">Nhãn trạng thái</th>
+                            <th>Khi nào xuất hiện?</th>
+                            <th>Thao tác tiếp theo được phép</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
+                            <td><span class="badge bg-success-subtle text-success-emphasis border">Sẵn sàng đón khách</span></td>
+                            <td class="small">Phòng trống, đã được Buồng phòng xác nhận vệ sinh sạch sẽ.</td>
+                            <td class="small">Lễ tân <strong>Nhận phòng (Check-in)</strong> ngay hoặc gán vào phiếu Đặt phòng.</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
+                            <td><span class="badge bg-secondary-subtle text-secondary-emphasis border">Phòng trống</span></td>
+                            <td class="small">Phòng mới khởi tạo hoặc vừa mở lại sau bảo trì / hủy giữ phòng.</td>
+                            <td class="small">Có thể Check-in ngay hoặc chuyển sang <em>Đang vệ sinh</em> nếu cần kiểm tra lại.</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan admin">
+                            <td><span class="badge bg-warning-subtle text-warning-emphasis border">Đã đặt</span></td>
+                            <td class="small">Đang được giữ bởi một phiếu <strong>Đặt phòng (Booking)</strong> chờ khách tới nhận.</td>
+                            <td class="small">Bấm <strong>Nhận phòng</strong> theo phiếu đặt, hoặc hủy phiếu đặt nếu khách báo hủy.</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
+                            <td><span class="badge bg-primary-subtle text-primary-emphasis border">Đang có khách</span></td>
+                            <td class="small">Đang có hồ sơ Lưu trú (Stay) hoạt động trong phòng.</td>
+                            <td class="small">Lễ tân thêm dịch vụ vào <strong>Folio</strong>, <strong>Đổi phòng</strong> hoặc <strong>Trả phòng</strong>. (Buồng phòng bị ẩn PII khách).</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
+                            <td><span class="badge bg-danger-subtle text-danger-emphasis border">Chờ dọn phòng</span></td>
+                            <td class="small">Tự động bật ngay sau khi khách <strong>Trả phòng (Check-out)</strong> hoặc vừa chuyển đi phòng khác.</td>
+                            <td class="small">Buồng phòng vào kiểm phòng và bấm <strong>Bắt đầu dọn</strong>. Chưa nhận khách mới khi chưa dọn.</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
+                            <td><span class="badge bg-info-subtle text-info-emphasis border">Đang vệ sinh</span></td>
+                            <td class="small">Nhân viên buồng phòng đang thực hiện dọn dẹp tại phòng.</td>
+                            <td class="small">Khi hoàn tất, bấm <strong>Đã dọn xong</strong> để chuyển sang <em>Sẵn sàng đón khách</em>.</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
+                            <td><span class="badge bg-dark-subtle text-dark-emphasis border">Đang bảo trì</span></td>
+                            <td class="small">Phòng hỏng thiết bị (máy lạnh, điện nước...) tạm khóa bán.</td>
+                            <td class="small">Sửa chữa xong chuyển về <em>Chờ dọn phòng</em> hoặc <em>Sẵn sàng đón khách</em>.</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="admin">
+                            <td><span class="badge bg-light text-muted border">Ngưng sử dụng</span></td>
+                            <td class="small">Phòng đóng dài hạn không đưa vào thống kê công suất vận hành.</td>
+                            <td class="small">Chỉ <strong>Admin</strong> mới có quyền thiết lập hoặc mở lại trong Quản lý danh mục phòng.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PHẦN 3: NGHIỆP VỤ LỄ TÂN & THU NGÂN -->
+        <section id="sec-nghiep-vu-le-tan" class="app-card guide-section-anchor guide-filter-block" data-roles="letan admin">
+            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>3. Chi tiết nghiệp vụ Lễ tân &amp; Thu ngân</span>
+                <span class="role-pill">Admin &amp; Receptionist</span>
+            </div>
+            <div class="p-3">
+                <div class="accordion" id="accFrontDesk">
+                    <!-- 3.1 Ca thu ngân -->
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdCaThuNgan">
+                                3.1. Mở ca &amp; Chốt ca thu ngân (Bắt buộc với giao dịch Tiền mặt)
+                            </button>
+                        </h2>
+                        <div id="fdCaThuNgan" class="accordion-collapse collapse show">
+                            <div class="accordion-body small">
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">1</span>
+                                    <div>Vào menu <strong>Ca thu ngân</strong> ở thanh bên trái. Nhập <strong>Quỹ tiền mặt đầu ca (đ)</strong> (số tiền lẻ có sẵn trong ngăn kéo) và ghi chú nhận bàn giao, sau đó bấm <strong>Mở ca thu ngân</strong>.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">2</span>
+                                    <div>Trong suốt ca trực, mọi khoản <strong>Thu tiền / Tiền cọc / Hoàn tiền</strong> chọn phương thức <strong>Tiền mặt</strong> đều tự động cộng/trừ vào <em>Tiền mặt dự kiến trong két</em> của ca đang mở. (Chuyển khoản &amp; Thẻ vẫn ghi nhận được kể cả khi chưa mở ca tiền mặt).</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">3</span>
+                                    <div>Cuối ca: bấm <strong>Chốt ca &amp; Bàn giao quỹ</strong>, đếm tiền thực tế trong két và nhập vào ô <strong>Tiền mặt thực tế kiểm đếm</strong>. Hệ thống tự tính chênh lệch thừa/thiếu và khóa sổ ca (không thể sửa lại sau khi chốt).</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3.2 Đặt phòng -->
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdDatPhong">
+                                3.2. Đặt phòng trước (Booking), Giữ nhiều phòng &amp; Nhận tiền cọc
+                            </button>
+                        </h2>
+                        <div id="fdDatPhong" class="accordion-collapse collapse">
+                            <div class="accordion-body small">
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">1</span>
+                                    <div>Vào <strong>Đặt phòng (Booking)</strong> → bấm nút vàng <strong>+ Tạo phiếu đặt phòng</strong>.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">2</span>
+                                    <div>Chọn khách hàng cũ hoặc nhập nhanh tên + SĐT khách mới, chọn nguồn đặt (Trực tiếp / Zalo - ĐT / Online), giờ nhận - giờ trả dự kiến.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">3</span>
+                                    <div>Tích chọn <strong>1 hoặc nhiều phòng</strong> cần giữ cùng hình thức thuê (Theo giờ / Qua đêm / Theo ngày). Nếu khách đặt cọc trước, nhập <strong>Tiền cọc</strong> và phương thức thanh toán.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">4</span>
+                                    <div>Khi khách đến nhận phòng: ngay tại dòng phiếu đặt (hoặc trên Sơ đồ phòng), bấm nút xanh <strong>Nhận phòng</strong> tương ứng từng phòng. <strong>Tiền cọc sẽ tự động khấu trừ vào Folio</strong>.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3.3 Check-in & CCCD -->
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdCheckIn">
+                                3.3. Nhận phòng trực tiếp (Walk-in Check-in), Tải ảnh CCCD &amp; Khách ở cùng
+                            </button>
+                        </h2>
+                        <div id="fdCheckIn" class="accordion-collapse collapse">
+                            <div class="accordion-body small">
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">1</span>
+                                    <div>Từ <strong>Sơ đồ phòng</strong>, tìm phòng có nhãn <span class="badge bg-success-subtle text-success-emphasis">Sẵn sàng đón khách</span> hoặc <span class="badge bg-secondary-subtle text-secondary-emphasis">Phòng trống</span> → bấm <strong>Nhận phòng</strong>.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">2</span>
+                                    <div><strong>Mục 1 (Thông tin thuê phòng):</strong> Chọn Hình thức thuê (<em>Theo giờ / Qua đêm / Theo ngày</em>) — đơn giá tự nhảy theo bảng giá niêm yết (có thể điều chỉnh nếu được phép). Chọn số người ở (không vượt quá sức chứa tối đa của loại phòng) và tích <em>Khách yêu cầu xuất hóa đơn</em> nếu khách cần hóa đơn.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">3</span>
+                                    <div><strong>Mục 2 &amp; Cột phải (Người đại diện &amp; Khách ở cùng):</strong> Chọn khách quen hoặc nhập Họ tên, SĐT, số CCCD/Hộ chiếu và đính kèm ảnh chụp CCCD 2 mặt (JPG/PNG/WEBP ≤ 5MB). Nếu đi từ 2 người trở lên, thêm thông tin khách ở cùng ở khung bên phải rồi bấm hoàn tất Check-in.</div>
+                                </div>
+                                <div class="info-callout mt-2 py-2">
+                                    <strong>Quy tắc chống thất thoát:</strong> Mọi lượt khách vào ở (dù thuê giờ ngắn hạn hay không lấy hóa đơn) đều <strong>bắt buộc bấm Nhận phòng</strong> để hệ thống tự sinh Phiếu tính tiền (Folio).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3.4 Folio, Dịch vụ, Phụ thu, Điều chỉnh -->
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdFolio">
+                                3.4. Phiếu tính tiền (Folio): Thêm nước uống/giặt ủi, Phụ thu quá giờ &amp; Giảm giá
+                            </button>
+                        </h2>
+                        <div id="fdFolio" class="accordion-collapse collapse">
+                            <div class="accordion-body small">
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">1</span>
+                                    <div>Mở Folio từ nút <strong>Phiếu tiền</strong> tại trang <em>Lưu trú</em> hoặc thẻ phòng trên <em>Sơ đồ phòng</em>. Ba ô trên cùng thể hiện rõ: <strong>Tổng chi phí phát sinh</strong> — <strong>Tổng tiền đã thu</strong> — <strong>Còn phải thu (Công nợ)</strong>.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">2</span>
+                                    <div><strong>Thêm dịch vụ / Phụ thu:</strong> Ở cột trái, chọn <em>Loại dòng</em>:
+                                        <ul class="mb-0 mt-1">
+                                            <li><strong>Dịch vụ theo nhóm:</strong> Chọn mặt hàng (Nước suối, Mì, Giặt ủi...) → đơn giá tự điền, nhập số lượng rồi bấm <strong>Ghi vào Folio</strong>.</li>
+                                            <li><strong>Phụ thu quá giờ:</strong> Đơn giá giờ phụ thu của hạng phòng tự động điền sẵn, chỉ cần nhập số giờ quá hạn.</li>
+                                            <li><strong>Giảm giá / Điều chỉnh doanh thu:</strong> Bắt buộc nhập <strong>Lý do điều chỉnh</strong>. Lưu ý: Lễ tân chỉ được điều chỉnh trong phạm vi <strong>≤ 200.000đ</strong>; khoản lớn hơn 200.000đ bắt buộc tài khoản <strong>Admin</strong> thực hiện.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">3</span>
+                                    <div><strong>Thu tiền / Hoàn tiền:</strong> Chọn loại giao dịch, phương thức (Tiền mặt / Chuyển khoản / Thẻ), kiểm tra số tiền và bấm xác nhận.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3.5 Đổi phòng & Trả phòng -->
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdCheckout">
+                                3.5. Đổi phòng giữa chừng &amp; Trả phòng (Check-out)
+                            </button>
+                        </h2>
+                        <div id="fdCheckout" class="accordion-collapse collapse">
+                            <div class="accordion-body small">
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">1</span>
+                                    <div><strong>Đổi phòng:</strong> Tại trang <em>Lưu trú &amp; Check-in/Out</em>, bấm <strong>Đổi phòng</strong> trên dòng khách đang ở → chọn phòng mới đang trống/sẵn sàng và nhập lý do đổi (ví dụ: khách nâng hạng phòng, máy lạnh hỏng). Phòng cũ tự chuyển sang <em>Chờ dọn phòng</em>, toàn bộ Folio đi theo khách sang phòng mới.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">2</span>
+                                    <div><strong>Trả phòng (Check-out):</strong> Kiểm tra cột <em>Công nợ Folio</em> bằng <strong>0 đ</strong> (nếu còn thiếu, vào <em>Phiếu tiền</em> thu nốt trước). Bấm nút đỏ <strong>Trả phòng</strong> để đóng hồ sơ lưu trú; Folio sẽ khóa chỉnh sửa và phòng chuyển sang <em>Chờ dọn phòng</em> cho bộ phận Buồng phòng.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 4: NGHIỆP VỤ BUỒNG PHÒNG -->
+        <section id="sec-buong-phong" class="app-card guide-section-anchor guide-filter-block" data-roles="buongphong admin">
+            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>4. Hướng dẫn dành cho Bộ phận Buồng phòng (Housekeeping)</span>
+                <span class="role-pill">Housekeeping &amp; Admin</span>
+            </div>
+            <div class="p-3 small">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6 guide-searchable-item" data-roles="buongphong admin">
+                        <div class="border rounded-3 p-3 h-100 bg-light bg-opacity-50">
+                            <div class="fw-bold text-dark mb-2">Cập nhật trạng thái dọn phòng 1 chạm</div>
+                            <ol class="ps-3 mb-0 d-flex flex-column gap-2">
+                                <li>Mở menu <strong>Vệ sinh &amp; Đối soát</strong> (hoặc <strong>Sơ đồ dọn phòng</strong>).</li>
+                                <li>Lọc theo <strong>Tầng</strong> mình phụ trách hoặc lọc trạng thái <strong>Chờ dọn phòng</strong>.</li>
+                                <li>Khi vào phòng dọn: bấm nút <span class="badge bg-info-subtle text-info-emphasis border">Bắt đầu dọn</span> để Lễ tân biết phòng đang làm vệ sinh.</li>
+                                <li>Khi dọn sạch và đủ đồ dùng: bấm <span class="badge bg-success-subtle text-success-emphasis border">Đã dọn xong</span> — phòng lập tức sáng xanh <em>Sẵn sàng đón khách</em> trên màn hình Lễ tân.</li>
+                            </ol>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 guide-searchable-item" data-roles="buongphong admin">
+                        <div class="border border-warning-subtle rounded-3 p-3 h-100 bg-warning-subtle bg-opacity-10">
+                            <div class="fw-bold text-dark mb-2">Báo cáo phòng bất thường (Đối soát độc lập)</div>
+                            <p class="text-muted mb-2">
+                                Nếu hệ thống báo <strong>Phòng trống / Sẵn sàng</strong> nhưng thực tế kiểm tra thấy <strong>có khách đang ở, giường bị xáo trộn hoặc đồ dùng hao hụt</strong>:
+                            </p>
+                            <ol class="ps-3 mb-0 d-flex flex-column gap-2">
+                                <li>Bấm ngay nút vàng <strong>+ Báo phòng bất thường</strong> ở góc phải hoặc cạnh số phòng đó.</li>
+                                <li>Chọn mức độ nghiêm trọng và mô tả ngắn hiện trạng thực tế (VD: <em>"Phòng 203 báo trống nhưng có 2 khách đang ở"</em>).</li>
+                                <li>Cảnh báo được gửi thẳng lên Dashboard của <strong>Admin</strong> và không thể bị xóa/đóng bởi nhân viên khác.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 5: THIẾT LẬP & KIỂM SOÁT DÀNH CHO ADMIN -->
+        <section id="sec-quan-tri" class="app-card guide-section-anchor guide-filter-block" data-roles="admin">
+            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>5. Thiết lập danh mục &amp; Kiểm soát chống thất thoát (Admin)</span>
+                <span class="role-pill">Chỉ Admin</span>
+            </div>
+            <div class="p-3 small">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6 guide-searchable-item" data-roles="admin">
+                        <div class="border rounded-3 p-3 h-100">
+                            <div class="fw-bold text-primary mb-2">A. Thứ tự khởi tạo hệ thống lần đầu</div>
+                            <ol class="ps-3 mb-0 d-flex flex-column gap-2">
+                                <li><strong>Danh mục loại phòng:</strong> Tạo các hạng phòng (Standard, Deluxe, VIP...) kèm 4 mức giá: <em>Giá giờ, Giá qua đêm, Giá ngày, Phụ thu quá giờ</em> và số khách tối đa.</li>
+                                <li><strong>Quản lý danh mục phòng:</strong> Thêm từng số phòng (101, 102, 201...), chọn tầng và gắn vào Loại phòng đã tạo.</li>
+                                <li><strong>Danh mục dịch vụ:</strong> Khai báo nước uống, đồ ăn nhẹ, giặt ủi, phụ thu để Lễ tân chọn nhanh không sai giá.</li>
+                                <li><strong>Tài khoản &amp; Phân quyền:</strong> Cấp tài khoản cho Lễ tân &amp; Buồng phòng (mật khẩu mặc định khởi tạo: <code>@AccountDefaults.InitialPassword</code>).</li>
+                            </ol>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 guide-searchable-item" data-roles="admin">
+                        <div class="border rounded-3 p-3 h-100">
+                            <div class="fw-bold text-danger mb-2">B. Bộ 3 công cụ kiểm tra đột xuất &amp; chống thất thoát</div>
+                            <ul class="ps-3 mb-0 d-flex flex-column gap-2">
+                                <li><strong>Trung tâm Cảnh báo đối soát:</strong> Bấm <em>"Quét đối soát hệ thống ngay"</em> bất cứ lúc nào để phát hiện phòng có khách nhưng thiếu Stay, quá giờ trả dự kiến, lệch công nợ Folio hoặc cảnh báo từ Buồng phòng.</li>
+                                <li><strong>Kiểm tra đột xuất &amp; Báo cáo:</strong> Gồm 3 tab đối chiếu hiện trạng phòng tức thời, doanh thu theo ca thu ngân, danh sách lượt lưu trú <em>Không xuất hóa đơn</em> và mọi dòng điều chỉnh giảm giá, hỗ trợ nút <strong>In biên bản kiểm tra</strong>.</li>
+                                <li><strong>Nhật ký hoạt động:</strong> Lưu vết bất biến thời gian, tài khoản thực hiện hủy đặt phòng, đổi phòng, hoàn tiền, điều chỉnh doanh thu và xem CCCD gốc.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 6: MA TRẬN PHÂN QUYỀN & BẢO MẬT CCCD -->
+        <section id="sec-phan-quyen-bao-mat" class="app-card guide-section-anchor guide-filter-block" data-roles="all letan buongphong admin">
+            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>6. Tóm tắt phân quyền &amp; Quy tắc bảo mật dữ liệu cá nhân (CCCD)</span>
+                <span class="badge bg-light text-secondary border">Kiểm soát 2 lớp</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Nhóm chức năng / Quyền hạn</th>
+                            <th class="text-center">Admin (Chủ KS)</th>
+                            <th class="text-center">Lễ tân (Receptionist)</th>
+                            <th class="text-center">Buồng phòng (Housekeeping)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
+                            <td>Xem sơ đồ phòng &amp; cập nhật trạng thái vệ sinh</td>
+                            <td class="text-center text-success fw-semibold">Toàn quyền</td>
+                            <td class="text-center text-success fw-semibold">Có</td>
+                            <td class="text-center text-success fw-semibold">Chỉ trạng thái vệ sinh</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan admin">
+                            <td>Đặt phòng, Check-in / Check-out, Đổi phòng</td>
+                            <td class="text-center text-success fw-semibold">Toàn quyền</td>
+                            <td class="text-center text-success fw-semibold">Có</td>
+                            <td class="text-center text-muted">—</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan admin">
+                            <td>Xem số CCCD / Hộ chiếu đầy đủ của khách</td>
+                            <td class="text-center text-success fw-semibold">Luôn xem được (có ghi log)</td>
+                            <td class="text-center">Khi khách đang đặt/đang ở (che số sau Check-out)</td>
+                            <td class="text-center text-muted">Ẩn hoàn toàn</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan admin">
+                            <td>Thêm dịch vụ, Thu tiền, Mở/Đóng ca thu ngân của mình</td>
+                            <td class="text-center text-success fw-semibold">Mọi ca &amp; Đóng ca treo</td>
+                            <td class="text-center text-success fw-semibold">Ca của chính mình</td>
+                            <td class="text-center text-muted">—</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all letan admin">
+                            <td>Giảm giá / Điều chỉnh doanh thu trên Folio</td>
+                            <td class="text-center text-success fw-semibold">Không giới hạn (kèm lý do)</td>
+                            <td class="text-center text-warning-emphasis fw-semibold">Tối đa 200.000đ (kèm lý do)</td>
+                            <td class="text-center text-muted">—</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="all buongphong admin">
+                            <td>Báo cáo phòng bất thường vs Đóng cảnh báo đối soát</td>
+                            <td class="text-center text-success fw-semibold">Tạo, Quét &amp; Đóng cảnh báo</td>
+                            <td class="text-center">Xem cảnh báo</td>
+                            <td class="text-center text-primary fw-semibold">Báo bất thường (không tự đóng)</td>
+                        </tr>
+                        <tr class="guide-searchable-item" data-roles="admin">
+                            <td>Cấu hình bảng giá, Quản lý tài khoản, Nhật ký &amp; Báo cáo</td>
+                            <td class="text-center text-success fw-semibold">Toàn quyền</td>
+                            <td class="text-center text-muted">Chỉ xem bảng giá</td>
+                            <td class="text-center text-muted">—</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PHẦN 7: XỬ LÝ TÌNH HUỐNG THƯỜNG GẶP (FAQ) -->
+        <section id="sec-xu-ly-tinh-huong" class="app-card guide-section-anchor guide-filter-block" data-roles="all letan buongphong admin">
+            <div class="app-card-header">7. Giải đáp tình huống thực tế thường gặp (FAQ)</div>
+            <div class="p-3">
+                <div class="accordion" id="accFaq">
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold small" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+                                ❓ Tại sao tôi không chọn được phương thức "Tiền mặt" khi thu tiền hoặc nhận cọc?
+                            </button>
+                        </h2>
+                        <div id="faq1" class="accordion-collapse collapse">
+                            <div class="accordion-body small text-muted">
+                                Do tài khoản của bạn <strong>chưa mở Ca thu ngân</strong>. Hãy bấm sang menu <strong>Ca thu ngân</strong> → nhập tiền đầu ca → bấm <strong>Mở ca thu ngân</strong>, sau đó quay lại Folio để thu tiền mặt bình thường.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold small" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+                                ❓ Khách thuê phòng theo giờ và không lấy hóa đơn đỏ thì thao tác thế nào?
+                            </button>
+                        </h2>
+                        <div id="faq2" class="accordion-collapse collapse">
+                            <div class="accordion-body small text-muted">
+                                Vẫn thực hiện <strong>Nhận phòng (Check-in)</strong> bình thường, chọn hình thức thuê <strong>Theo giờ</strong> và <strong>để trống (không tích)</strong> ô <em>"Khách yêu cầu xuất hóa đơn"</em>. Tuyệt đối không giao chìa khóa phòng mà bỏ qua bước Check-in vì hệ thống đối soát và Buồng phòng sẽ phát hiện cảnh báo lệch trạng thái phòng.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold small" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+                                ❓ Nhân viên ca trước quên chốt ca thu ngân đã về rồi thì ca sau làm sao mở ca?
+                            </button>
+                        </h2>
+                        <div id="faq3" class="accordion-collapse collapse">
+                            <div class="accordion-body small text-muted">
+                                Mỗi nhân viên mở và chốt ca độc lập trên tài khoản riêng của mình nên <strong>ca sau đăng nhập bằng tài khoản của mình vẫn mở ca mới bình thường</strong>. Với ca bị treo của nhân viên trước, hãy báo <strong>Admin</strong> vào mục <em>Ca thu ngân</em> để thực hiện chốt ca hộ kèm ghi chú lý do.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item guide-searchable-item" data-roles="buongphong letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold small" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
+                                ❓ Nhân viên Buồng phòng bấm nhầm "Báo bất thường" thì có tự tắt được không?
+                            </button>
+                        </h2>
+                        <div id="faq4" class="accordion-collapse collapse">
+                            <div class="accordion-body small text-muted">
+                                Để đảm bảo tính minh bạch chống thất thoát, cảnh báo bất thường đã gửi không thể bị Buồng phòng hay Lễ tân tự xóa. Bạn có thể bấm báo lại trên cùng phòng đó để cập nhật ghi chú giải thích, và <strong>Admin</strong> sẽ chọn trạng thái <em>"Bỏ qua (Không sai lệch)"</em> sau khi xác minh.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item guide-searchable-item" data-roles="all letan buongphong admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold small" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
+                                ❓ Tại sao đang làm việc tôi bị tự động đăng xuất ra màn hình Đăng nhập?
+                            </button>
+                        </h2>
+                        <div id="faq5" class="accordion-collapse collapse">
+                            <div class="accordion-body small text-muted">
+                                Cơ chế bảo mật <code>SecurityStamp</code> tự động đăng xuất phiên hiện tại ngay lập tức khi: bạn vừa đổi mật khẩu, hoặc Admin vừa cập nhật vai trò / đặt lại mật khẩu / khóa tài khoản. Bạn chỉ cần đăng nhập lại bằng thông tin mới để tiếp tục làm việc.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/huong-dan-page.js" asp-append-version="true"></script>
+}

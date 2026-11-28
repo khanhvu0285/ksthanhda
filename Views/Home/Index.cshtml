@@ -1,4 +1,4 @@
-﻿@model Hotel.Models.ViewModels.Dashboard.DashboardIndexViewModel
+@model Hotel.Models.ViewModels.Dashboard.DashboardIndexViewModel
 @{
     ViewData["Title"] = "Dashboard tổng quan";
     var rolesDisplay = Model.UserRoles.Count > 0 ? string.Join(", ", Model.UserRoles) : "Chưa gán";
@@ -195,6 +195,9 @@ else if (Model.CanViewHousekeepingWidgets)
                 }
                 <a asp-controller="Phong" asp-action="Index" class="btn btn-outline-primary">
                     Sơ đồ phòng &amp; Trạng thái
+                </a>
+                <a asp-controller="HuongDan" asp-action="Index" class="btn btn-outline-info text-dark fw-semibold">
+                    Sổ tay Hướng dẫn sử dụng
                 </a>
                 <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-outline-secondary">
                     Đổi mật khẩu cá nhân

@@ -2,6 +2,10 @@
     <span>&copy; 2026 - Hotel Management System</span>
     @if (User.Identity?.IsAuthenticated == true)
     {
-        <a class="text-decoration-none text-muted" asp-area="" asp-controller="Home" asp-action="Privacy">Chính sách &amp; Bảo mật</a>
+        <div class="d-flex align-items-center gap-3">
+            <a class="text-decoration-none text-primary fw-semibold" asp-area="" asp-controller="HuongDan" asp-action="Index">Hướng dẫn sử dụng</a>
+            <span class="text-muted">•</span>
+            <a class="text-decoration-none text-muted" asp-area="" asp-controller="Home" asp-action="Privacy">Chính sách &amp; Bảo mật</a>
+        </div>
     }
 </footer>

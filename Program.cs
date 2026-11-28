@@ -69,6 +69,7 @@ builder.Services.AddScoped<ILuuTruService, LuuTruService>();
 builder.Services.AddScoped<IFolioService, FolioService>();
 builder.Services.AddScoped<ICanhBaoDoiSoatService, CanhBaoDoiSoatService>();
 builder.Services.AddScoped<IBaoCaoService, BaoCaoService>();
+builder.Services.AddScoped<IHuongDanService, HuongDanService>();
 builder.Services.AddSingleton<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
 
 // Cookie authentication with SecurityStamp validation.

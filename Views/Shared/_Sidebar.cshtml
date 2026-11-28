@@ -119,7 +119,12 @@
             </a>
         }
 
-        <div class="sidebar-section-title">Tài khoản</div>
+        <div class="sidebar-section-title">Trợ giúp &amp; Tài khoản</div>
+        <a class="sidebar-link @(IsActive("HuongDan") ? "active" : "")"
+           asp-area="" asp-controller="HuongDan" asp-action="Index">
+            <span>Hướng dẫn sử dụng</span>
+            <span class="badge bg-primary-subtle text-primary-emphasis" style="font-size: 0.68rem;">Sổ tay</span>
+        </a>
         <a class="sidebar-link @(IsActive("Account", "ChangePassword") ? "active" : "")"
            asp-area="" asp-controller="Account" asp-action="ChangePassword">
             <span>Đổi mật khẩu</span>

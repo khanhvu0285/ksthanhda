@@ -41,6 +41,12 @@ body {
 
 .app-sidebar {
   width: var(--hotel-sidebar-width);
+  height: 100vh;
+  height: 100dvh;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  overflow: hidden;
   background: #ffffff;
   border-right: 1px solid #e2e8f0;
   display: flex;
@@ -52,6 +58,7 @@ body {
 
 .app-sidebar-brand {
   height: var(--hotel-navbar-height);
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -66,6 +73,7 @@ body {
 .app-sidebar-nav {
   padding: 12px 10px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   flex: 1;
 }
 
@@ -439,5 +447,193 @@ body.sidebar-collapsed .app-sidebar {
   }
   to {
     transform: scaleX(0);
+  }
+}
+
+/* =========================================================
+   User Guide Center & In-App Contextual Help / Spotlight Tour
+   ========================================================= */
+@media (min-width: 1200px) {
+  .guide-toc-sticky {
+    position: sticky;
+    top: calc(var(--hotel-navbar-height) + 16px);
+    max-height: calc(100vh - var(--hotel-navbar-height) - 32px);
+    overflow-y: auto;
+  }
+}
+
+.guide-toc-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  color: #475569;
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.guide-toc-link:hover,
+.guide-toc-link.active {
+  background-color: #eef4ff;
+  color: var(--hotel-primary);
+  font-weight: 600;
+}
+
+.guide-role-pill {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.guide-role-pill:hover {
+  border-color: var(--hotel-primary);
+  color: var(--hotel-primary);
+  background: #f8faff;
+}
+
+.guide-role-pill.active {
+  background: var(--hotel-primary);
+  border-color: var(--hotel-primary);
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(29, 91, 214, 0.22);
+}
+
+.guide-step-card {
+  position: relative;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 14px 16px;
+  height: 100%;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.guide-step-card:hover {
+  transform: translateY(-2px);
+  border-color: #bfdbfe;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
+}
+
+.guide-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #e0ecff;
+  color: var(--hotel-primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.guide-inline-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.guide-inline-step:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.guide-kbd {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1e293b;
+  background-color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+}
+
+.guide-section-anchor {
+  scroll-margin-top: calc(var(--hotel-navbar-height) + 18px);
+}
+
+/* Contextual Help Offcanvas */
+.help-drawer-banner {
+  background: linear-gradient(90deg, #1d5bd6 0%, #2563eb 100%);
+  color: #ffffff;
+}
+
+.help-quick-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+/* Interactive Spotlight Tour */
+.hotel-tour-TargetActive {
+  position: relative !important;
+  z-index: 1082 !important;
+  box-shadow: 0 0 0 4px #3b82f6, 0 0 0 9999px rgba(15, 23, 42, 0.58) !important;
+  border-radius: 8px;
+  transition: box-shadow 0.2s ease;
+}
+
+.hotel-tour-backdrop-fallback {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
+  z-index: 1081;
+}
+
+.hotel-tour-popover {
+  position: fixed;
+  z-index: 1085;
+  width: min(370px, calc(100vw - 24px));
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-top: 4px solid var(--hotel-primary);
+  border-radius: 12px;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28);
+  padding: 16px;
+}
+
+@media print {
+  .app-sidebar,
+  .app-navbar,
+  .app-footer,
+  .guide-no-print,
+  #contextualHelpDrawer,
+  .hotel-toast-container {
+    display: none !important;
+  }
+
+  .app-content {
+    padding: 0 !important;
+  }
+
+  .accordion-collapse {
+    display: block !important;
+    height: auto !important;
+    visibility: visible !important;
+  }
+
+  .accordion-button::after {
+    display: none !important;
+  }
+
+  .app-card {
+    box-shadow: none !important;
+    break-inside: avoid;
   }
 }

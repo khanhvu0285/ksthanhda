@@ -1,0 +1,56 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+}
+
+<div class="offcanvas offcanvas-end"
+     tabindex="-1"
+     id="contextualHelpDrawer"
+     aria-labelledby="contextualHelpDrawerLabel"
+     data-controller="@currentController"
+     data-action="@currentAction"
+     style="width: min(430px, 92vw);">
+    <div class="offcanvas-header help-drawer-banner">
+        <div>
+            <div class="small opacity-75 fw-semibold text-uppercase">Trợ giúp nhanh tại màn hình này</div>
+            <h6 class="offcanvas-title fw-bold mb-0 mt-1" id="contextualHelpDrawerLabel">Hướng dẫn thao tác</h6>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+    </div>
+
+    <div class="offcanvas-body d-flex flex-column justify-content-between gap-3">
+        <div>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                <span class="role-pill" id="helpDrawerRoleBadge">Nhân viên</span>
+                <span class="small text-muted">Phím tắt: <span class="guide-kbd">Alt + H</span></span>
+            </div>
+
+            <p class="small text-secondary mb-3" id="helpDrawerSummary">
+                Đang tải hướng dẫn cho màn hình hiện tại...
+            </p>
+
+            <div class="d-grid mb-3">
+                <button type="button" class="btn btn-primary btn-sm fw-semibold py-2" id="btnStartContextualTour">
+                    ▶ Chỉ dẫn trực quan từng bước trên trang này
+                </button>
+            </div>
+
+            <div class="fw-bold small text-uppercase text-secondary mb-2">Các bước thực hiện chính</div>
+            <div class="d-flex flex-column gap-2 mb-3" id="helpDrawerSteps"></div>
+
+            <div class="info-callout" id="helpDrawerTipBox">
+                <strong>Lưu ý nghiệp vụ:</strong>
+                <span id="helpDrawerTip"></span>
+            </div>
+        </div>
+
+        <div class="border-top pt-3 d-flex flex-column gap-2">
+            <a asp-controller="HuongDan" asp-action="Index" id="helpDrawerFullGuideLink" class="btn btn-outline-primary btn-sm fw-semibold w-100">
+                Mở Sổ tay Hướng dẫn đầy đủ →
+            </a>
+            <div class="text-center text-muted" style="font-size: 0.76rem;">
+                Hotel PMS • Hướng dẫn đồng bộ theo phân quyền tài khoản
+            </div>
+        </div>
+    </div>
+</div>
