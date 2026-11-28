@@ -1,0 +1,88 @@
+@model Hotel.Models.ViewModels.NhatKys.NhatKyIndexViewModel
+@{
+    ViewData["Title"] = "Nhật ký hoạt động hệ thống";
+}
+
+<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <div>NHẬT KÝ HOẠT ĐỘNG HỆ THỐNG (CHỐNG THẤT THOÁT)</div>
+        <div class="small fw-normal opacity-75">Lưu vết bất biến mọi thao tác Đặt phòng, Nhận/Trả phòng, Đổi phòng, Thu/Hoàn tiền và Điều chỉnh doanh thu</div>
+    </div>
+    <span class="total-badge">Tổng: @Model.Items.Count bản ghi</span>
+</div>
+
+<div class="app-card">
+    <form method="get" asp-action="Index" class="p-3 border-bottom bg-light row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">TỪ NGÀY</label>
+            <input type="date" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">ĐẾN NGÀY</label>
+            <input type="date" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">PHÂN HỆ</label>
+            <select name="tenBang" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="DatPhong" selected="@(Model.TenBang == "DatPhong")">Đặt phòng</option>
+                <option value="LuuTru" selected="@(Model.TenBang == "LuuTru")">Lưu trú / Check-in / Out</option>
+                <option value="ChiTietFolio" selected="@(Model.TenBang == "ChiTietFolio")">Chi phí &amp; Điều chỉnh</option>
+                <option value="ThanhToan" selected="@(Model.TenBang == "ThanhToan")">Thu / Hoàn tiền</option>
+                <option value="CaThuNgan" selected="@(Model.TenBang == "CaThuNgan")">Ca thu ngân</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">NHÂN VIÊN</label>
+            <input type="text" name="nguoiThucHien" value="@Model.NguoiThucHien" class="form-control form-control-sm" placeholder="Username..." />
+        </div>
+        <div class="col-12 col-md-2">
+            <label class="form-label small fw-bold text-secondary mb-1">TỪ KHÓA</label>
+            <input type="text" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Nội dung / Hành động..." />
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 155px;">Thời gian</th>
+                    <th style="width: 130px;">Người thực hiện</th>
+                    <th style="width: 120px;">Phân hệ</th>
+                    <th style="width: 165px;">Hành động</th>
+                    <th>Nội dung chi tiết</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">Chưa có nhật ký hoạt động nào phù hợp điều kiện lọc.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var log in Model.Items)
+                    {
+                        var isSensitive = log.HanhDong is "DieuChinhDoanhThu" or "HuyDatPhong" or "HoanTien";
+                        <tr>
+                            <td class="small text-nowrap">@(log.CreateDate?.ToString("dd/MM/yyyy HH:mm:ss"))</td>
+                            <td class="fw-semibold">@log.CreateBy</td>
+                            <td><span class="badge bg-light text-dark border">@log.TenBang</span></td>
+                            <td>
+                                <span class="badge @(isSensitive ? "bg-danger-subtle text-danger-emphasis" : "bg-primary-subtle text-primary-emphasis")">
+                                    @log.HanhDong
+                                </span>
+                            </td>
+                            <td class="small">@log.NoiDung</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

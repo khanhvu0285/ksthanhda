@@ -1,0 +1,398 @@
+// @ts-nocheck
+(function () {
+    const themDongFormEl = document.getElementById('themDongFolioForm');
+    const loaiDongEl = document.getElementById('folioLoaiDong');
+    const dichVuGroup = document.getElementById('folioDichVuGroup');
+    const nhomDichVuSelect = document.getElementById('folioNhomDichVuFilter');
+    const dichVuSelect = document.getElementById('folioDichVuId');
+    const dienGiaiInput = document.getElementById('folioDienGiai');
+    const soLuongLabel = document.getElementById('folioSoLuongLabel');
+    const soLuongInput = document.getElementById('folioSoLuong');
+    const donGiaInput = document.getElementById('folioDonGia');
+    const thanhTienPreview = document.getElementById('folioThanhTienPreview');
+    const lyDoGroup = document.getElementById('folioLyDoGroup');
+    const lyDoInput = document.getElementById('folioLyDoDieuChinh');
+
+    const overtimeRate = Number((themDongFormEl && themDongFormEl.dataset.phuthuquagio) || 0);
+    const roomNumber = (themDongFormEl && themDongFormEl.dataset.sophong) || '';
+
+    function updateTotalPreview() {
+        if (!thanhTienPreview || !soLuongInput || !donGiaInput) return;
+        const sl = Number(soLuongInput.value || 0);
+        let gia = Number(donGiaInput.value || 0);
+        if (loaiDongEl && loaiDongEl.value === '5' && gia > 0) {
+            gia = -gia;
+        }
+        const total = Math.round(sl * gia);
+        thanhTienPreview.value = total.toLocaleString('vi-VN') + ' đ';
+    }
+
+    function filterDichVuByNhom() {
+        if (!dichVuSelect || !nhomDichVuSelect) return;
+        const nhom = nhomDichVuSelect.value || '';
+        Array.from(dichVuSelect.options).forEach(function (opt) {
+            if (!opt.value) {
+                opt.hidden = false;
+                return;
+            }
+            const optNhom = opt.dataset.nhom || '';
+            const match = !nhom || optNhom === nhom;
+            opt.hidden = !match;
+            opt.disabled = !match;
+        });
+
+        const currentOpt = dichVuSelect.options[dichVuSelect.selectedIndex];
+        if (currentOpt && currentOpt.value && currentOpt.hidden) {
+            dichVuSelect.value = '';
+            syncDichVuSelection();
+        }
+    }
+
+    function syncDichVuSelection() {
+        if (!dichVuSelect || !donGiaInput || !dienGiaiInput) return;
+        const selectedOpt = dichVuSelect.options[dichVuSelect.selectedIndex];
+        if (dichVuSelect.value && selectedOpt) {
+            const ten = selectedOpt.dataset.ten || '';
+            const gia = selectedOpt.dataset.dongia || '0';
+            dienGiaiInput.value = ten;
+            donGiaInput.value = gia;
+            donGiaInput.readOnly = true;
+            donGiaInput.classList.add('bg-light');
+            if (soLuongInput) soLuongInput.focus();
+        } else {
+            donGiaInput.readOnly = false;
+            donGiaInput.classList.remove('bg-light');
+            if (loaiDongEl && loaiDongEl.value === '3') {
+                dienGiaiInput.value = '';
+                donGiaInput.value = '0';
+            }
+        }
+        updateTotalPreview();
+    }
+
+    function syncLoaiDongMode() {
+        if (!loaiDongEl) return;
+        const val = loaiDongEl.value;
+        const isService = val === '3';
+        const isOvertime = val === '2';
+        const needsReason = val === '5' || val === '6';
+
+        if (dichVuGroup) dichVuGroup.classList.toggle('d-none', !isService);
+        if (lyDoGroup) lyDoGroup.classList.toggle('d-none', !needsReason);
+        if (lyDoInput) lyDoInput.required = needsReason;
+
+        if (soLuongLabel) {
+            soLuongLabel.textContent = isOvertime ? 'SỐ GIỜ PHỤ THU' : 'SỐ LƯỢNG';
+        }
+
+        if (isOvertime) {
+            if (dichVuSelect) dichVuSelect.value = '';
+            if (dienGiaiInput) dienGiaiInput.value = 'Phụ thu quá giờ P.' + roomNumber;
+            if (donGiaInput) {
+                donGiaInput.value = String(overtimeRate);
+                donGiaInput.readOnly = overtimeRate > 0;
+                donGiaInput.classList.toggle('bg-light', overtimeRate > 0);
+            }
+            if (soLuongInput) soLuongInput.focus();
+        } else if (isService) {
+            filterDichVuByNhom();
+            syncDichVuSelection();
+        } else {
+            if (dichVuSelect) dichVuSelect.value = '';
+            if (dienGiaiInput) dienGiaiInput.value = '';
+            if (donGiaInput) {
+                donGiaInput.value = '0';
+                donGiaInput.readOnly = false;
+                donGiaInput.classList.remove('bg-light');
+            }
+        }
+
+        updateTotalPreview();
+    }
+
+    if (nhomDichVuSelect) nhomDichVuSelect.addEventListener('change', filterDichVuByNhom);
+    if (dichVuSelect) dichVuSelect.addEventListener('change', syncDichVuSelection);
+    if (loaiDongEl) loaiDongEl.addEventListener('change', syncLoaiDongMode);
+    if (soLuongInput) soLuongInput.addEventListener('input', updateTotalPreview);
+    if (donGiaInput) donGiaInput.addEventListener('input', updateTotalPreview);
+    updateTotalPreview();
+
+    const themDongForm = document.getElementById('themDongFolioForm');
+    const themDongError = document.getElementById('themDongError');
+    const themDongBtn = document.getElementById('themDongSubmitBtn');
+
+    const ttForm = document.getElementById('thanhToanFolioForm');
+    const ttError = document.getElementById('thanhToanError');
+    const ttBtn = document.getElementById('thanhToanSubmitBtn');
+
+    const bs = window.bootstrap;
+    const fcoModalEl = document.getElementById('folioCheckOutModal');
+    const fcoForm = document.getElementById('folioCheckOutForm');
+    const fcoError = document.getElementById('folioCoError');
+    const fcoBtn = document.getElementById('folioCoSubmitBtn');
+    const fcoModal = (bs && bs.Modal && fcoModalEl) ? bs.Modal.getOrCreateInstance(fcoModalEl) : null;
+
+    let baseDebt = 0;
+    const fcoPhuThu = document.getElementById('fcoPhuThu');
+    const fcoThuThem = document.getElementById('fcoThuThem');
+    if (fcoPhuThu && fcoThuThem) {
+        fcoPhuThu.addEventListener('input', function () {
+            fcoThuThem.value = String(Math.max(0, baseDebt + Number(fcoPhuThu.value || 0)));
+        });
+    }
+
+    document.querySelectorAll('.js-open-folio-checkout').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            baseDebt = Number(btn.dataset.conno || 0);
+            if (fcoError) { fcoError.textContent = ''; fcoError.classList.add('d-none'); }
+            if (fcoModal) fcoModal.show();
+        });
+    });
+
+    async function submitAjax(form, errBox, btn) {
+        if (!form) return;
+        if (errBox) { errBox.textContent = ''; errBox.classList.add('d-none'); }
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch(form.action, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const payload = await res.json().catch(function () { return null; });
+            if (!res.ok || !payload || !payload.success) {
+                if (errBox) {
+                    errBox.textContent = (payload && payload.message) ? payload.message : 'Thao tác thất bại.';
+                    errBox.classList.remove('d-none');
+                }
+                return;
+            }
+            window.location.reload();
+        } catch {
+            if (errBox) {
+                errBox.textContent = 'Lỗi kết nối đến máy chủ.';
+                errBox.classList.remove('d-none');
+            }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    if (themDongForm) themDongForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(themDongForm, themDongError, themDongBtn); });
+    if (ttForm) ttForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(ttForm, ttError, ttBtn); });
+    if (fcoForm) fcoForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(fcoForm, fcoError, fcoBtn); });
+
+    const editCtModalEl = document.getElementById('editChiTietFolioModal');
+    const editCtForm = document.getElementById('editChiTietFolioForm');
+    const editCtError = document.getElementById('editCtError');
+    const editCtBtn = document.getElementById('editCtSubmitBtn');
+    const editCtModal = (bs && bs.Modal && editCtModalEl) ? bs.Modal.getOrCreateInstance(editCtModalEl) : null;
+    const editCtSoLuong = document.getElementById('editCtSoLuong');
+    const editCtDonGia = document.getElementById('editCtDonGia');
+    const editCtPreview = document.getElementById('editCtThanhTienPreview');
+    const editCtLoaiDongVal = document.getElementById('editCtLoaiDongVal');
+
+    function updateEditCtPreview() {
+        if (!editCtPreview || !editCtSoLuong || !editCtDonGia) return;
+        const sl = Number(editCtSoLuong.value || 0);
+        let gia = Number(editCtDonGia.value || 0);
+        if (editCtLoaiDongVal && editCtLoaiDongVal.value === '5' && gia > 0) {
+            gia = -gia;
+        }
+        const total = Math.round(sl * gia);
+        editCtPreview.value = total.toLocaleString('vi-VN') + ' đ';
+    }
+
+    if (editCtSoLuong) editCtSoLuong.addEventListener('input', updateEditCtPreview);
+    if (editCtDonGia) editCtDonGia.addEventListener('input', updateEditCtPreview);
+
+    document.querySelectorAll('.js-open-edit-ct').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (editCtError) { editCtError.textContent = ''; editCtError.classList.add('d-none'); }
+
+            const idEl = document.getElementById('editCtId');
+            const folioIdEl = document.getElementById('editCtFolioId');
+            const loaiTextEl = document.getElementById('editCtLoaiText');
+            const metaInfoEl = document.getElementById('editCtMetaInfo');
+            const dvRowEl = document.getElementById('editCtDichVuRow');
+            const dvNameEl = document.getElementById('editCtTenDichVu');
+            const dienGiaiEl = document.getElementById('editCtDienGiai');
+            const soLuongLabelEl = document.getElementById('editCtSoLuongLabel');
+            const lyDoGroupEl = document.getElementById('editCtLyDoGroup');
+            const lyDoEl = document.getElementById('editCtLyDo');
+
+            const loai = btn.dataset.loaidong || '';
+            const tenDv = btn.dataset.tendichvu || '';
+            const dvt = btn.dataset.dvt || '';
+            const lockPrice = btn.dataset.lockprice === 'true';
+            const lyDo = btn.dataset.lydo || '';
+
+            if (idEl) idEl.value = btn.dataset.id || '';
+            if (folioIdEl) folioIdEl.value = btn.dataset.folioid || '';
+            if (editCtLoaiDongVal) editCtLoaiDongVal.value = loai;
+            if (loaiTextEl) loaiTextEl.textContent = btn.dataset.loaitext || '';
+            if (metaInfoEl) {
+                const tg = btn.dataset.thoigian || '';
+                const ng = btn.dataset.nguoighi || '';
+                metaInfoEl.textContent = [tg, ng ? 'bởi ' + ng : ''].filter(Boolean).join(' • ');
+            }
+
+            if (dvRowEl && dvNameEl) {
+                if (tenDv) {
+                    dvNameEl.textContent = dvt ? (tenDv + ' (' + dvt + ')') : tenDv;
+                    dvRowEl.classList.remove('d-none');
+                } else {
+                    dvRowEl.classList.add('d-none');
+                }
+            }
+
+            if (dienGiaiEl) {
+                dienGiaiEl.value = btn.dataset.diengiai || '';
+                dienGiaiEl.readOnly = lockPrice && loai === '3';
+                dienGiaiEl.classList.toggle('bg-light', lockPrice && loai === '3');
+            }
+
+            if (soLuongLabelEl) {
+                if (loai === '2') {
+                    soLuongLabelEl.textContent = 'SỐ GIỜ PHỤ THU ';
+                } else if (dvt) {
+                    soLuongLabelEl.textContent = 'SỐ LƯỢNG (' + dvt + ') ';
+                } else {
+                    soLuongLabelEl.textContent = 'SỐ LƯỢNG ';
+                }
+                const reqStar = document.createElement('span');
+                reqStar.className = 'text-danger';
+                reqStar.textContent = '*';
+                soLuongLabelEl.appendChild(reqStar);
+            }
+
+            if (editCtSoLuong) editCtSoLuong.value = btn.dataset.soluong || '1';
+            if (editCtDonGia) {
+                editCtDonGia.value = btn.dataset.dongia || '0';
+                editCtDonGia.readOnly = lockPrice;
+                editCtDonGia.classList.toggle('bg-light', lockPrice);
+            }
+
+            const needsReason = loai === '5' || loai === '6';
+            if (lyDoGroupEl) lyDoGroupEl.classList.toggle('d-none', !needsReason && !lyDo);
+            if (lyDoEl) {
+                lyDoEl.value = lyDo;
+                lyDoEl.required = needsReason;
+            }
+
+            updateEditCtPreview();
+            if (editCtModal) {
+                editCtModal.show();
+                setTimeout(function () { if (editCtSoLuong) editCtSoLuong.focus(); }, 150);
+            }
+        });
+    });
+
+    if (editCtForm) editCtForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(editCtForm, editCtError, editCtBtn); });
+
+    const delCtModalEl = document.getElementById('deleteChiTietFolioModal');
+    const delCtForm = document.getElementById('deleteChiTietFolioForm');
+    const delCtError = document.getElementById('deleteCtError');
+    const delCtBtn = document.getElementById('deleteCtSubmitBtn');
+    const delCtModal = (bs && bs.Modal && delCtModalEl) ? bs.Modal.getOrCreateInstance(delCtModalEl) : null;
+
+    document.querySelectorAll('.js-open-delete-ct').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (delCtError) { delCtError.textContent = ''; delCtError.classList.add('d-none'); }
+            const idEl = document.getElementById('deleteCtId');
+            const folioIdEl = document.getElementById('deleteCtFolioId');
+            const dgEl = document.getElementById('deleteCtDienGiai');
+            const detailEl = document.getElementById('deleteCtDetail');
+
+            if (idEl) idEl.value = btn.dataset.id || '';
+            if (folioIdEl) folioIdEl.value = btn.dataset.folioid || '';
+            if (dgEl) dgEl.textContent = btn.dataset.diengiai || '';
+            if (detailEl) {
+                detailEl.textContent = 'SL: ' + (btn.dataset.soluong || '1')
+                    + ' × ' + (btn.dataset.dongia || '0') + ' đ = '
+                    + (btn.dataset.thanhtien || '0 đ');
+            }
+            if (delCtModal) delCtModal.show();
+        });
+    });
+
+    if (delCtForm) delCtForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(delCtForm, delCtError, delCtBtn); });
+
+    const tkModalEl = document.getElementById('themKhachPhongModal');
+    const tkForm = document.getElementById('themKhachPhongForm');
+    const tkError = document.getElementById('themKhachError');
+    const tkBtn = document.getElementById('themKhachSubmitBtn');
+    const tkSelect = document.getElementById('tkKhachHangId');
+    const tkBox = document.getElementById('tkQuickGuestBox');
+    const tkModal = (bs && bs.Modal && tkModalEl) ? bs.Modal.getOrCreateInstance(tkModalEl) : null;
+
+    if (tkSelect && tkBox) {
+        tkSelect.addEventListener('change', function () {
+            tkBox.classList.toggle('d-none', !!tkSelect.value);
+        });
+    }
+
+    document.querySelectorAll('.js-open-add-guest').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (tkError) { tkError.textContent = ''; tkError.classList.add('d-none'); }
+            if (tkModal) tkModal.show();
+        });
+    });
+
+    if (tkForm) {
+        tkForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            submitAjax(tkForm, tkError, tkBtn);
+        });
+    }
+
+    const cccdModalEl = document.getElementById('folioCccdModal');
+    const cccdModal = (bs && bs.Modal && cccdModalEl) ? bs.Modal.getOrCreateInstance(cccdModalEl) : null;
+    function setImg(imgId, emptyId, ok, url) {
+        const img = document.getElementById(imgId);
+        const emp = document.getElementById(emptyId);
+        if (!img || !emp) return;
+        if (ok) { img.src = url; img.classList.remove('d-none'); emp.classList.add('d-none'); }
+        else { img.removeAttribute('src'); img.classList.add('d-none'); emp.classList.remove('d-none'); }
+    }
+
+    document.querySelectorAll('.js-open-folio-cccd').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const id = btn.dataset.id || '';
+            const baseUrl = btn.dataset.imgurl || '/KhachHang/AnhCccd';
+            const bust = Date.now();
+            const nameEl = document.getElementById('fCccdName');
+            if (nameEl) nameEl.textContent = btn.dataset.ten || '';
+            setImg('fCccdFrontImg', 'fCccdFrontEmpty', btn.dataset.front === 'true', baseUrl + '?khachHangId=' + encodeURIComponent(id) + '&matTruoc=true&t=' + bust);
+            setImg('fCccdBackImg', 'fCccdBackEmpty', btn.dataset.back === 'true', baseUrl + '?khachHangId=' + encodeURIComponent(id) + '&matTruoc=false&t=' + bust);
+            if (cccdModal) cccdModal.show();
+        });
+    });
+
+    document.querySelectorAll('.js-remove-folio-guest').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const url = btn.dataset.url || '/LuuTru/XoaKhach';
+            const id = btn.dataset.id || '';
+            const luuTruId = btn.dataset.luutruid || '';
+            const tokenInput = document.querySelector('#themKhachPhongForm input[name="__RequestVerificationToken"]')
+                || document.querySelector('#themDongFolioForm input[name="__RequestVerificationToken"]');
+            const fd = new FormData();
+            fd.append('luuTruKhachId', id);
+            fd.append('luuTruId', luuTruId);
+            if (tokenInput) fd.append('__RequestVerificationToken', tokenInput.value);
+
+            btn.disabled = true;
+            try {
+                const res = await fetch(url, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const payload = await res.json().catch(function () { return null; });
+                if (res.ok && payload && payload.success) {
+                    window.location.reload();
+                } else if (window.HotelToast) {
+                    window.HotelToast.show((payload && payload.message) ? payload.message : 'Không thể gỡ khách khỏi phòng.', 'error');
+                }
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    });
+})();

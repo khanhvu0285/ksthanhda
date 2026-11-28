@@ -1,0 +1,87 @@
+@model Hotel.Models.ViewModels.Folios.FolioIndexViewModel
+@using Hotel.Common
+@{
+    ViewData["Title"] = "Danh sách phiếu tính tiền (Folio)";
+}
+
+<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <div>PHIẾU TÍNH TIỀN &amp; CÔNG NỢ PHÒNG (FOLIO)</div>
+        <div class="small fw-normal opacity-75">Theo dõi tổng chi phí, số tiền đã thu và công nợ của mọi lượt khách lưu trú</div>
+    </div>
+    <span class="total-badge">Tổng: @Model.Items.Count phiếu</span>
+</div>
+
+<div class="app-card">
+    <form method="get" asp-action="Index" class="p-3 border-bottom bg-light row g-2 align-items-end">
+        <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-secondary mb-1">NGÀY NGHIỆP VỤ</label>
+            <input type="date" name="ngayFilter" value="@(Model.NgayFilter?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-secondary mb-1">TRẠNG THÁI</label>
+            <select name="trangThaiFilter" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đang mở</option>
+                <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã quyết toán</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Phòng</th>
+                    <th>Khách hàng</th>
+                    <th>Ngày nghiệp vụ</th>
+                    <th>Xuất HĐ</th>
+                    <th class="text-end">Tổng chi phí</th>
+                    <th class="text-end">Đã thu</th>
+                    <th class="text-end">Còn thiếu</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">Chưa có phiếu Folio nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var f in Model.Items)
+                    {
+                        <tr>
+                            <td class="fw-bold">P.@f.SoPhong</td>
+                            <td class="fw-semibold">@f.TenKhachHang</td>
+                            <td class="small">@(f.NgayNghiepVu?.ToString("dd/MM/yyyy"))</td>
+                            <td>
+                                <span class="badge @(f.CoXuatHoaDon ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis")">
+                                    @(f.CoXuatHoaDon ? "Có HĐ" : "Không HĐ")
+                                </span>
+                            </td>
+                            <td class="text-end fw-semibold">@f.TongChiPhi.ToString("#,##0") đ</td>
+                            <td class="text-end text-success fw-semibold">@f.TongDaThu.ToString("#,##0") đ</td>
+                            <td class="text-end fw-bold @(f.ConNo > 0 ? "text-danger" : "text-muted")">@f.ConNo.ToString("#,##0") đ</td>
+                            <td>
+                                <span class="badge @(f.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan ? "bg-success-subtle text-success-emphasis" : "bg-warning-subtle text-warning-emphasis")">
+                                    @(f.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan ? "Đã quyết toán" : "Đang mở")
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="ChiTiet" asp-route-id="@f.FolioId" class="btn btn-sm btn-primary">Mở chi tiết</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

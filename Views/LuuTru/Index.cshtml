@@ -1,0 +1,276 @@
+@model Hotel.Models.ViewModels.LuuTrus.LuuTruIndexViewModel
+@using Hotel.Common
+@{
+    ViewData["Title"] = "Quản lý lưu trú & Check-in/Out";
+}
+
+<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <div>QUẢN LÝ LƯU TRÚ &amp; CHECK-IN / CHECK-OUT</div>
+        <div class="small fw-normal opacity-75">Mọi lượt khách nhận phòng đều bắt buộc ghi nhận lưu trú &amp; Folio (kể cả không xuất hóa đơn)</div>
+    </div>
+    <a asp-controller="Phong" asp-action="Index" class="btn btn-sm btn-warning fw-semibold">
+        Mở Sơ đồ phòng (Check-in nhanh)
+    </a>
+</div>
+
+<div class="app-card">
+    <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span>Danh Sách Lượt Lưu Trú</span>
+        <span class="total-badge">Tổng: @Model.Items.Count lượt</span>
+    </div>
+
+    <form method="get" asp-action="Index" id="luuTruFilterForm" class="p-3 border-bottom bg-light row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small fw-bold text-secondary mb-1">TÌM KIẾM</label>
+            <input type="text" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Số phòng, tên khách hoặc SĐT..." />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-secondary mb-1">TRẠNG THÁI LƯU TRÚ</label>
+            <select name="trangThaiFilter" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                @foreach (var st in Enum.GetValues<TrangThaiLuuTruEnum>())
+                {
+                    var val = (int)st;
+                    <option value="@val" selected="@(Model.TrangThaiFilter == val)">@st.GetDescription()</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small fw-bold text-secondary mb-1">XUẤT HÓA ĐƠN</label>
+            <select name="coXuatHoaDonFilter" class="form-select form-select-sm">
+                <option value="">Tất cả</option>
+                <option value="true" selected="@(Model.CoXuatHoaDonFilter == true)">Có xuất hóa đơn</option>
+                <option value="false" selected="@(Model.CoXuatHoaDonFilter == false)">Không xuất hóa đơn</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa</a>
+        </div>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Phòng</th>
+                    <th>Khách hàng</th>
+                    <th>Hình thức / Giá</th>
+                    <th>Giờ nhận / Trả</th>
+                    <th>Hóa đơn</th>
+                    <th class="text-end">Công nợ Folio</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">Chưa có lượt lưu trú nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var lt in Model.Items)
+                    {
+                        var isActive = lt.TrangThai == (int)TrangThaiLuuTruEnum.DangO;
+                        Hotel.Models.Entities.Folio? folio = null;
+                        List<Hotel.Models.Entities.LuuTruKhach> roomGuests = [];
+                        if (lt.LuuTruId.HasValue)
+                        {
+                            Model.FolioByLuuTru.TryGetValue(lt.LuuTruId.Value, out folio);
+                            if (Model.KhachByLuuTru.TryGetValue(lt.LuuTruId.Value, out var gList))
+                            {
+                                roomGuests = gList;
+                            }
+                        }
+
+                        <tr>
+                            <td>
+                                <div class="fw-bold fs-6">P.@lt.SoPhong</div>
+                                <div class="small text-muted">@lt.TenLoaiPhong</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@lt.TenKhachHang</div>
+                                <div class="small text-muted">@(lt.SoDienThoai ?? "---") • @(lt.SoNguoiO ?? 1) khách</div>
+                                @if (roomGuests.Count > 1)
+                                {
+                                    <div class="small text-primary mt-1">
+                                        Ở cùng: @string.Join(", ", roomGuests.Where(x => !x.LaKhachChinh).Select(x => x.HoTen))
+                                    </div>
+                                }
+                            </td>
+                            <td class="small">
+                                <div>@EnumExtensions.GetHinhThucThueDescription(lt.HinhThucThue)</div>
+                                <div class="fw-semibold text-primary">@((lt.DonGiaApDung ?? 0m).ToString("#,##0")) đ</div>
+                            </td>
+                            <td class="small">
+                                <div>Vào: <strong>@(lt.GioNhanPhong?.ToString("HH:mm dd/MM"))</strong></div>
+                                @if (lt.GioTraThucTe.HasValue)
+                                {
+                                    <div class="text-success">Ra: @lt.GioTraThucTe.Value.ToString("HH:mm dd/MM")</div>
+                                }
+                                else if (lt.GioTraDuKien.HasValue)
+                                {
+                                    <div class="text-muted">Dự kiến: @lt.GioTraDuKien.Value.ToString("HH:mm dd/MM")</div>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @(lt.CoXuatHoaDon ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis")">
+                                    @(lt.CoXuatHoaDon ? "Xuất HĐ" : "Không xuất HĐ")
+                                </span>
+                            </td>
+                            <td class="text-end small">
+                                @if (folio is not null)
+                                {
+                                    <div>Tổng: <strong>@folio.TongChiPhi.ToString("#,##0") đ</strong></div>
+                                    <div class="@(folio.ConNo > 0 ? "text-danger fw-bold" : "text-success")">
+                                        Còn thiếu: @folio.ConNo.ToString("#,##0") đ
+                                    </div>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @(isActive ? "bg-primary-subtle text-primary-emphasis" : (lt.TrangThai == 2 ? "bg-success-subtle text-success-emphasis" : "bg-danger-subtle text-danger-emphasis"))">
+                                    @EnumExtensions.GetTrangThaiLuuTruDescription(lt.TrangThai)
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
+                                    <a asp-controller="Folio" asp-action="ChiTiet" asp-route-id="@lt.LuuTruId" class="btn btn-sm btn-outline-primary">
+                                        Phiếu tiền
+                                    </a>
+                                    @if (isActive)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary js-open-doiphong"
+                                                data-id="@lt.LuuTruId"
+                                                data-sophong="@lt.SoPhong"
+                                                data-tenkhach="@lt.TenKhachHang">
+                                            Đổi phòng
+                                        </button>
+                                        <button type="button"
+                                                class="btn btn-sm btn-danger fw-semibold js-open-checkout"
+                                                data-id="@lt.LuuTruId"
+                                                data-sophong="@lt.SoPhong"
+                                                data-tenkhach="@lt.TenKhachHang"
+                                                data-conno="@(folio?.ConNo ?? 0m)"
+                                                data-xuathd="@lt.CoXuatHoaDon.ToString().ToLowerInvariant()">
+                                            Trả phòng
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Đổi Phòng -->
+<div class="modal fade" id="doiPhongModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="DoiPhong" method="post" id="doiPhongForm">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Đổi phòng — <span id="dpCurrentRoomLabel"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="doiPhongError" class="alert alert-danger d-none py-2 small"></div>
+                    <input type="hidden" name="LuuTruId" id="doiPhongLuuTruId" />
+
+                    <div class="mb-2 small">Khách: <strong id="dpGuestLabel"></strong></div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">CHUYỂN SANG PHÒNG MỚI <span class="text-danger">*</span></label>
+                        <select name="DenPhongId" class="form-select" required>
+                            <option value="">-- Chọn phòng trống/sẵn sàng --</option>
+                            @foreach (var p in Model.PhongTrongOptions)
+                            {
+                                <option value="@p.Value">@p.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="GiuNguyenGiaCu" value="true" id="dpGiuGiaCu" checked />
+                        <label class="form-check-label small fw-semibold" for="dpGiuGiaCu">Giữ nguyên đơn giá áp dụng của phòng cũ</label>
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold text-secondary">LÝ DO ĐỔI PHÒNG <span class="text-danger">*</span></label>
+                        <textarea name="LyDo" id="doiPhongLyDo" rows="2" class="form-control" required maxlength="500" placeholder="VD: Máy lạnh kêu, khách nâng hạng phòng..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary fw-semibold" id="doiPhongSubmitBtn">Xác nhận đổi phòng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Check-out (Trả phòng) -->
+<div class="modal fade" id="checkOutModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="CheckOut" method="post" id="checkOutForm">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Trả phòng (Check-out) — <span id="coRoomLabel"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="checkOutError" class="alert alert-danger d-none py-2 small"></div>
+                    <input type="hidden" name="LuuTruId" id="coLuuTruId" />
+
+                    <div class="mb-2 small">
+                        Khách hàng: <strong id="coGuestLabel"></strong> • Còn thiếu Folio hiện tại: <strong class="text-danger" id="coConNoLabel"></strong>
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-secondary">PHỤ THU QUÁ GIỜ (Đ)</label>
+                            <input type="number" name="PhuThuQuaGio" id="coPhuThuQuaGio" value="0" min="0" step="1" class="form-control" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-secondary">THU THÊM KHI TRẢ PHÒNG (Đ)</label>
+                            <input type="number" name="ThuThemTien" id="coThuThem" value="0" min="0" step="1" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-secondary">PHƯƠNG THỨC THANH TOÁN</label>
+                        <select name="PhuongThucThanhToan" class="form-select">
+                            <option value="1">Tiền mặt (cần mở Ca thu ngân)</option>
+                            <option value="2">Chuyển khoản</option>
+                            <option value="3">Thẻ</option>
+                        </select>
+                    </div>
+
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="CoXuatHoaDon" value="true" id="coXuatHoaDon" />
+                        <label class="form-check-label small fw-semibold" for="coXuatHoaDon">Khách yêu cầu xuất hóa đơn</label>
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold text-secondary">GHI CHÚ TRẢ PHÒNG</label>
+                        <input type="text" name="GhiChu" id="coGhiChu" class="form-control" maxlength="500" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-danger fw-semibold" id="checkOutSubmitBtn">Xác nhận Trả phòng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/luu-tru.js" asp-append-version="true"></script>
+}

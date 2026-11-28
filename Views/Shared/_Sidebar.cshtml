@@ -1,0 +1,128 @@
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+
+    bool IsActive(string controller, string? action = null) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)
+        && (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase));
+
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var isReceptionist = User.IsInRole(Roles.Receptionist);
+    var isHousekeeping = User.IsInRole(Roles.Housekeeping);
+}
+
+<aside class="app-sidebar">
+    <a class="app-sidebar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+        <span>Hotel PMS</span>
+    </a>
+
+    <nav class="app-sidebar-nav">
+        <div class="sidebar-section-title">Tổng quan</div>
+        <a class="sidebar-link @(IsActive("Home", "Index") ? "active" : "")"
+           asp-area="" asp-controller="Home" asp-action="Index">
+            <span>Dashboard</span>
+        </a>
+
+        @if (isAdmin || isReceptionist)
+        {
+            <div class="sidebar-section-title">Lễ tân &amp; Lưu trú</div>
+            <a class="sidebar-link @(IsActive("Phong") ? "active" : "")"
+               asp-area="" asp-controller="Phong" asp-action="Index">
+                <span>Sơ đồ phòng</span>
+            </a>
+            @if (!isAdmin)
+            {
+                <a class="sidebar-link @(IsActive("LoaiPhong") ? "active" : "")"
+                   asp-area="" asp-controller="LoaiPhong" asp-action="Index">
+                    <span>Loại phòng &amp; Bảng giá</span>
+                </a>
+                <a class="sidebar-link @(IsActive("DichVu") ? "active" : "")"
+                   asp-area="" asp-controller="DichVu" asp-action="Index">
+                    <span>Bảng giá dịch vụ</span>
+                </a>
+            }
+            <a class="sidebar-link @(IsActive("KhachHang") ? "active" : "")"
+               asp-area="" asp-controller="KhachHang" asp-action="Index">
+                <span>Khách hàng &amp; CCCD</span>
+            </a>
+            <a class="sidebar-link @(IsActive("DatPhong") ? "active" : "")"
+               asp-area="" asp-controller="DatPhong" asp-action="Index">
+                <span>Đặt phòng (Booking)</span>
+            </a>
+            <a class="sidebar-link @(IsActive("LuuTru") ? "active" : "")"
+               asp-area="" asp-controller="LuuTru" asp-action="Index">
+                <span>Lưu trú &amp; Check-in/Out</span>
+            </a>
+            <a class="sidebar-link @(IsActive("Folio") ? "active" : "")"
+               asp-area="" asp-controller="Folio" asp-action="Index">
+                <span>Phiếu tính tiền (Folio)</span>
+            </a>
+            <a class="sidebar-link @(IsActive("CaThuNgan") ? "active" : "")"
+               asp-area="" asp-controller="CaThuNgan" asp-action="Index">
+                <span>Ca thu ngân</span>
+            </a>
+            @if (!isAdmin)
+            {
+                <a class="sidebar-link @(IsActive("CanhBao", "Index") ? "active" : "")"
+                   asp-area="" asp-controller="CanhBao" asp-action="Index">
+                    <span>Cảnh báo đối soát</span>
+                </a>
+            }
+        }
+
+        @if (isAdmin || isHousekeeping)
+        {
+            <div class="sidebar-section-title">Buồng phòng</div>
+            @if (!isAdmin && !isReceptionist)
+            {
+                <a class="sidebar-link @(IsActive("Phong") ? "active" : "")"
+                   asp-area="" asp-controller="Phong" asp-action="Index">
+                    <span>Sơ đồ dọn phòng</span>
+                </a>
+            }
+            <a class="sidebar-link @(IsActive("CanhBao", "VeSinh") ? "active" : "")"
+               asp-area="" asp-controller="CanhBao" asp-action="VeSinh">
+                <span>Vệ sinh &amp; Đối soát</span>
+            </a>
+        }
+
+        @if (isAdmin)
+        {
+            <div class="sidebar-section-title">Danh mục &amp; Quản trị</div>
+            <a class="sidebar-link @(IsActive("AdminUsers") ? "active" : "")"
+               asp-area="" asp-controller="AdminUsers" asp-action="Index">
+                <span>Tài khoản &amp; Phân quyền</span>
+            </a>
+            <a class="sidebar-link @(IsActive("LoaiPhong") ? "active" : "")"
+               asp-area="" asp-controller="LoaiPhong" asp-action="Index">
+                <span>Danh mục loại phòng</span>
+            </a>
+            <a class="sidebar-link @(IsActive("Phong") ? "active" : "")"
+               asp-area="" asp-controller="Phong" asp-action="Index">
+                <span>Quản lý danh mục phòng</span>
+            </a>
+            <a class="sidebar-link @(IsActive("DichVu") ? "active" : "")"
+               asp-area="" asp-controller="DichVu" asp-action="Index">
+                <span>Danh mục dịch vụ</span>
+            </a>
+            <a class="sidebar-link @(IsActive("NhatKy") ? "active" : "")"
+               asp-area="" asp-controller="NhatKy" asp-action="Index">
+                <span>Nhật ký hoạt động</span>
+            </a>
+            <a class="sidebar-link @(IsActive("CanhBao", "Index") ? "active" : "")"
+               asp-area="" asp-controller="CanhBao" asp-action="Index">
+                <span>Cảnh báo đối soát</span>
+            </a>
+            <a class="sidebar-link @(IsActive("BaoCao", "Index") ? "active" : "")"
+               asp-area="" asp-controller="BaoCao" asp-action="Index">
+                <span>Kiểm tra đột xuất &amp; Báo cáo</span>
+            </a>
+        }
+
+        <div class="sidebar-section-title">Tài khoản</div>
+        <a class="sidebar-link @(IsActive("Account", "ChangePassword") ? "active" : "")"
+           asp-area="" asp-controller="Account" asp-action="ChangePassword">
+            <span>Đổi mật khẩu</span>
+        </a>
+    </nav>
+</aside>

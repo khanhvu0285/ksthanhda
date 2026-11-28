@@ -1,0 +1,209 @@
+using Hotel.Common;
+using Hotel.Data.Repositories;
+using Hotel.Infrastructure;
+using Hotel.Models.Entities;
+using Hotel.Models.ViewModels.KhachHangs;
+
+namespace Hotel.Services;
+
+public sealed class KhachHangService : IKhachHangService
+{
+    private readonly IKhachHangRepository _khachHangs;
+    private readonly IUserAccountRepository _userAccounts;
+    private readonly CurrentUserRoleCache _roleCache;
+    private readonly RoleScopeResolver _roleScopeResolver;
+
+    public KhachHangService(
+        IKhachHangRepository khachHangs,
+        IUserAccountRepository userAccounts,
+        CurrentUserRoleCache roleCache,
+        RoleScopeResolver roleScopeResolver)
+    {
+        _khachHangs = khachHangs;
+        _userAccounts = userAccounts;
+        _roleCache = roleCache;
+        _roleScopeResolver = roleScopeResolver;
+    }
+
+    public async Task<Result<KhachHangIndexViewModel>> GetIndexAsync(
+        string currentUser,
+        string? tuKhoa,
+        int? trangThaiFilter,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<KhachHangIndexViewModel>.Fail(403, "Bạn không có quyền truy cập thông tin khách hàng.");
+        }
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+
+        var items = await _khachHangs.GetListKhachHangAsync(
+            tuKhoa?.Trim(),
+            trangThaiFilter,
+            cancellationToken: cancellationToken);
+
+        var vm = new KhachHangIndexViewModel
+        {
+            Items = items,
+            TuKhoa = tuKhoa?.Trim(),
+            TrangThaiFilter = trangThaiFilter,
+            CoQuyenQuanTri = isAdmin,
+            CreateForm = new KhachHangSaveViewModel()
+        };
+
+        return Result<KhachHangIndexViewModel>.Ok(vm);
+    }
+
+    public async Task<Result<Guid>> SaveAsync(
+        string currentUser,
+        KhachHangSaveViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<Guid>.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép cập nhật hồ sơ khách hàng.");
+        }
+
+        var hoTen = model.HoTen?.Trim();
+        if (string.IsNullOrWhiteSpace(hoTen))
+        {
+            return Result<Guid>.Fail(400, "Vui lòng nhập họ và tên khách hàng.");
+        }
+
+        var frontBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatTruoc, "CCCD mặt trước", cancellationToken);
+        if (!frontBytesRes.Success)
+        {
+            return Result<Guid>.Fail(frontBytesRes.Code, frontBytesRes.Message ?? "Ảnh CCCD mặt trước không hợp lệ.");
+        }
+
+        var backBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatSau, "CCCD mặt sau", cancellationToken);
+        if (!backBytesRes.Success)
+        {
+            return Result<Guid>.Fail(backBytesRes.Code, backBytesRes.Message ?? "Ảnh CCCD mặt sau không hợp lệ.");
+        }
+
+        var gioiTinh = model.GioiTinh.HasValue && Enum.IsDefined(typeof(GioiTinhEnum), model.GioiTinh.Value)
+            ? model.GioiTinh.Value
+            : (int)GioiTinhEnum.Nam;
+
+        var trangThai = Enum.IsDefined(typeof(TrangThaiLoaiPhongEnum), model.TrangThai)
+            ? model.TrangThai
+            : (int)TrangThaiLoaiPhongEnum.HoatDong;
+
+        var entity = new KhachHang
+        {
+            KhachHangId = model.KhachHangId,
+            HoTen = hoTen,
+            SoDienThoai = model.SoDienThoai?.Trim(),
+            SoGiayTo = model.SoGiayTo?.Trim(),
+            GioiTinh = gioiTinh,
+            QuocTich = string.IsNullOrWhiteSpace(model.QuocTich) ? "Việt Nam" : model.QuocTich.Trim(),
+            CccdMatTruoc = frontBytesRes.Data,
+            CccdMatSau = backBytesRes.Data,
+            GhiChu = model.GhiChu?.Trim(),
+            TrangThai = trangThai,
+            CurrentUser = currentUser
+        };
+
+        if (model.KhachHangId is null || model.KhachHangId == Guid.Empty)
+        {
+            return await _khachHangs.CreateItemKhachHangAsync(entity, cancellationToken: cancellationToken);
+        }
+
+        var existing = await _khachHangs.GetItemKhachHangAsync(model.KhachHangId.Value, cancellationToken: cancellationToken);
+        if (existing is null)
+        {
+            return Result<Guid>.Fail(404, "Không tìm thấy khách hàng cần cập nhật.");
+        }
+
+        var updateRes = await _khachHangs.UpdateItemKhachHangAsync(entity, cancellationToken: cancellationToken);
+        return updateRes.Success
+            ? Result<Guid>.Ok(model.KhachHangId.Value, updateRes.Message)
+            : Result<Guid>.Fail(updateRes.Code, updateRes.Message ?? "Không thể cập nhật thông tin khách hàng.", updateRes.Errors);
+    }
+
+    public async Task<Result> DeleteAsync(
+        string currentUser,
+        Guid khachHangId,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result.Fail(403, "Bạn không có quyền xóa khách hàng.");
+        }
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        {
+            return Result.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép xóa hồ sơ khách hàng.");
+        }
+
+        if (khachHangId == Guid.Empty)
+        {
+            return Result.Fail(400, "Mã khách hàng không hợp lệ.");
+        }
+
+        var existing = await _khachHangs.GetItemKhachHangAsync(khachHangId, cancellationToken: cancellationToken);
+        if (existing is null)
+        {
+            return Result.Fail(404, "Không tìm thấy khách hàng cần xóa.");
+        }
+
+        return await _khachHangs.DeleteItemKhachHangAsync(khachHangId, cancellationToken: cancellationToken);
+    }
+
+    public async Task<Result<CccdImageResult>> GetAnhCccdAsync(
+        string currentUser,
+        Guid khachHangId,
+        bool matTruoc,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<CccdImageResult>.Fail(403, "Bạn không có quyền xem ảnh giấy tờ khách hàng.");
+        }
+
+        if (khachHangId == Guid.Empty)
+        {
+            return Result<CccdImageResult>.Fail(400, "Mã khách hàng không hợp lệ.");
+        }
+
+        var item = await _khachHangs.GetItemKhachHangAsync(khachHangId, cancellationToken: cancellationToken);
+        if (item is null)
+        {
+            return Result<CccdImageResult>.Fail(404, "Không tìm thấy khách hàng.");
+        }
+
+        var bytes = matTruoc ? item.CccdMatTruoc : item.CccdMatSau;
+        if (bytes is null || bytes.Length == 0)
+        {
+            return Result<CccdImageResult>.Fail(404, "Khách hàng chưa có ảnh giấy tờ mặt này.");
+        }
+
+        return Result<CccdImageResult>.Ok(new CccdImageResult(bytes, DetectImageMimeType(bytes)));
+    }
+
+    private static string DetectImageMimeType(byte[] bytes)
+    {
+        if (bytes.Length >= 8
+            && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47)
+        {
+            return "image/png";
+        }
+
+        if (bytes.Length >= 12
+            && bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46
+            && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50)
+        {
+            return "image/webp";
+        }
+
+        return "image/jpeg";
+    }
+}

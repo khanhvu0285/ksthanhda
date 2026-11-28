@@ -1,0 +1,161 @@
+using Hotel.Common;
+using Hotel.Models.ViewModels.Phongs;
+using Hotel.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Hotel.Controllers;
+
+[Authorize(Policy = Policies.AllStaff)]
+public class PhongController : BaseMvcController
+{
+    private readonly IPhongService _phongService;
+
+    public PhongController(IPhongService phongService)
+    {
+        _phongService = phongService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index(
+        string? tuKhoa,
+        Guid? loaiPhongIdFilter,
+        int? trangThaiPhongFilter,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _phongService.GetIndexAsync(
+            CurrentUserName,
+            tuKhoa,
+            loaiPhongIdFilter,
+            trangThaiPhongFilter,
+            cancellationToken);
+
+        if (!result.Success || result.Data is null)
+        {
+            return MapFailureResult(result);
+        }
+
+        return View(result.Data);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Save(
+        PhongSaveViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            var errors = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .ToList();
+
+            var fail = Result.Fail(400, errors.FirstOrDefault() ?? "Dữ liệu phòng không hợp lệ.", errors);
+            return StatusCode(fail.Code, fail);
+        }
+
+        var result = await _phongService.SaveAsync(CurrentUserName, model, cancellationToken);
+        if (!result.Success)
+        {
+            return StatusCode(result.Code, result);
+        }
+
+        TempData["Success"] = result.Message ?? "Lưu thông tin phòng thành công.";
+        return Json(result);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeStatus(
+        PhongDoiTrangThaiViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            var errors = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .ToList();
+
+            var fail = Result.Fail(400, errors.FirstOrDefault() ?? "Dữ liệu đổi trạng thái không hợp lệ.", errors);
+            return StatusCode(fail.Code, fail);
+        }
+
+        var result = await _phongService.ChangeTrangThaiAsync(CurrentUserName, model, cancellationToken);
+        if (!result.Success)
+        {
+            return StatusCode(result.Code, result);
+        }
+
+        TempData["Success"] = result.Message ?? "Cập nhật trạng thái phòng thành công.";
+        return Json(result);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(
+        Guid phongId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _phongService.DeleteAsync(CurrentUserName, phongId, cancellationToken);
+        if (!result.Success)
+        {
+            return StatusCode(result.Code, result);
+        }
+
+        TempData["Success"] = result.Message ?? "Đã xóa phòng.";
+        return Json(result);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> History(
+        Guid? phongId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _phongService.GetLichSuAsync(CurrentUserName, phongId, cancellationToken);
+        if (!result.Success || result.Data is null)
+        {
+            return StatusCode(result.Code, Result.Fail(result.Code, result.Message ?? "Không thể tải lịch sử trạng thái."));
+        }
+
+        var rows = result.Data.Select(x => new
+        {
+            lichSuId = x.LichSuId,
+            phongId = x.PhongId,
+            soPhong = x.SoPhong ?? "---",
+            tuTrangThai = x.TuTrangThai,
+            tuTrangThaiText = x.TuTrangThai.HasValue
+                ? EnumExtensions.GetTrangThaiPhongDescription(x.TuTrangThai)
+                : "Khởi tạo",
+            denTrangThai = x.DenTrangThai,
+            denTrangThaiText = EnumExtensions.GetTrangThaiPhongDescription(x.DenTrangThai),
+            hanhDongNguon = x.HanhDongNguon,
+            hanhDongNguonText = MapHanhDongNguon(x.HanhDongNguon),
+            luuTruId = x.LuuTruId,
+            datPhongId = x.DatPhongId,
+            ghiChu = x.GhiChu ?? string.Empty,
+            createBy = x.CreateBy ?? "---",
+            createDateText = x.CreateDate.HasValue ? x.CreateDate.Value.ToString("dd/MM/yyyy HH:mm") : "---"
+        });
+
+        return Json(Result<object>.Ok(rows));
+    }
+
+    private static string MapHanhDongNguon(string? source) => source switch
+    {
+        "KhoiTaoPhong" => "Khởi tạo phòng",
+        "AdminCapNhatPhong" => "Admin cập nhật thông tin",
+        "BuongPhongCapNhat" => "Buồng phòng cập nhật",
+        "CapNhatTrangThai" => "Đổi trạng thái thủ công",
+        "DatPhong" => "Giữ phòng đặt trước",
+        "HuyDatPhong" => "Hủy đặt phòng",
+        "NhanPhong" => "Nhận phòng (Check-in)",
+        "DoiPhong" => "Đổi phòng",
+        "TraPhong" => "Trả phòng (Check-out)",
+        null or "" => "Hệ thống",
+        _ => source
+    };
+}

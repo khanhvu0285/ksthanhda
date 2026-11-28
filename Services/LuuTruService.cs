@@ -1,0 +1,1206 @@
+using Hotel.Common;
+using Hotel.Data.Repositories;
+using Hotel.Infrastructure;
+using Hotel.Models.Entities;
+using Hotel.Models.ViewModels.LuuTrus;
+
+namespace Hotel.Services;
+
+public sealed class LuuTruService : ILuuTruService
+{
+    private readonly ILuuTruRepository _luuTrus;
+    private readonly IPhongRepository _phongs;
+    private readonly ILoaiPhongRepository _loaiPhongs;
+    private readonly IKhachHangRepository _khachHangs;
+    private readonly IDatPhongRepository _datPhongs;
+    private readonly IFolioRepository _folios;
+    private readonly ICaThuNganRepository _caThuNgans;
+    private readonly ILichSuTrangThaiPhongRepository _lichSuPhongs;
+    private readonly IUserAccountRepository _userAccounts;
+    private readonly INhatKyService _nhatKy;
+    private readonly BusinessDateProvider _businessDateProvider;
+    private readonly CurrentUserRoleCache _roleCache;
+    private readonly RoleScopeResolver _roleScopeResolver;
+    private readonly TransactionHelper _transactionHelper;
+
+    public LuuTruService(
+        ILuuTruRepository luuTrus,
+        IPhongRepository phongs,
+        ILoaiPhongRepository loaiPhongs,
+        IKhachHangRepository khachHangs,
+        IDatPhongRepository datPhongs,
+        IFolioRepository folios,
+        ICaThuNganRepository caThuNgans,
+        ILichSuTrangThaiPhongRepository lichSuPhongs,
+        IUserAccountRepository userAccounts,
+        INhatKyService nhatKy,
+        BusinessDateProvider businessDateProvider,
+        CurrentUserRoleCache roleCache,
+        RoleScopeResolver roleScopeResolver,
+        TransactionHelper transactionHelper)
+    {
+        _luuTrus = luuTrus;
+        _phongs = phongs;
+        _loaiPhongs = loaiPhongs;
+        _khachHangs = khachHangs;
+        _datPhongs = datPhongs;
+        _folios = folios;
+        _caThuNgans = caThuNgans;
+        _lichSuPhongs = lichSuPhongs;
+        _userAccounts = userAccounts;
+        _nhatKy = nhatKy;
+        _businessDateProvider = businessDateProvider;
+        _roleCache = roleCache;
+        _roleScopeResolver = roleScopeResolver;
+        _transactionHelper = transactionHelper;
+    }
+
+    public async Task<Result<LuuTruIndexViewModel>> GetIndexAsync(
+        string currentUser,
+        string? tuKhoa,
+        int? trangThaiFilter,
+        bool? coXuatHoaDonFilter,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<LuuTruIndexViewModel>.Fail(403, "Bạn không có quyền truy cập hồ sơ lưu trú.");
+        }
+
+        var items = await _luuTrus.GetListLuuTruAsync(
+            tuKhoa?.Trim(),
+            null,
+            trangThaiFilter,
+            coXuatHoaDonFilter,
+            cancellationToken: cancellationToken);
+
+        var folios = await _folios.GetListFolioAsync(cancellationToken: cancellationToken);
+        var folioMap = folios
+            .Where(f => f.LuuTruId.HasValue)
+            .ToDictionary(f => f.LuuTruId!.Value, f => f);
+
+        var allStaysGuests = await _luuTrus.GetListLuuTruKhachAsync(cancellationToken: cancellationToken);
+        var khachByLuuTru = allStaysGuests
+            .Where(x => x.LuuTruId.HasValue)
+            .GroupBy(x => x.LuuTruId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var rooms = await _phongs.GetListPhongAsync(cancellationToken: cancellationToken);
+        var freeRooms = rooms
+            .Where(p => p.PhongId.HasValue
+                        && p.TrangThaiPhong is (int)TrangThaiPhongEnum.PhongTrong
+                        or (int)TrangThaiPhongEnum.SanSangDonKhach)
+            .OrderBy(p => p.Tang ?? 0)
+            .ThenBy(p => p.SoPhong)
+            .Select(p => new SelectOptionItem(
+                p.PhongId!.Value.ToString(),
+                $"P.{p.SoPhong} — {p.TenLoaiPhong} ({EnumExtensions.GetTrangThaiPhongDescription(p.TrangThaiPhong)})"))
+            .ToList();
+
+        var khs = await _khachHangs.GetListKhachHangAsync(trangThai: 1, cancellationToken: cancellationToken);
+        var khOptions = khs
+            .Where(k => k.KhachHangId.HasValue)
+            .Select(k => new SelectOptionItem(
+                k.KhachHangId!.Value.ToString(),
+                string.IsNullOrWhiteSpace(k.SoDienThoai) ? (k.HoTen ?? string.Empty) : $"{k.HoTen} ({k.SoDienThoai})"))
+            .ToList();
+
+        return Result<LuuTruIndexViewModel>.Ok(new LuuTruIndexViewModel
+        {
+            Items = items,
+            FolioByLuuTru = folioMap,
+            KhachByLuuTru = khachByLuuTru,
+            TuKhoa = tuKhoa?.Trim(),
+            TrangThaiFilter = trangThaiFilter,
+            CoXuatHoaDonFilter = coXuatHoaDonFilter,
+            PhongTrongOptions = freeRooms,
+            KhachHangOptions = khOptions
+        });
+    }
+
+    public async Task<Result<LuuTruNhanPhongViewModel>> GetNhanPhongAsync(
+        string currentUser,
+        Guid phongId,
+        Guid? datPhongId,
+        Guid? chiTietDatPhongId,
+        string? returnUrl,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<LuuTruNhanPhongViewModel>.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép thực hiện Nhận phòng (Check-in).");
+        }
+
+        if (phongId == Guid.Empty)
+        {
+            return Result<LuuTruNhanPhongViewModel>.Fail(400, "Vui lòng chọn phòng cần nhận.");
+        }
+
+        var phong = await _phongs.GetItemPhongAsync(phongId.ToString(), cancellationToken: cancellationToken);
+        if (phong is null || phong.PhongId is null || phong.LoaiPhongId is null)
+        {
+            return Result<LuuTruNhanPhongViewModel>.Fail(404, "Không tìm thấy phòng được chọn.");
+        }
+
+        var loaiPhong = await _loaiPhongs.GetItemLoaiPhongAsync(phong.LoaiPhongId.Value, cancellationToken: cancellationToken);
+
+        DatPhong? booking = null;
+        ChiTietDatPhong? chiTietBooking = null;
+        if (datPhongId.HasValue && datPhongId.Value != Guid.Empty)
+        {
+            booking = await _datPhongs.GetItemDatPhongAsync(datPhongId.Value.ToString(), cancellationToken: cancellationToken);
+            if (chiTietDatPhongId.HasValue && chiTietDatPhongId.Value != Guid.Empty)
+            {
+                chiTietBooking = await _datPhongs.GetItemChiTietDatPhongAsync(chiTietDatPhongId.Value, cancellationToken: cancellationToken);
+            }
+            else if (booking?.DatPhongId is not null)
+            {
+                var details = await _datPhongs.GetListChiTietDatPhongAsync(booking.DatPhongId.Value, phongId, cancellationToken: cancellationToken);
+                chiTietBooking = details.FirstOrDefault(d => d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong) ?? details.FirstOrDefault();
+            }
+        }
+
+        var hinhThuc = chiTietBooking?.HinhThucThue is 1 or 2 or 3
+            ? chiTietBooking.HinhThucThue.Value
+            : (int)HinhThucThueEnum.TheoNgay;
+
+        var defaultPrice = hinhThuc switch
+        {
+            (int)HinhThucThueEnum.TheoGio => loaiPhong?.GiaGio ?? 0m,
+            (int)HinhThucThueEnum.QuaDem => loaiPhong?.GiaQuaDem ?? 0m,
+            _ => loaiPhong?.GiaNgay ?? 0m
+        };
+
+        var donGia = chiTietBooking?.DonGiaDuKien is > 0m
+            ? chiTietBooking.DonGiaDuKien.Value
+            : defaultPrice;
+
+        var khs = await _khachHangs.GetListKhachHangAsync(trangThai: 1, cancellationToken: cancellationToken);
+        var khOptions = khs
+            .Where(k => k.KhachHangId.HasValue)
+            .Select(k => new SelectOptionItem(
+                k.KhachHangId!.Value.ToString(),
+                string.IsNullOrWhiteSpace(k.SoDienThoai) ? (k.HoTen ?? string.Empty) : $"{k.HoTen} ({k.SoDienThoai})"))
+            .ToList();
+
+        return Result<LuuTruNhanPhongViewModel>.Ok(new LuuTruNhanPhongViewModel
+        {
+            Phong = phong,
+            LoaiPhong = loaiPhong,
+            Booking = booking,
+            ChiTietBooking = chiTietBooking,
+            HinhThucThueMacDinh = hinhThuc,
+            DonGiaMacDinh = donGia,
+            GioTraDuKienMacDinh = booking?.NgayTraDuKien,
+            KhachHangOptions = khOptions,
+            ReturnUrl = string.IsNullOrWhiteSpace(returnUrl) ? "/Phong" : returnUrl
+        });
+    }
+
+    public async Task<Result<Guid>> CheckInAsync(
+        string currentUser,
+        CheckInViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<Guid>.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép thực hiện Nhận phòng (Check-in).");
+        }
+
+        if (model.PhongId == Guid.Empty)
+        {
+            return Result<Guid>.Fail(400, "Vui lòng chọn phòng nhận.");
+        }
+
+        if ((model.KhachHangId is null || model.KhachHangId == Guid.Empty)
+            && string.IsNullOrWhiteSpace(model.TenKhachMoi))
+        {
+            return Result<Guid>.Fail(400, "Vui lòng chọn khách hàng hoặc nhập tên khách hàng mới.");
+        }
+
+        var frontBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatTruoc, "CCCD mặt trước", cancellationToken);
+        if (!frontBytesRes.Success)
+        {
+            return Result<Guid>.Fail(frontBytesRes.Code, frontBytesRes.Message ?? "Ảnh CCCD mặt trước không hợp lệ.");
+        }
+
+        var backBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatSau, "CCCD mặt sau", cancellationToken);
+        if (!backBytesRes.Success)
+        {
+            return Result<Guid>.Fail(backBytesRes.Code, backBytesRes.Message ?? "Ảnh CCCD mặt sau không hợp lệ.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var phong = await _phongs.GetItemPhongAsync(model.PhongId.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+        if (phong is null || phong.LoaiPhongId is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(404, "Không tìm thấy phòng được chọn.");
+        }
+
+        if (phong.TrangThaiPhong is not ((int)TrangThaiPhongEnum.PhongTrong
+            or (int)TrangThaiPhongEnum.SanSangDonKhach
+            or (int)TrangThaiPhongEnum.DaDat))
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái {EnumExtensions.GetTrangThaiPhongDescription(phong.TrangThaiPhong)}, chưa sẵn sàng để Check-in.");
+        }
+
+        if (phong.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat
+            && (!model.DatPhongId.HasValue || model.DatPhongId.Value == Guid.Empty))
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt, vui lòng Check-in từ mục Đặt phòng hoặc hủy phiếu đặt trước.");
+        }
+
+        var khachHangId = model.KhachHangId ?? Guid.Empty;
+        string khachTen = model.TenKhachMoi?.Trim() ?? string.Empty;
+
+        if (khachHangId == Guid.Empty)
+        {
+            var newKh = await _khachHangs.CreateItemKhachHangAsync(
+                new KhachHang
+                {
+                    HoTen = khachTen,
+                    SoDienThoai = model.SoDienThoaiMoi?.Trim(),
+                    SoGiayTo = model.SoGiayToMoi?.Trim(),
+                    CccdMatTruoc = frontBytesRes.Data,
+                    CccdMatSau = backBytesRes.Data,
+                    TrangThai = 1,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!newKh.Success || newKh.Data == Guid.Empty)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(newKh.Code, newKh.Message ?? "Không thể tạo nhanh hồ sơ khách hàng.");
+            }
+            khachHangId = newKh.Data;
+        }
+        else
+        {
+            var existingKh = await _khachHangs.GetItemKhachHangAsync(khachHangId, tx.Transaction, tx.Connection, cancellationToken);
+            if (existingKh is null)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(404, "Không tìm thấy khách hàng được chọn.");
+            }
+            khachTen = existingKh.HoTen ?? string.Empty;
+        }
+
+        var loaiPhong = await _loaiPhongs.GetItemLoaiPhongAsync(phong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        var hinhThuc = Enum.IsDefined(typeof(HinhThucThueEnum), model.HinhThucThue)
+            ? model.HinhThucThue
+            : (int)HinhThucThueEnum.TheoNgay;
+
+        var defaultPrice = hinhThuc switch
+        {
+            (int)HinhThucThueEnum.TheoGio => loaiPhong?.GiaGio ?? 0m,
+            (int)HinhThucThueEnum.QuaDem => loaiPhong?.GiaQuaDem ?? 0m,
+            _ => loaiPhong?.GiaNgay ?? 0m
+        };
+
+        var donGiaApDung = model.DonGiaTuyChinh.HasValue && model.DonGiaTuyChinh.Value >= 0
+            ? model.DonGiaTuyChinh.Value
+            : defaultPrice;
+
+        var coGuestIds = new List<Guid>();
+        var seenGuestIds = new HashSet<Guid> { khachHangId };
+
+        foreach (var id in (model.KhachCungPhongIds ?? []).Where(id => id != Guid.Empty))
+        {
+            if (seenGuestIds.Add(id))
+            {
+                coGuestIds.Add(id);
+            }
+        }
+
+        var coGuestEntries = model.KhachDiCung ?? [];
+        for (var idx = 0; idx < coGuestEntries.Count; idx++)
+        {
+            var entry = coGuestEntries[idx];
+            if (entry.KhachHangId.HasValue && entry.KhachHangId.Value != Guid.Empty)
+            {
+                if (entry.KhachHangId.Value == khachHangId)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return Result<Guid>.Fail(400, $"Khách đi cùng #{idx + 2} trùng với người đại diện.");
+                }
+
+                var existingCo = await _khachHangs.GetItemKhachHangAsync(entry.KhachHangId.Value, tx.Transaction, tx.Connection, cancellationToken);
+                if (existingCo is null)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return Result<Guid>.Fail(404, $"Không tìm thấy khách đi cùng #{idx + 2} trong danh sách.");
+                }
+
+                if (seenGuestIds.Add(entry.KhachHangId.Value))
+                {
+                    coGuestIds.Add(entry.KhachHangId.Value);
+                }
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(entry.HoTen))
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(400, $"Vui lòng nhập họ tên đầy đủ cho khách đi cùng #{idx + 2} (hoặc xóa dòng trống).");
+            }
+
+            var coFrontRes = await SharedFunctions.ReadImageBytesAsync(entry.FileCccdMatTruoc, $"CCCD mặt trước (khách #{idx + 2})", cancellationToken);
+            if (!coFrontRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(coFrontRes.Code, coFrontRes.Message ?? "Ảnh CCCD mặt trước của khách đi cùng không hợp lệ.");
+            }
+
+            var coBackRes = await SharedFunctions.ReadImageBytesAsync(entry.FileCccdMatSau, $"CCCD mặt sau (khách #{idx + 2})", cancellationToken);
+            if (!coBackRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(coBackRes.Code, coBackRes.Message ?? "Ảnh CCCD mặt sau của khách đi cùng không hợp lệ.");
+            }
+
+            var newCoKh = await _khachHangs.CreateItemKhachHangAsync(
+                new KhachHang
+                {
+                    HoTen = entry.HoTen.Trim(),
+                    SoDienThoai = entry.SoDienThoai?.Trim(),
+                    SoGiayTo = entry.SoGiayTo?.Trim(),
+                    CccdMatTruoc = coFrontRes.Data,
+                    CccdMatSau = coBackRes.Data,
+                    TrangThai = 1,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!newCoKh.Success || newCoKh.Data == Guid.Empty)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(newCoKh.Code, newCoKh.Message ?? $"Không thể lưu thông tin khách đi cùng #{idx + 2}.");
+            }
+
+            if (seenGuestIds.Add(newCoKh.Data))
+            {
+                coGuestIds.Add(newCoKh.Data);
+            }
+        }
+
+        var totalGuests = Math.Max(model.SoNguoiO, 1 + coGuestIds.Count);
+        var maxGuests = loaiPhong?.SoKhachToiDa is > 0 ? loaiPhong.SoKhachToiDa.Value : 2;
+        if (totalGuests > maxGuests)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(400, $"Loại phòng '{loaiPhong?.TenLoaiPhong ?? "tiêu chuẩn"}' chỉ cho phép tối đa {maxGuests} khách/phòng (đang nhập {totalGuests} khách).");
+        }
+
+        var nowLocal = DateTime.Now;
+        var createLt = await _luuTrus.CreateItemLuuTruAsync(
+            new LuuTru
+            {
+                DatPhongId = model.DatPhongId,
+                PhongId = phong.PhongId,
+                KhachHangId = khachHangId,
+                HinhThucThue = hinhThuc,
+                DonGiaApDung = donGiaApDung,
+                GioNhanPhong = nowLocal,
+                GioTraDuKien = model.GioTraDuKien,
+                SoNguoiO = totalGuests,
+                CoXuatHoaDon = model.CoXuatHoaDon,
+                TrangThai = (int)TrangThaiLuuTruEnum.DangO,
+                GhiChu = model.GhiChu?.Trim(),
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!createLt.Success || createLt.Data == Guid.Empty)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return createLt;
+        }
+
+        // Luu khach chinh + khach o cung phong vao LuuTruKhach
+        var mainGuestRes = await _luuTrus.CreateItemLuuTruKhachAsync(
+            new LuuTruKhach
+            {
+                LuuTruId = createLt.Data,
+                KhachHangId = khachHangId,
+                LaKhachChinh = true,
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!mainGuestRes.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(mainGuestRes.Code, mainGuestRes.Message ?? "Không thể lưu khách đại diện vào phòng.");
+        }
+
+        foreach (var coId in coGuestIds)
+        {
+            var coRes = await _luuTrus.CreateItemLuuTruKhachAsync(
+                new LuuTruKhach
+                {
+                    LuuTruId = createLt.Data,
+                    KhachHangId = coId,
+                    LaKhachChinh = false,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!coRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(coRes.Code, coRes.Message ?? "Không thể xếp khách ở cùng vào phòng.");
+            }
+        }
+
+        var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
+
+        var folioRes = await _folios.CreateItemFolioAsync(
+            new Folio
+            {
+                LuuTruId = createLt.Data,
+                NgayNghiepVu = businessDate,
+                GhiChu = model.CoXuatHoaDon ? "Khách yêu cầu xuất hóa đơn" : "Lưu trú không xuất hóa đơn",
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!folioRes.Success || folioRes.Data == Guid.Empty)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(folioRes.Code, folioRes.Message ?? "Không thể tạo Folio tính tiền.");
+        }
+
+        var hinhThucText = EnumExtensions.GetHinhThucThueDescription(hinhThuc);
+        var lineRes = await _folios.CreateItemChiTietFolioAsync(
+            new ChiTietFolio
+            {
+                FolioId = folioRes.Data,
+                LoaiDong = (int)LoaiDongFolioEnum.TienPhong,
+                DienGiai = $"Tiền phòng P.{phong.SoPhong} ({hinhThucText})",
+                SoLuong = 1m,
+                DonGia = donGiaApDung,
+                NgayNghiepVu = businessDate,
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!lineRes.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return lineRes;
+        }
+
+        // Neu Check-in tu DatPhong -> phan bo tien coc vao Folio & danh dau ChiTietDatPhong / DatPhong
+        if (model.DatPhongId.HasValue && model.DatPhongId.Value != Guid.Empty)
+        {
+            var dp = await _datPhongs.GetItemDatPhongAsync(
+                model.DatPhongId.Value.ToString(),
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            var dpDetails = await _datPhongs.GetListChiTietDatPhongAsync(
+                model.DatPhongId.Value,
+                transaction: tx.Transaction,
+                connection: tx.Connection,
+                cancellationToken: cancellationToken);
+
+            var targetDetailId = model.ChiTietDatPhongId;
+            if ((!targetDetailId.HasValue || targetDetailId.Value == Guid.Empty) && dpDetails.Count > 0)
+            {
+                targetDetailId = dpDetails
+                    .FirstOrDefault(d => d.PhongId == model.PhongId && d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong)
+                    ?.ChiTietDatPhongId;
+            }
+
+            if (targetDetailId.HasValue && targetDetailId.Value != Guid.Empty)
+            {
+                await _datPhongs.UpdateItemChiTietDatPhongAsync(
+                    new ChiTietDatPhong
+                    {
+                        ChiTietDatPhongId = targetDetailId.Value,
+                        TrangThai = (int)TrangThaiChiTietDatPhongEnum.DaCheckIn,
+                        CurrentUser = currentUser
+                    },
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+            }
+
+            if (dp is not null && (dp.TongTienCoc ?? 0m) > 0m)
+            {
+                var existingAllocs = await _folios.GetListPhanBoCocAsync(
+                    datPhongId: dp.DatPhongId,
+                    transaction: tx.Transaction,
+                    connection: tx.Connection,
+                    cancellationToken: cancellationToken);
+
+                var allocated = existingAllocs.Sum(a => a.SoTien ?? 0m);
+                var remainingDeposit = (dp.TongTienCoc ?? 0m) - allocated;
+
+                if (remainingDeposit > 0m)
+                {
+                    var remainingRooms = dpDetails.Count(d =>
+                        d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong
+                        && d.ChiTietDatPhongId != targetDetailId);
+
+                    var allocAmount = remainingRooms <= 0
+                        ? remainingDeposit
+                        : Math.Min(remainingDeposit, donGiaApDung > 0m ? donGiaApDung : remainingDeposit);
+
+                    if (allocAmount > 0m)
+                    {
+                        var allocRes = await _folios.CreateItemPhanBoCocAsync(
+                            new PhanBoCoc
+                            {
+                                DatPhongId = dp.DatPhongId,
+                                FolioId = folioRes.Data,
+                                SoTien = allocAmount,
+                                CurrentUser = currentUser
+                            },
+                            tx.Transaction,
+                            tx.Connection,
+                            cancellationToken);
+
+                        if (!allocRes.Success)
+                        {
+                            await tx.RollbackAsync(cancellationToken);
+                            return allocRes;
+                        }
+                    }
+                }
+            }
+
+            await _datPhongs.UpdateItemDatPhongAsync(
+                new DatPhong
+                {
+                    DatPhongId = model.DatPhongId.Value,
+                    TrangThai = (int)TrangThaiDatPhongEnum.DaNhan,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+        }
+
+        var oldStatus = phong.TrangThaiPhong;
+        phong.TrangThaiPhong = (int)TrangThaiPhongEnum.DangCoKhach;
+        phong.CurrentUser = currentUser;
+
+        var updPhong = await _phongs.UpdateItemPhongAsync(phong, tx.Transaction, tx.Connection, cancellationToken);
+        if (!updPhong.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(updPhong.Code, updPhong.Message ?? "Không thể cập nhật trạng thái phòng.");
+        }
+
+        var lichSuRes = await _lichSuPhongs.CreateItemLichSuTrangThaiPhongAsync(
+            new LichSuTrangThaiPhong
+            {
+                PhongId = phong.PhongId,
+                TuTrangThai = oldStatus,
+                DenTrangThai = (int)TrangThaiPhongEnum.DangCoKhach,
+                HanhDongNguon = "NhanPhong",
+                LuuTruId = createLt.Data,
+                DatPhongId = model.DatPhongId,
+                GhiChu = $"Nhận phòng: {khachTen} ({hinhThucText})",
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!lichSuRes.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return lichSuRes;
+        }
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "LuuTru",
+            createLt.Data,
+            "NhanPhong",
+            $"Nhận phòng P.{phong.SoPhong} cho khách {khachTen}, gói {hinhThucText}, giá {donGiaApDung:#,##0}đ, xuất HĐ: {(model.CoXuatHoaDon ? "Có" : "Không")}.",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return Result<Guid>.Ok(createLt.Data, $"Nhận phòng P.{phong.SoPhong} thành công.");
+    }
+
+    public async Task<Result> DoiPhongAsync(
+        string currentUser,
+        DoiPhongViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result.Fail(403, "Bạn không có quyền đổi phòng.");
+        }
+
+        if (string.IsNullOrWhiteSpace(model.LyDo))
+        {
+            return Result.Fail(400, "Vui lòng nhập lý do đổi phòng.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var luuTru = await _luuTrus.GetItemLuuTruAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        if (luuTru is null || luuTru.PhongId is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
+        }
+
+        if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Chỉ có thể đổi phòng khi khách đang lưu trú.");
+        }
+
+        if (luuTru.PhongId.Value == model.DenPhongId)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Phòng đích phải khác phòng hiện tại.");
+        }
+
+        var tuPhong = await _phongs.GetItemPhongAsync(luuTru.PhongId.Value.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+        var denPhong = await _phongs.GetItemPhongAsync(model.DenPhongId.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+        if (tuPhong is null || denPhong is null || denPhong.LoaiPhongId is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy phòng cũ hoặc phòng đích.");
+        }
+
+        if (denPhong.TrangThaiPhong is not ((int)TrangThaiPhongEnum.PhongTrong or (int)TrangThaiPhongEnum.SanSangDonKhach))
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, $"Phòng P.{denPhong.SoPhong} chưa sẵn sàng để chuyển khách sang.");
+        }
+
+        var loaiMoi = await _loaiPhongs.GetItemLoaiPhongAsync(denPhong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        var maxGuestsDest = loaiMoi?.SoKhachToiDa is > 0 ? loaiMoi.SoKhachToiDa.Value : 2;
+        var currentStayGuests = await _luuTrus.GetListLuuTruKhachAsync(luuTru.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        var guestCount = Math.Max(luuTru.SoNguoiO ?? 1, currentStayGuests.Count);
+        if (guestCount > maxGuestsDest)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, $"Phòng đích P.{denPhong.SoPhong} ({loaiMoi?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuestsDest} khách (lượt lưu trú hiện có {guestCount} khách).");
+        }
+
+        var newPrice = luuTru.DonGiaApDung ?? 0m;
+        if (!model.GiuNguyenGiaCu)
+        {
+            newPrice = luuTru.HinhThucThue switch
+            {
+                (int)HinhThucThueEnum.TheoGio => loaiMoi?.GiaGio ?? newPrice,
+                (int)HinhThucThueEnum.QuaDem => loaiMoi?.GiaQuaDem ?? newPrice,
+                _ => loaiMoi?.GiaNgay ?? newPrice
+            };
+        }
+
+        var updLt = await _luuTrus.UpdateItemLuuTruAsync(
+            new LuuTru
+            {
+                LuuTruId = luuTru.LuuTruId,
+                PhongId = denPhong.PhongId,
+                DonGiaApDung = newPrice,
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!updLt.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return updLt;
+        }
+
+        // Phong cu -> Cho don phong (3)
+        tuPhong.TrangThaiPhong = (int)TrangThaiPhongEnum.ChoDonPhong;
+        tuPhong.CurrentUser = currentUser;
+        await _phongs.UpdateItemPhongAsync(tuPhong, tx.Transaction, tx.Connection, cancellationToken);
+        await _lichSuPhongs.CreateItemLichSuTrangThaiPhongAsync(
+            new LichSuTrangThaiPhong
+            {
+                PhongId = tuPhong.PhongId,
+                TuTrangThai = (int)TrangThaiPhongEnum.DangCoKhach,
+                DenTrangThai = (int)TrangThaiPhongEnum.ChoDonPhong,
+                HanhDongNguon = "DoiPhong",
+                LuuTruId = luuTru.LuuTruId,
+                GhiChu = $"Khách chuyển sang P.{denPhong.SoPhong}: {model.LyDo.Trim()}",
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        // Phong moi -> Dang co khach (2)
+        var oldDestStatus = denPhong.TrangThaiPhong;
+        denPhong.TrangThaiPhong = (int)TrangThaiPhongEnum.DangCoKhach;
+        denPhong.CurrentUser = currentUser;
+        await _phongs.UpdateItemPhongAsync(denPhong, tx.Transaction, tx.Connection, cancellationToken);
+        await _lichSuPhongs.CreateItemLichSuTrangThaiPhongAsync(
+            new LichSuTrangThaiPhong
+            {
+                PhongId = denPhong.PhongId,
+                TuTrangThai = oldDestStatus,
+                DenTrangThai = (int)TrangThaiPhongEnum.DangCoKhach,
+                HanhDongNguon = "DoiPhong",
+                LuuTruId = luuTru.LuuTruId,
+                GhiChu = $"Khách chuyển từ P.{tuPhong.SoPhong} sang: {model.LyDo.Trim()}",
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        await _luuTrus.CreateItemLichSuDoiPhongAsync(
+            new LichSuDoiPhong
+            {
+                LuuTruId = luuTru.LuuTruId,
+                TuPhongId = tuPhong.PhongId,
+                DenPhongId = denPhong.PhongId,
+                LyDo = model.LyDo.Trim(),
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "LuuTru",
+            luuTru.LuuTruId,
+            "DoiPhong",
+            $"Đổi phòng khách {luuTru.TenKhachHang} từ P.{tuPhong.SoPhong} sang P.{denPhong.SoPhong}. Lý do: {model.LyDo.Trim()}",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return Result.Ok($"Đã chuyển khách từ P.{tuPhong.SoPhong} sang P.{denPhong.SoPhong}.");
+    }
+
+    public async Task<Result> CheckOutAsync(
+        string currentUser,
+        CheckOutViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result.Fail(403, "Bạn không có quyền trả phòng (Check-out).");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var luuTru = await _luuTrus.GetItemLuuTruAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        if (luuTru is null || luuTru.PhongId is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
+        }
+
+        if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Hồ sơ lưu trú này đã trả phòng hoặc đã hủy.");
+        }
+
+        var folio = await _folios.GetItemFolioAsync(luuTru.LuuTruId!.Value, tx.Transaction, tx.Connection, cancellationToken);
+        if (folio is null || folio.FolioId is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy Folio của lượt lưu trú này.");
+        }
+
+        var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
+
+        if (model.PhuThuQuaGio > 0)
+        {
+            var surchargeRes = await _folios.CreateItemChiTietFolioAsync(
+                new ChiTietFolio
+                {
+                    FolioId = folio.FolioId.Value,
+                    LoaiDong = (int)LoaiDongFolioEnum.PhuThuQuaGio,
+                    DienGiai = "Phụ thu quá giờ trả phòng",
+                    SoLuong = 1m,
+                    DonGia = model.PhuThuQuaGio,
+                    NgayNghiepVu = businessDate,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!surchargeRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(surchargeRes.Code, surchargeRes.Message ?? "Không thể ghi nhận phụ thu quá giờ.");
+            }
+        }
+
+        if (model.ThuThemTien > 0)
+        {
+            Guid? openCaId = null;
+            if (model.PhuongThucThanhToan == (int)PhuongThucThanhToanEnum.TienMat)
+            {
+                var openShifts = await _caThuNgans.GetListCaThuNganAsync(
+                    currentUser,
+                    (int)TrangThaiCaThuNganEnum.DangMo,
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+
+                if (openShifts.Count == 0 || openShifts[0].CaThuNganId is null)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return Result.Fail(400, "Thu tiền mặt khi Check-out yêu cầu bạn phải mở Ca thu ngân trước.");
+                }
+
+                openCaId = openShifts[0].CaThuNganId;
+            }
+
+            var payRes = await _folios.CreateItemThanhToanAsync(
+                new ThanhToan
+                {
+                    FolioId = folio.FolioId.Value,
+                    CaThuNganId = openCaId,
+                    LoaiGiaoDich = (int)LoaiGiaoDichEnum.ThuTien,
+                    PhuongThuc = Enum.IsDefined(typeof(PhuongThucThanhToanEnum), model.PhuongThucThanhToan) ? model.PhuongThucThanhToan : 1,
+                    SoTien = model.ThuThemTien,
+                    LyDo = "Thanh toán khi trả phòng",
+                    NgayNghiepVu = businessDate,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!payRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(payRes.Code, payRes.Message ?? "Không thể ghi nhận thanh toán.");
+            }
+        }
+
+        var refreshedFolio = await _folios.GetItemFolioAsync(folio.FolioId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        if (refreshedFolio is not null && refreshedFolio.ConNo > 0m)
+        {
+            var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+            if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(403, $"Phòng vẫn còn công nợ {refreshedFolio.ConNo:#,##0}đ chưa thanh toán đủ. Chỉ Quản trị viên (Admin) mới được phép trả phòng ghi nợ.");
+            }
+        }
+
+        var isSettled = refreshedFolio is not null && refreshedFolio.ConNo <= 0m;
+
+        await _folios.UpdateItemFolioAsync(
+            new Folio
+            {
+                FolioId = folio.FolioId.Value,
+                TrangThai = isSettled ? (int)TrangThaiFolioEnum.DaQuyetToan : (int)TrangThaiFolioEnum.DangMo,
+                GhiChu = model.GhiChu?.Trim(),
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        var updLt = await _luuTrus.UpdateItemLuuTruAsync(
+            new LuuTru
+            {
+                LuuTruId = luuTru.LuuTruId.Value,
+                GioTraThucTe = DateTime.Now,
+                CoXuatHoaDon = model.CoXuatHoaDon,
+                TrangThai = (int)TrangThaiLuuTruEnum.DaTraPhong,
+                GhiChu = model.GhiChu?.Trim(),
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!updLt.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return updLt;
+        }
+
+        var phong = await _phongs.GetItemPhongAsync(luuTru.PhongId.Value.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+        if (phong is not null)
+        {
+            var oldStatus = phong.TrangThaiPhong;
+            phong.TrangThaiPhong = (int)TrangThaiPhongEnum.ChoDonPhong;
+            phong.CurrentUser = currentUser;
+
+            await _phongs.UpdateItemPhongAsync(phong, tx.Transaction, tx.Connection, cancellationToken);
+            await _lichSuPhongs.CreateItemLichSuTrangThaiPhongAsync(
+                new LichSuTrangThaiPhong
+                {
+                    PhongId = phong.PhongId,
+                    TuTrangThai = oldStatus,
+                    DenTrangThai = (int)TrangThaiPhongEnum.ChoDonPhong,
+                    HanhDongNguon = "TraPhong",
+                    LuuTruId = luuTru.LuuTruId,
+                    DatPhongId = luuTru.DatPhongId,
+                    GhiChu = $"Trả phòng: {luuTru.TenKhachHang}",
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+        }
+
+        if (luuTru.DatPhongId.HasValue && luuTru.DatPhongId.Value != Guid.Empty)
+        {
+            await _datPhongs.UpdateItemDatPhongAsync(
+                new DatPhong
+                {
+                    DatPhongId = luuTru.DatPhongId.Value,
+                    TrangThai = (int)TrangThaiDatPhongEnum.HoanTat,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+        }
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "LuuTru",
+            luuTru.LuuTruId,
+            "TraPhong",
+            $"Trả phòng P.{luuTru.SoPhong} ({luuTru.TenKhachHang}). Phụ thu quá giờ: {model.PhuThuQuaGio:#,##0}đ, thu thêm: {model.ThuThemTien:#,##0}đ, xuất HĐ: {(model.CoXuatHoaDon ? "Có" : "Không")}.",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return Result.Ok($"Đã trả phòng P.{luuTru.SoPhong} và chuyển sang Chờ dọn phòng.");
+    }
+
+    public async Task<Result<Guid>> ThemKhachOGhepAsync(
+        string currentUser,
+        ThemKhachOGhepViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<Guid>.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép xếp thêm khách vào phòng.");
+        }
+
+        if ((model.KhachHangId is null || model.KhachHangId == Guid.Empty)
+            && string.IsNullOrWhiteSpace(model.TenKhachMoi))
+        {
+            return Result<Guid>.Fail(400, "Vui lòng chọn khách hàng hoặc nhập tên khách mới.");
+        }
+
+        var frontBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatTruoc, "CCCD mặt trước", cancellationToken);
+        if (!frontBytesRes.Success)
+        {
+            return Result<Guid>.Fail(frontBytesRes.Code, frontBytesRes.Message ?? "Ảnh CCCD mặt trước không hợp lệ.");
+        }
+
+        var backBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatSau, "CCCD mặt sau", cancellationToken);
+        if (!backBytesRes.Success)
+        {
+            return Result<Guid>.Fail(backBytesRes.Code, backBytesRes.Message ?? "Ảnh CCCD mặt sau không hợp lệ.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var luuTru = await _luuTrus.GetItemLuuTruAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        if (luuTru is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
+        }
+
+        if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(400, "Phòng đã trả (Check-out), không thể thêm khách vào phòng.");
+        }
+
+        if (luuTru.PhongId.HasValue)
+        {
+            var phong = await _phongs.GetItemPhongAsync(luuTru.PhongId.Value.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+            var loaiPhong = phong?.LoaiPhongId is not null
+                ? await _loaiPhongs.GetItemLoaiPhongAsync(phong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken)
+                : null;
+            var maxGuests = loaiPhong?.SoKhachToiDa is > 0 ? loaiPhong.SoKhachToiDa.Value : 2;
+            var existingGuests = await _luuTrus.GetListLuuTruKhachAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+            if (existingGuests.Count >= maxGuests)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(400, $"Phòng P.{phong?.SoPhong} ({loaiPhong?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuests} khách (hiện đã có {existingGuests.Count} khách).");
+            }
+        }
+
+        var khachHangId = model.KhachHangId ?? Guid.Empty;
+        var khachTen = model.TenKhachMoi?.Trim() ?? string.Empty;
+
+        if (khachHangId == Guid.Empty)
+        {
+            var newKh = await _khachHangs.CreateItemKhachHangAsync(
+                new KhachHang
+                {
+                    HoTen = khachTen,
+                    SoDienThoai = model.SoDienThoaiMoi?.Trim(),
+                    SoGiayTo = model.SoGiayToMoi?.Trim(),
+                    CccdMatTruoc = frontBytesRes.Data,
+                    CccdMatSau = backBytesRes.Data,
+                    TrangThai = 1,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!newKh.Success || newKh.Data == Guid.Empty)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(newKh.Code, newKh.Message ?? "Không thể tạo nhanh khách hàng.");
+            }
+            khachHangId = newKh.Data;
+        }
+        else
+        {
+            var existingKh = await _khachHangs.GetItemKhachHangAsync(khachHangId, tx.Transaction, tx.Connection, cancellationToken);
+            if (existingKh is null)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(404, "Không tìm thấy khách hàng được chọn.");
+            }
+            khachTen = existingKh.HoTen ?? string.Empty;
+        }
+
+        var addRes = await _luuTrus.CreateItemLuuTruKhachAsync(
+            new LuuTruKhach
+            {
+                LuuTruId = model.LuuTruId,
+                KhachHangId = khachHangId,
+                LaKhachChinh = false,
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!addRes.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return addRes;
+        }
+
+        var currentGuests = await _luuTrus.GetListLuuTruKhachAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        await _luuTrus.UpdateItemLuuTruAsync(
+            new LuuTru
+            {
+                LuuTruId = model.LuuTruId,
+                SoNguoiO = Math.Max(luuTru.SoNguoiO ?? 1, currentGuests.Count),
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "LuuTruKhach",
+            addRes.Data,
+            "ThemKhachLuuTru",
+            $"Xếp thêm khách {khachTen} vào phòng P.{luuTru.SoPhong}.",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return Result<Guid>.Ok(addRes.Data, $"Đã xếp khách {khachTen} vào phòng P.{luuTru.SoPhong}.");
+    }
+
+    public async Task<Result> XoaKhachOGhepAsync(
+        string currentUser,
+        Guid luuTruKhachId,
+        Guid luuTruId,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result.Fail(403, "Bạn không có quyền gỡ khách khỏi phòng.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var luuTru = await _luuTrus.GetItemLuuTruAsync(luuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        if (luuTru is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
+        }
+
+        var delRes = await _luuTrus.DeleteItemLuuTruKhachAsync(luuTruKhachId, tx.Transaction, tx.Connection, cancellationToken);
+        if (!delRes.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return delRes;
+        }
+
+        var currentGuests = await _luuTrus.GetListLuuTruKhachAsync(luuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        await _luuTrus.UpdateItemLuuTruAsync(
+            new LuuTru
+            {
+                LuuTruId = luuTruId,
+                SoNguoiO = Math.Max(1, currentGuests.Count),
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "LuuTruKhach",
+            luuTruKhachId,
+            "XoaKhachLuuTru",
+            $"Gỡ 1 khách ở cùng khỏi phòng P.{luuTru.SoPhong}.",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return delRes;
+    }
+}

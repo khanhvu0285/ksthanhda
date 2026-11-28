@@ -1,0 +1,7 @@
+<footer class="app-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span>&copy; 2026 - Hotel Management System</span>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a class="text-decoration-none text-muted" asp-area="" asp-controller="Home" asp-action="Privacy">Chính sách &amp; Bảo mật</a>
+    }
+</footer>

@@ -1,0 +1,292 @@
+@model Hotel.Models.ViewModels.DichVus.DichVuIndexViewModel
+@using Hotel.Common
+@{
+    ViewData["Title"] = "Danh mục dịch vụ & phụ thu";
+    var colTable = Model.CoQuyenQuanTri ? "col-12 col-lg-8" : "col-12";
+}
+
+<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span>DANH MỤC DỊCH VỤ &amp; PHỤ THU PHÁT SINH</span>
+    <span class="total-badge">Tổng: @Model.Items.Count dịch vụ</span>
+</div>
+
+<div class="row g-3 align-items-start">
+    @if (Model.CoQuyenQuanTri)
+    {
+        <div class="col-12 col-lg-4">
+            <div class="app-card">
+                <div class="app-card-header">Thêm dịch vụ mới</div>
+                <div class="p-3">
+                    <form asp-action="Create" method="post" id="createDichVuForm">
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="CreateForm.TenDichVu" class="form-label small fw-bold text-secondary">
+                                TÊN DỊCH VỤ <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="CreateForm.TenDichVu"
+                                   class="form-control"
+                                   autocomplete="off"
+                                   placeholder="VD: Nước suối, Giặt ủi, Thêm người..." />
+                            <span asp-validation-for="CreateForm.TenDichVu" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label asp-for="CreateForm.NhomDichVu" class="form-label small fw-bold text-secondary">NHÓM DỊCH VỤ</label>
+                                <select asp-for="CreateForm.NhomDichVu" class="form-select">
+                                    @foreach (var nhom in Enum.GetValues<NhomDichVuEnum>())
+                                    {
+                                        <option value="@((int)nhom)">@nhom.GetDescription()</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="CreateForm.DonViTinh" class="form-label small fw-bold text-secondary">ĐƠN VỊ TÍNH</label>
+                                <input asp-for="CreateForm.DonViTinh" class="form-control" placeholder="Chai, Lon, Lượt..." />
+                                <span asp-validation-for="CreateForm.DonViTinh" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label asp-for="CreateForm.DonGia" class="form-label small fw-bold text-secondary">ĐƠN GIÁ (Đ)</label>
+                                <input asp-for="CreateForm.DonGia" type="number" min="0" step="1" class="form-control" />
+                                <span asp-validation-for="CreateForm.DonGia" class="text-danger small"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="CreateForm.TrangThai" class="form-label small fw-bold text-secondary">TRẠNG THÁI</label>
+                                <select asp-for="CreateForm.TrangThai" class="form-select">
+                                    <option value="1">Đang hoạt động</option>
+                                    <option value="0">Ngưng hoạt động</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="reset" class="btn btn-light border flex-fill">Làm mới</button>
+                            <button type="submit" class="btn btn-primary flex-fill fw-semibold">Tạo dịch vụ</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="@colTable">
+        <div class="app-card">
+            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>Danh Sách Dịch Vụ</span>
+                @if (!Model.CoQuyenQuanTri)
+                {
+                    <span class="badge bg-light text-secondary border">Chế độ xem bảng giá (Lễ tân)</span>
+                }
+            </div>
+
+            <form method="get" asp-action="Index" id="dichVuFilterForm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 50px;">STT</th>
+                                <th>Tên dịch vụ</th>
+                                <th>Nhóm</th>
+                                <th>ĐVT</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th>Trạng thái</th>
+                                @if (Model.CoQuyenQuanTri)
+                                {
+                                    <th class="text-center" style="width: 145px;">Thao tác</th>
+                                }
+                            </tr>
+                            <tr class="bg-white">
+                                <th></th>
+                                <th>
+                                    <div class="d-flex gap-1">
+                                        <input type="text"
+                                               name="tuKhoa"
+                                               value="@Model.TuKhoa"
+                                               class="form-control form-control-sm"
+                                               placeholder="Tìm tên dịch vụ..." />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Tìm</button>
+                                        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa</a>
+                                    </div>
+                                </th>
+                                <th>
+                                    <select name="nhomDichVuFilter" class="form-select form-select-sm">
+                                        <option value="">Tất cả nhóm</option>
+                                        @foreach (var nhom in Enum.GetValues<NhomDichVuEnum>())
+                                        {
+                                            var val = (int)nhom;
+                                            <option value="@val" selected="@(Model.NhomDichVuFilter == val)">@nhom.GetDescription()</option>
+                                        }
+                                    </select>
+                                </th>
+                                <th colspan="2"></th>
+                                <th>
+                                    <select name="trangThaiFilter" class="form-select form-select-sm">
+                                        <option value="">Tất cả</option>
+                                        <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động</option>
+                                        <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng</option>
+                                    </select>
+                                </th>
+                                @if (Model.CoQuyenQuanTri)
+                                {
+                                    <th></th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Items.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="@(Model.CoQuyenQuanTri ? 7 : 6)" class="text-center text-muted py-4">
+                                        Chưa có dịch vụ nào phù hợp điều kiện lọc.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                var stt = 0;
+                                foreach (var item in Model.Items)
+                                {
+                                    stt++;
+                                    var active = item.TrangThai == 1;
+                                    <tr>
+                                        <td class="text-muted">@stt</td>
+                                        <td class="fw-semibold text-dark">@item.TenDichVu</td>
+                                        <td class="small text-secondary">@EnumExtensions.GetNhomDichVuDescription(item.NhomDichVu)</td>
+                                        <td class="small text-muted">@(item.DonViTinh ?? "---")</td>
+                                        <td class="text-end fw-semibold text-primary">@((item.DonGia ?? 0m).ToString("#,##0")) đ</td>
+                                        <td>
+                                            @if (active)
+                                            {
+                                                <span class="status-pill-active">Hoạt động</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-pill-locked">Ngưng</span>
+                                            }
+                                        </td>
+                                        @if (Model.CoQuyenQuanTri)
+                                        {
+                                            <td class="text-center">
+                                                <div class="d-inline-flex gap-1">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-action-edit js-open-edit-dichvu"
+                                                            data-id="@item.DichVuId"
+                                                            data-ten="@item.TenDichVu"
+                                                            data-nhom="@(item.NhomDichVu ?? 1)"
+                                                            data-dvt="@item.DonViTinh"
+                                                            data-dongia="@(item.DonGia ?? 0)"
+                                                            data-trangthai="@(item.TrangThai ?? 1)">
+                                                        Sửa
+                                                    </button>
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-action-lock js-open-delete-dichvu"
+                                                            data-id="@item.DichVuId"
+                                                            data-ten="@item.TenDichVu">
+                                                        Xóa
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if (Model.CoQuyenQuanTri)
+{
+    <div class="modal fade" id="editDichVuModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="Edit" method="post" id="editDichVuForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Cập nhật dịch vụ</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="editDichVuError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="DichVuId" id="editDichVuId" />
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-secondary">TÊN DỊCH VỤ <span class="text-danger">*</span></label>
+                            <input type="text" name="TenDichVu" id="editTenDichVu" class="form-control" maxlength="100" required />
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">NHÓM DỊCH VỤ</label>
+                                <select name="NhomDichVu" id="editNhomDichVu" class="form-select">
+                                    @foreach (var nhom in Enum.GetValues<NhomDichVuEnum>())
+                                    {
+                                        <option value="@((int)nhom)">@nhom.GetDescription()</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">ĐƠN VỊ TÍNH</label>
+                                <input type="text" name="DonViTinh" id="editDonViTinh" class="form-control" maxlength="30" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-0">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">ĐƠN GIÁ (Đ)</label>
+                                <input type="number" name="DonGia" id="editDonGia" class="form-control" min="0" step="1" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">TRẠNG THÁI</label>
+                                <select name="TrangThai" id="editDichVuTrangThai" class="form-select">
+                                    <option value="1">Đang hoạt động</option>
+                                    <option value="0">Ngưng hoạt động</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary fw-semibold" id="editDichVuSubmitBtn">Lưu thay đổi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="deleteDichVuModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <form asp-action="Delete" method="post" id="deleteDichVuForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold text-danger">Xác nhận xóa</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="deleteDichVuError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="dichVuId" id="deleteDichVuId" />
+                        <p class="mb-0 small">
+                            Bạn có chắc muốn xóa dịch vụ <strong id="deleteDichVuName"></strong>?
+                            Dịch vụ đã phát sinh hóa đơn sẽ không thể xóa.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-sm btn-danger fw-semibold" id="deleteDichVuSubmitBtn">Xóa</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/dich-vu.js" asp-append-version="true"></script>
+}

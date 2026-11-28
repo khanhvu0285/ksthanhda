@@ -1,0 +1,142 @@
+using Hotel.Common;
+using Hotel.Data.Repositories;
+using Hotel.Models.Entities;
+using Hotel.Models.ViewModels.LoaiPhongs;
+
+namespace Hotel.Services;
+
+public sealed class LoaiPhongService : ILoaiPhongService
+{
+    private readonly ILoaiPhongRepository _loaiPhongs;
+    private readonly IUserAccountRepository _userAccounts;
+    private readonly CurrentUserRoleCache _roleCache;
+    private readonly RoleScopeResolver _roleScopeResolver;
+
+    public LoaiPhongService(
+        ILoaiPhongRepository loaiPhongs,
+        IUserAccountRepository userAccounts,
+        CurrentUserRoleCache roleCache,
+        RoleScopeResolver roleScopeResolver)
+    {
+        _loaiPhongs = loaiPhongs;
+        _userAccounts = userAccounts;
+        _roleCache = roleCache;
+        _roleScopeResolver = roleScopeResolver;
+    }
+
+    public async Task<Result<LoaiPhongIndexViewModel>> GetIndexAsync(
+        string currentUser,
+        string? tuKhoa,
+        int? trangThaiFilter,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<LoaiPhongIndexViewModel>.Fail(403, "Bạn không có quyền xem danh mục loại phòng.");
+        }
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+
+        var items = await _loaiPhongs.GetListLoaiPhongAsync(
+            tuKhoa?.Trim(),
+            trangThaiFilter,
+            cancellationToken: cancellationToken);
+
+        var vm = new LoaiPhongIndexViewModel
+        {
+            Items = items,
+            TuKhoa = tuKhoa?.Trim(),
+            TrangThaiFilter = trangThaiFilter,
+            CoQuyenQuanTri = isAdmin,
+            CreateForm = new LoaiPhongSaveViewModel()
+        };
+
+        return Result<LoaiPhongIndexViewModel>.Ok(vm);
+    }
+
+    public async Task<Result<Guid>> SaveAsync(
+        string currentUser,
+        LoaiPhongSaveViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result<Guid>.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép thêm hoặc sửa loại phòng.");
+        }
+
+        var ten = model.TenLoaiPhong?.Trim();
+        if (string.IsNullOrWhiteSpace(ten))
+        {
+            return Result<Guid>.Fail(400, "Vui lòng nhập tên loại phòng.");
+        }
+
+        var trangThai = Enum.IsDefined(typeof(TrangThaiLoaiPhongEnum), model.TrangThai)
+            ? model.TrangThai
+            : (int)TrangThaiLoaiPhongEnum.HoatDong;
+
+        var entity = new LoaiPhong
+        {
+            LoaiPhongId = model.LoaiPhongId,
+            TenLoaiPhong = ten,
+            GiaGio = model.GiaGio,
+            GiaQuaDem = model.GiaQuaDem,
+            GiaNgay = model.GiaNgay,
+            GiaPhuThuQuaGio = model.GiaPhuThuQuaGio,
+            SoKhachToiDa = model.SoKhachToiDa,
+            MoTa = model.MoTa?.Trim(),
+            TrangThai = trangThai,
+            CurrentUser = currentUser
+        };
+
+        if (model.LoaiPhongId is null || model.LoaiPhongId == Guid.Empty)
+        {
+            return await _loaiPhongs.CreateItemLoaiPhongAsync(entity, cancellationToken: cancellationToken);
+        }
+
+        var existing = await _loaiPhongs.GetItemLoaiPhongAsync(model.LoaiPhongId.Value, cancellationToken: cancellationToken);
+        if (existing is null)
+        {
+            return Result<Guid>.Fail(404, "Không tìm thấy loại phòng cần cập nhật.");
+        }
+
+        var updateRes = await _loaiPhongs.UpdateItemLoaiPhongAsync(entity, cancellationToken: cancellationToken);
+        return updateRes.Success
+            ? Result<Guid>.Ok(model.LoaiPhongId.Value, updateRes.Message)
+            : Result<Guid>.Fail(updateRes.Code, updateRes.Message ?? "Không thể cập nhật loại phòng.", updateRes.Errors);
+    }
+
+    public async Task<Result> DeleteAsync(
+        string currentUser,
+        Guid loaiPhongId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép xóa loại phòng.");
+        }
+
+        if (loaiPhongId == Guid.Empty)
+        {
+            return Result.Fail(400, "Mã loại phòng không hợp lệ.");
+        }
+
+        var existing = await _loaiPhongs.GetItemLoaiPhongAsync(loaiPhongId, cancellationToken: cancellationToken);
+        if (existing is null)
+        {
+            return Result.Fail(404, "Không tìm thấy loại phòng cần xóa.");
+        }
+
+        return await _loaiPhongs.DeleteItemLoaiPhongAsync(loaiPhongId, cancellationToken: cancellationToken);
+    }
+
+    private async Task<bool> IsAdminAsync(string currentUser, CancellationToken cancellationToken)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All) return false;
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        return roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+    }
+}

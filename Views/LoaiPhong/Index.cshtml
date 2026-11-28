@@ -1,0 +1,326 @@
+@model Hotel.Models.ViewModels.LoaiPhongs.LoaiPhongIndexViewModel
+@{
+    ViewData["Title"] = "Quản lý loại phòng & bảng giá";
+    var colTable = Model.CoQuyenQuanTri ? "col-12 col-lg-8" : "col-12";
+}
+
+<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span>DANH MỤC LOẠI PHÒNG &amp; BẢNG GIÁ NIÊM YẾT</span>
+    <span class="total-badge">Tổng: @Model.Items.Count loại phòng</span>
+</div>
+
+<div class="row g-3 align-items-start">
+    @if (Model.CoQuyenQuanTri)
+    {
+        <!-- Cột trái: Thêm mới loại phòng (Admin) -->
+        <div class="col-12 col-lg-4">
+            <div class="app-card">
+                <div class="app-card-header">
+                    Thêm loại phòng mới
+                </div>
+                <div class="p-3">
+                    <form asp-action="Create" method="post" id="createLoaiPhongForm">
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="CreateForm.TenLoaiPhong" class="form-label small fw-bold text-secondary">
+                                TÊN LOẠI PHÒNG <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="CreateForm.TenLoaiPhong"
+                                   class="form-control"
+                                   autocomplete="off"
+                                   placeholder="VD: Standard Đơn, Deluxe View Biển..." />
+                            <span asp-validation-for="CreateForm.TenLoaiPhong" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label asp-for="CreateForm.GiaGio" class="form-label small fw-bold text-secondary">GIÁ GIỜ (Đ)</label>
+                                <input asp-for="CreateForm.GiaGio" type="number" min="0" step="1" class="form-control" />
+                                <span asp-validation-for="CreateForm.GiaGio" class="text-danger small"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="CreateForm.GiaQuaDem" class="form-label small fw-bold text-secondary">GIÁ QUA ĐÊM (Đ)</label>
+                                <input asp-for="CreateForm.GiaQuaDem" type="number" min="0" step="1" class="form-control" />
+                                <span asp-validation-for="CreateForm.GiaQuaDem" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label asp-for="CreateForm.GiaNgay" class="form-label small fw-bold text-secondary">GIÁ NGÀY (Đ)</label>
+                                <input asp-for="CreateForm.GiaNgay" type="number" min="0" step="1" class="form-control" />
+                                <span asp-validation-for="CreateForm.GiaNgay" class="text-danger small"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="CreateForm.GiaPhuThuQuaGio" class="form-label small fw-bold text-secondary">PHỤ THU QUÁ GIỜ (Đ)</label>
+                                <input asp-for="CreateForm.GiaPhuThuQuaGio" type="number" min="0" step="1" class="form-control" />
+                                <span asp-validation-for="CreateForm.GiaPhuThuQuaGio" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label asp-for="CreateForm.SoKhachToiDa" class="form-label small fw-bold text-secondary">SỐ KHÁCH TỐI ĐA</label>
+                                <input asp-for="CreateForm.SoKhachToiDa" type="number" min="1" max="50" class="form-control" />
+                                <span asp-validation-for="CreateForm.SoKhachToiDa" class="text-danger small"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="CreateForm.TrangThai" class="form-label small fw-bold text-secondary">TRẠNG THÁI</label>
+                                <select asp-for="CreateForm.TrangThai" class="form-select">
+                                    <option value="1">Đang hoạt động</option>
+                                    <option value="0">Ngưng hoạt động</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="CreateForm.MoTa" class="form-label small fw-bold text-secondary">MÔ TẢ</label>
+                            <textarea asp-for="CreateForm.MoTa" rows="2" class="form-control" placeholder="Tiện nghi, loại giường, diện tích..."></textarea>
+                            <span asp-validation-for="CreateForm.MoTa" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="reset" class="btn btn-light border flex-fill">Làm mới</button>
+                            <button type="submit" class="btn btn-primary flex-fill fw-semibold">Tạo loại phòng</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Cột phải: Danh sách loại phòng -->
+    <div class="@colTable">
+        <div class="app-card">
+            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span>Danh Sách Loại Phòng</span>
+                @if (!Model.CoQuyenQuanTri)
+                {
+                    <span class="badge bg-light text-secondary border">Chế độ xem bảng giá (Lễ tân)</span>
+                }
+            </div>
+
+            <form method="get" asp-action="Index" id="loaiPhongFilterForm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 50px;">STT</th>
+                                <th>Tên loại phòng</th>
+                                <th class="text-end">Giá giờ</th>
+                                <th class="text-end">Qua đêm</th>
+                                <th class="text-end">Giá ngày</th>
+                                <th class="text-end">Phụ thu quá giờ</th>
+                                <th class="text-center">Khách</th>
+                                <th>Trạng thái</th>
+                                @if (Model.CoQuyenQuanTri)
+                                {
+                                    <th class="text-center" style="width: 145px;">Thao tác</th>
+                                }
+                            </tr>
+                            <tr class="bg-white">
+                                <th></th>
+                                <th colspan="6">
+                                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                                        <input type="text"
+                                               name="tuKhoa"
+                                               value="@Model.TuKhoa"
+                                               class="form-control form-control-sm"
+                                               style="max-width: 280px;"
+                                               placeholder="Tìm tên loại phòng hoặc mô tả..." />
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Tìm kiếm</button>
+                                        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
+                                    </div>
+                                </th>
+                                <th>
+                                    <select name="trangThaiFilter" class="form-select form-select-sm">
+                                        <option value="">Tất cả</option>
+                                        <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động</option>
+                                        <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng</option>
+                                    </select>
+                                </th>
+                                @if (Model.CoQuyenQuanTri)
+                                {
+                                    <th></th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Items.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="@(Model.CoQuyenQuanTri ? 9 : 8)" class="text-center text-muted py-4">
+                                        Chưa có loại phòng nào phù hợp điều kiện lọc.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                var stt = 0;
+                                foreach (var item in Model.Items)
+                                {
+                                    stt++;
+                                    var active = item.TrangThai == 1;
+                                    <tr>
+                                        <td class="text-muted">@stt</td>
+                                        <td>
+                                            <div class="fw-semibold text-dark">@item.TenLoaiPhong</div>
+                                            @if (!string.IsNullOrWhiteSpace(item.MoTa))
+                                            {
+                                                <div class="small text-muted">@item.MoTa</div>
+                                            }
+                                        </td>
+                                        <td class="text-end fw-medium">@((item.GiaGio ?? 0m).ToString("#,##0")) đ</td>
+                                        <td class="text-end fw-medium">@((item.GiaQuaDem ?? 0m).ToString("#,##0")) đ</td>
+                                        <td class="text-end fw-semibold text-primary">@((item.GiaNgay ?? 0m).ToString("#,##0")) đ</td>
+                                        <td class="text-end text-muted">@((item.GiaPhuThuQuaGio ?? 0m).ToString("#,##0")) đ</td>
+                                        <td class="text-center">@(item.SoKhachToiDa ?? 2)</td>
+                                        <td>
+                                            @if (active)
+                                            {
+                                                <span class="status-pill-active">Hoạt động</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="status-pill-locked">Ngưng</span>
+                                            }
+                                        </td>
+                                        @if (Model.CoQuyenQuanTri)
+                                        {
+                                            <td class="text-center">
+                                                <div class="d-inline-flex gap-1">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-action-edit js-open-edit-loaiphong"
+                                                            data-id="@item.LoaiPhongId"
+                                                            data-ten="@item.TenLoaiPhong"
+                                                            data-giagio="@(item.GiaGio ?? 0)"
+                                                            data-giaquadem="@(item.GiaQuaDem ?? 0)"
+                                                            data-giangay="@(item.GiaNgay ?? 0)"
+                                                            data-giaphuthu="@(item.GiaPhuThuQuaGio ?? 0)"
+                                                            data-sokhach="@(item.SoKhachToiDa ?? 2)"
+                                                            data-mota="@item.MoTa"
+                                                            data-trangthai="@(item.TrangThai ?? 1)">
+                                                        Sửa
+                                                    </button>
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-action-lock js-open-delete-loaiphong"
+                                                            data-id="@item.LoaiPhongId"
+                                                            data-ten="@item.TenLoaiPhong">
+                                                        Xóa
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if (Model.CoQuyenQuanTri)
+{
+    <!-- Modal Sửa Loại Phòng -->
+    <div class="modal fade" id="editLoaiPhongModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="Edit" method="post" id="editLoaiPhongForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Cập nhật loại phòng</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="editLoaiPhongError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="LoaiPhongId" id="editLoaiPhongId" />
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-secondary">TÊN LOẠI PHÒNG <span class="text-danger">*</span></label>
+                            <input type="text" name="TenLoaiPhong" id="editTenLoaiPhong" class="form-control" maxlength="100" required />
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">GIÁ GIỜ (Đ)</label>
+                                <input type="number" name="GiaGio" id="editGiaGio" class="form-control" min="0" step="1" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">GIÁ QUA ĐÊM (Đ)</label>
+                                <input type="number" name="GiaQuaDem" id="editGiaQuaDem" class="form-control" min="0" step="1" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">GIÁ NGÀY (Đ)</label>
+                                <input type="number" name="GiaNgay" id="editGiaNgay" class="form-control" min="0" step="1" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">PHỤ THU QUÁ GIỜ (Đ)</label>
+                                <input type="number" name="GiaPhuThuQuaGio" id="editGiaPhuThuQuaGio" class="form-control" min="0" step="1" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">SỐ KHÁCH TỐI ĐA</label>
+                                <input type="number" name="SoKhachToiDa" id="editSoKhachToiDa" class="form-control" min="1" max="50" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">TRẠNG THÁI</label>
+                                <select name="TrangThai" id="editTrangThai" class="form-select">
+                                    <option value="1">Đang hoạt động</option>
+                                    <option value="0">Ngưng hoạt động</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="form-label small fw-bold text-secondary">MÔ TẢ</label>
+                            <textarea name="MoTa" id="editMoTa" rows="2" class="form-control" maxlength="500"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary fw-semibold" id="editLoaiPhongSubmitBtn">Lưu thay đổi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xóa Loại Phòng -->
+    <div class="modal fade" id="deleteLoaiPhongModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <form asp-action="Delete" method="post" id="deleteLoaiPhongForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold text-danger">Xác nhận xóa</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="deleteLoaiPhongError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="loaiPhongId" id="deleteLoaiPhongId" />
+                        <p class="mb-0 small">
+                            Bạn có chắc muốn xóa loại phòng <strong id="deleteLoaiPhongName"></strong>?
+                            Hệ thống sẽ chặn xóa nếu vẫn còn phòng thuộc loại này.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-sm btn-danger fw-semibold" id="deleteLoaiPhongSubmitBtn">Xóa</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/loai-phong.js" asp-append-version="true"></script>
+}

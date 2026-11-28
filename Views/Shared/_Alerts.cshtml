@@ -1,0 +1,40 @@
+@{
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+}
+
+<div id="hotelToastContainer" class="hotel-toast-container" aria-live="polite" aria-atomic="true">
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="hotel-toast hotel-toast-success" role="status" data-autohide="5000">
+            <div class="hotel-toast-content">
+                <div class="hotel-toast-icon" aria-hidden="true">&#10003;</div>
+                <div class="hotel-toast-text">
+                    <div class="hotel-toast-title">Thành công</div>
+                    <div class="hotel-toast-message">@successMessage</div>
+                </div>
+                <button type="button" class="btn-close hotel-toast-close" aria-label="Đóng"></button>
+            </div>
+            <div class="hotel-toast-progress-track">
+                <div class="hotel-toast-progress-bar"></div>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="hotel-toast hotel-toast-error" role="alert" data-autohide="5000">
+            <div class="hotel-toast-content">
+                <div class="hotel-toast-icon" aria-hidden="true">!</div>
+                <div class="hotel-toast-text">
+                    <div class="hotel-toast-title">Thông báo lỗi</div>
+                    <div class="hotel-toast-message">@errorMessage</div>
+                </div>
+                <button type="button" class="btn-close hotel-toast-close" aria-label="Đóng"></button>
+            </div>
+            <div class="hotel-toast-progress-track">
+                <div class="hotel-toast-progress-bar"></div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,462 @@
+using Hotel.Common;
+using Hotel.Data.Repositories;
+using Hotel.Infrastructure;
+using Hotel.Models.Entities;
+using Hotel.Models.ViewModels.CanhBaos;
+
+namespace Hotel.Services;
+
+public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
+{
+    private readonly ICanhBaoDoiSoatRepository _canhBaos;
+    private readonly IPhongRepository _phongs;
+    private readonly ILuuTruRepository _luuTrus;
+    private readonly IFolioRepository _folios;
+    private readonly ILichSuTrangThaiPhongRepository _lichSuTrangThaiPhongs;
+    private readonly IUserAccountRepository _userAccounts;
+    private readonly INhatKyService _nhatKy;
+    private readonly CurrentUserRoleCache _roleCache;
+    private readonly RoleScopeResolver _roleScopeResolver;
+    private readonly TransactionHelper _transactionHelper;
+
+    public CanhBaoDoiSoatService(
+        ICanhBaoDoiSoatRepository canhBaos,
+        IPhongRepository phongs,
+        ILuuTruRepository luuTrus,
+        IFolioRepository folios,
+        ILichSuTrangThaiPhongRepository lichSuTrangThaiPhongs,
+        IUserAccountRepository userAccounts,
+        INhatKyService nhatKy,
+        CurrentUserRoleCache roleCache,
+        RoleScopeResolver roleScopeResolver,
+        TransactionHelper transactionHelper)
+    {
+        _canhBaos = canhBaos;
+        _phongs = phongs;
+        _luuTrus = luuTrus;
+        _folios = folios;
+        _lichSuTrangThaiPhongs = lichSuTrangThaiPhongs;
+        _userAccounts = userAccounts;
+        _nhatKy = nhatKy;
+        _roleCache = roleCache;
+        _roleScopeResolver = roleScopeResolver;
+        _transactionHelper = transactionHelper;
+    }
+
+    public async Task<Result<VeSinhIndexViewModel>> GetVeSinhIndexAsync(
+        string currentUser,
+        int? tangFilter = null,
+        int? trangThaiFilter = null,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope == DataScope.None)
+        {
+            return Result<VeSinhIndexViewModel>.Fail(403, "Tài khoản chưa được cấp vai trò hợp lệ.");
+        }
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);
+        if (!isAdmin && !isHousekeeping)
+        {
+            return Result<VeSinhIndexViewModel>.Fail(403, "Chức năng Vệ sinh & Đối soát chỉ dành cho Buồng phòng hoặc Quản trị viên.");
+        }
+
+        var allRooms = await _phongs.GetListPhongAsync(cancellationToken: cancellationToken);
+        var activeRooms = allRooms
+            .Where(r => r.TrangThaiPhong != (int)TrangThaiPhongEnum.NgungSuDung)
+            .OrderBy(r => r.Tang ?? 0)
+            .ThenBy(r => r.SoPhong)
+            .ToList();
+
+        var filteredRooms = activeRooms
+            .Where(r => (!tangFilter.HasValue || r.Tang == tangFilter.Value)
+                        && (!trangThaiFilter.HasValue || r.TrangThaiPhong == trangThaiFilter.Value))
+            .Select(r => new Phong
+            {
+                PhongId = r.PhongId,
+                SoPhong = r.SoPhong,
+                Tang = r.Tang,
+                LoaiPhongId = r.LoaiPhongId,
+                TenLoaiPhong = r.TenLoaiPhong,
+                GiaGio = null,
+                GiaQuaDem = null,
+                GiaNgay = null,
+                TrangThaiPhong = r.TrangThaiPhong,
+                GhiChu = (!isAdmin && r.TrangThaiPhong == (int)TrangThaiPhongEnum.DangCoKhach)
+                    ? "Đang sử dụng (ẩn thông tin khách)"
+                    : r.GhiChu
+            })
+            .ToList();
+
+        var alerts = await _canhBaos.GetListCanhBaoDoiSoatAsync(cancellationToken: cancellationToken);
+        if (!isAdmin)
+        {
+            alerts = alerts
+                .Where(a => string.Equals(a.NguoiBao, currentUser, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
+        var histories = await _lichSuTrangThaiPhongs.GetListLichSuTrangThaiPhongAsync(cancellationToken: cancellationToken);
+        if (!isAdmin)
+        {
+            histories = histories
+                .Where(h => string.Equals(h.CreateBy, currentUser, StringComparison.OrdinalIgnoreCase))
+                .Take(20)
+                .ToList();
+        }
+        else
+        {
+            histories = histories.Take(30).ToList();
+        }
+
+        var roomOptions = activeRooms
+            .Where(r => r.PhongId.HasValue)
+            .Select(r => new SelectOptionItem(
+                r.PhongId!.Value.ToString(),
+                $"P.{r.SoPhong} (Tầng {r.Tang ?? 0}) — {EnumExtensions.GetTrangThaiPhongDescription(r.TrangThaiPhong)}"))
+            .ToList();
+
+        return Result<VeSinhIndexViewModel>.Ok(new VeSinhIndexViewModel
+        {
+            Rooms = filteredRooms,
+            Alerts = alerts,
+            Histories = histories,
+            RoomOptions = roomOptions,
+            TangFilter = tangFilter,
+            TrangThaiFilter = trangThaiFilter,
+            ChoDonCount = activeRooms.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.ChoDonPhong),
+            DangVeSinhCount = activeRooms.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.DangVeSinh),
+            SanSangCount = activeRooms.Count(r => r.TrangThaiPhong is (int)TrangThaiPhongEnum.SanSangDonKhach or (int)TrangThaiPhongEnum.PhongTrong),
+            BaoTriCount = activeRooms.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.DangBaoTri),
+            OpenAlertCount = alerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo),
+            CoQuyenQuanTri = isAdmin
+        });
+    }
+
+    public async Task<Result<Guid>> BaoBatThuongAsync(
+        string currentUser,
+        BaoBatThuongViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope == DataScope.None)
+        {
+            return Result<Guid>.Fail(403, "Tài khoản chưa được cấp vai trò hợp lệ.");
+        }
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);
+        if (!isAdmin && !isHousekeeping)
+        {
+            return Result<Guid>.Fail(403, "Chỉ Buồng phòng hoặc Quản trị viên mới được phép gửi báo cáo bất thường.");
+        }
+
+        if (model.PhongId == Guid.Empty || string.IsNullOrWhiteSpace(model.MoTa))
+        {
+            return Result<Guid>.Fail(400, "Vui lòng chọn phòng và nhập mô tả dấu hiệu bất thường.");
+        }
+
+        var loaiCanhBao = isAdmin && Enum.IsDefined(typeof(LoaiCanhBaoDoiSoatEnum), model.LoaiCanhBao)
+            ? model.LoaiCanhBao
+            : (int)LoaiCanhBaoDoiSoatEnum.UnexpectedOccupancy;
+
+        var mucDo = Enum.IsDefined(typeof(MucDoCanhBaoEnum), model.MucDo)
+            ? model.MucDo
+            : (int)MucDoCanhBaoEnum.Cao;
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var phong = await _phongs.GetItemPhongAsync(model.PhongId.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+        if (phong is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(404, "Không tìm thấy phòng cần báo cáo.");
+        }
+
+        var createRes = await _canhBaos.CreateItemCanhBaoDoiSoatAsync(
+            new CanhBaoDoiSoat
+            {
+                PhongId = model.PhongId,
+                LoaiCanhBao = loaiCanhBao,
+                MucDo = mucDo,
+                MoTa = model.MoTa.Trim(),
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!createRes.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return createRes;
+        }
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "CanhBaoDoiSoat",
+            createRes.Data,
+            "BaoCanhBaoDoiSoat",
+            $"Báo bất thường P.{phong.SoPhong} ({EnumExtensions.GetLoaiCanhBaoDescription(loaiCanhBao)}): {model.MoTa.Trim()}",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return createRes;
+    }
+
+    public async Task<Result<CanhBaoIndexViewModel>> GetCanhBaoIndexAsync(
+        string currentUser,
+        int? loaiFilter = null,
+        int? trangThaiFilter = null,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<CanhBaoIndexViewModel>.Fail(403, "Bạn không có quyền truy cập trung tâm cảnh báo đối soát.");
+        }
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+
+        var allAlerts = await _canhBaos.GetListCanhBaoDoiSoatAsync(cancellationToken: cancellationToken);
+        var filtered = allAlerts
+            .Where(a => (!loaiFilter.HasValue || a.LoaiCanhBao == loaiFilter.Value)
+                        && (!trangThaiFilter.HasValue || a.TrangThai == trangThaiFilter.Value))
+            .ToList();
+
+        var rooms = await _phongs.GetListPhongAsync(cancellationToken: cancellationToken);
+        var roomOptions = rooms
+            .Where(r => r.PhongId.HasValue && r.TrangThaiPhong != (int)TrangThaiPhongEnum.NgungSuDung)
+            .OrderBy(r => r.Tang ?? 0)
+            .ThenBy(r => r.SoPhong)
+            .Select(r => new SelectOptionItem(r.PhongId!.Value.ToString(), $"P.{r.SoPhong} — {EnumExtensions.GetTrangThaiPhongDescription(r.TrangThaiPhong)}"))
+            .ToList();
+
+        return Result<CanhBaoIndexViewModel>.Ok(new CanhBaoIndexViewModel
+        {
+            Alerts = filtered,
+            RoomOptions = roomOptions,
+            LoaiFilter = loaiFilter,
+            TrangThaiFilter = trangThaiFilter,
+            DangMoCount = allAlerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo),
+            DaXuLyCount = allAlerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.DaXuLy),
+            MucDoCaoCount = allAlerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo && a.MucDo == (int)MucDoCanhBaoEnum.Cao),
+            CoQuyenXuLy = isAdmin
+        });
+    }
+
+    public async Task<Result<string>> QuetDoiSoatHeThongAsync(
+        string currentUser,
+        CancellationToken cancellationToken = default)
+    {
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        {
+            return Result<string>.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép chạy quét đối soát hệ thống.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var rooms = await _phongs.GetListPhongAsync(transaction: tx.Transaction, connection: tx.Connection, cancellationToken: cancellationToken);
+        var activeStays = await _luuTrus.GetListLuuTruAsync(
+            trangThai: (int)TrangThaiLuuTruEnum.DangO,
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+        var folios = await _folios.GetListFolioAsync(transaction: tx.Transaction, connection: tx.Connection, cancellationToken: cancellationToken);
+        var openAlerts = await _canhBaos.GetListCanhBaoDoiSoatAsync(
+            trangThai: (int)TrangThaiCanhBaoEnum.DangMo,
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        var activeStayByPhong = activeStays
+            .Where(s => s.PhongId.HasValue)
+            .GroupBy(s => s.PhongId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var roomMap = rooms
+            .Where(r => r.PhongId.HasValue)
+            .ToDictionary(r => r.PhongId!.Value);
+
+        var activeKeys = new HashSet<(Guid PhongId, int Loai)>();
+        var createdOrUpdated = 0;
+        var autoResolved = 0;
+
+        async Task RaiseAsync(Guid phongId, int loai, int mucDo, string moTa)
+        {
+            activeKeys.Add((phongId, loai));
+            var res = await _canhBaos.CreateItemCanhBaoDoiSoatAsync(
+                new CanhBaoDoiSoat
+                {
+                    PhongId = phongId,
+                    LoaiCanhBao = loai,
+                    MucDo = mucDo,
+                    MoTa = moTa,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+            if (res.Success) createdOrUpdated++;
+        }
+
+        // 1. OccupiedWithoutActiveStay: Phong DangCoKhach nhung khong co LuuTru DangO
+        foreach (var room in rooms.Where(r => r.PhongId.HasValue && r.TrangThaiPhong == (int)TrangThaiPhongEnum.DangCoKhach))
+        {
+            var pid = room.PhongId!.Value;
+            if (!activeStayByPhong.ContainsKey(pid))
+            {
+                await RaiseAsync(
+                    pid,
+                    (int)LoaiCanhBaoDoiSoatEnum.OccupiedWithoutActiveStay,
+                    (int)MucDoCanhBaoEnum.Cao,
+                    $"P.{room.SoPhong} đang ở trạng thái 'Đang có khách' nhưng không có lượt lưu trú (Stay) đang hoạt động.");
+            }
+        }
+
+        // 2 & 3. ActiveStayRoomNotOccupied + OverdueCheckout
+        var nowLocal = DateTime.Now;
+        foreach (var stay in activeStays.Where(s => s.PhongId.HasValue))
+        {
+            var pid = stay.PhongId!.Value;
+            if (roomMap.TryGetValue(pid, out var room) && room.TrangThaiPhong != (int)TrangThaiPhongEnum.DangCoKhach)
+            {
+                await RaiseAsync(
+                    pid,
+                    (int)LoaiCanhBaoDoiSoatEnum.ActiveStayRoomNotOccupied,
+                    (int)MucDoCanhBaoEnum.Cao,
+                    $"P.{room.SoPhong} có lượt lưu trú đang ở (khách {stay.TenKhachHang}) nhưng trạng thái phòng đang là '{EnumExtensions.GetTrangThaiPhongDescription(room.TrangThaiPhong)}'.");
+            }
+
+            if (stay.GioTraDuKien.HasValue && stay.GioTraDuKien.Value < nowLocal)
+            {
+                await RaiseAsync(
+                    pid,
+                    (int)LoaiCanhBaoDoiSoatEnum.OverdueCheckout,
+                    (int)MucDoCanhBaoEnum.TrungBinh,
+                    $"P.{stay.SoPhong} (khách {stay.TenKhachHang}) đã quá giờ trả dự kiến ({stay.GioTraDuKien:HH:mm dd/MM/yyyy}).");
+            }
+        }
+
+        // 4. FolioBalanceMismatch
+        foreach (var f in folios.Where(x => x.PhongId.HasValue))
+        {
+            var expectedConNo = f.TongChiPhi - f.TongDaThu;
+            if (Math.Abs(expectedConNo - f.ConNo) > 1m || f.ConNo < 0m)
+            {
+                await RaiseAsync(
+                    f.PhongId!.Value,
+                    (int)LoaiCanhBaoDoiSoatEnum.FolioBalanceMismatch,
+                    (int)MucDoCanhBaoEnum.Cao,
+                    $"Folio P.{f.SoPhong} có sai lệch số dư: Chi phí {f.TongChiPhi:#,##0}đ - Đã thu {f.TongDaThu:#,##0}đ = {expectedConNo:#,##0}đ nhưng ConNo={f.ConNo:#,##0}đ.");
+            }
+        }
+
+        // Auto-resolve system alerts (LoaiCanhBao 2..5) when issue no longer exists.
+        // Never auto-resolve UnexpectedOccupancy (1) reported by Housekeeping.
+        foreach (var alert in openAlerts)
+        {
+            if (alert.CanhBaoId is null || alert.PhongId is null || alert.LoaiCanhBao is null) continue;
+            if (alert.LoaiCanhBao == (int)LoaiCanhBaoDoiSoatEnum.UnexpectedOccupancy) continue;
+
+            if (!activeKeys.Contains((alert.PhongId.Value, alert.LoaiCanhBao.Value)))
+            {
+                var upd = await _canhBaos.UpdateItemCanhBaoDoiSoatAsync(
+                    new CanhBaoDoiSoat
+                    {
+                        CanhBaoId = alert.CanhBaoId,
+                        TrangThai = (int)TrangThaiCanhBaoEnum.DaXuLy,
+                        GhiChuXuLy = "Hệ thống tự động đối soát: sai lệch đã được khắc phục.",
+                        CurrentUser = currentUser
+                    },
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+                if (upd.Success) autoResolved++;
+            }
+        }
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "CanhBaoDoiSoat",
+            Guid.Empty,
+            "QuetDoiSoatHeThong",
+            $"Quét đối soát toàn hệ thống: phát hiện/cập nhật {createdOrUpdated} cảnh báo, tự đóng {autoResolved} cảnh báo đã hết sai lệch.",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return Result<string>.Ok(
+            $"Quét xong: {createdOrUpdated} cảnh báo đang tồn tại, tự đóng {autoResolved} cảnh báo hệ thống đã khắc phục.",
+            $"Quét xong: ghi nhận/cập nhật {createdOrUpdated} cảnh báo, tự đóng {autoResolved} cảnh báo hệ thống.");
+    }
+
+    public async Task<Result> XuLyCanhBaoAsync(
+        string currentUser,
+        XuLyCanhBaoViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        {
+            return Result.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép đóng hoặc xác nhận xử lý cảnh báo đối soát.");
+        }
+
+        if (model.CanhBaoId == Guid.Empty || string.IsNullOrWhiteSpace(model.GhiChuXuLy))
+        {
+            return Result.Fail(400, "Vui lòng nhập ghi chú kết quả xử lý.");
+        }
+
+        var nextStatus = model.TrangThaiMoi is (int)TrangThaiCanhBaoEnum.DaXuLy or (int)TrangThaiCanhBaoEnum.BoQua
+            ? model.TrangThaiMoi
+            : (int)TrangThaiCanhBaoEnum.DaXuLy;
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var existing = await _canhBaos.GetItemCanhBaoDoiSoatAsync(model.CanhBaoId, tx.Transaction, tx.Connection, cancellationToken);
+        if (existing is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy cảnh báo đối soát.");
+        }
+
+        var upd = await _canhBaos.UpdateItemCanhBaoDoiSoatAsync(
+            new CanhBaoDoiSoat
+            {
+                CanhBaoId = model.CanhBaoId,
+                TrangThai = nextStatus,
+                GhiChuXuLy = model.GhiChuXuLy.Trim(),
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!upd.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return upd;
+        }
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "CanhBaoDoiSoat",
+            model.CanhBaoId,
+            "XuLyCanhBaoDoiSoat",
+            $"Đóng cảnh báo P.{existing.SoPhong} ({EnumExtensions.GetTrangThaiCanhBaoDescription(nextStatus)}): {model.GhiChuXuLy.Trim()}",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return upd;
+    }
+}
