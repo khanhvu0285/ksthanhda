@@ -2,86 +2,195 @@
 @using Hotel.Common
 @{
     ViewData["Title"] = "Danh sách phiếu tính tiền (Folio)";
+
+    var tongPhieu = Model.Items.Count;
+    var dangMo = Model.Items.Count(x => x.TrangThai != (int)TrangThaiFolioEnum.DaQuyetToan);
+    var daQuyetToan = Model.Items.Count(x => x.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan);
+    var tongConNo = Model.Items.Where(x => x.ConNo > 0).Sum(x => x.ConNo);
 }
 
-<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <div>PHIẾU TÍNH TIỀN &amp; CÔNG NỢ PHÒNG (FOLIO)</div>
-        <div class="small fw-normal opacity-75">Theo dõi tổng chi phí, số tiền đã thu và công nợ của mọi lượt khách lưu trú</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/folio.css" asp-append-version="true" />
+}
+
+<div class="fo-page">
+    <div class="fo-hero mb-3">
+        <div class="fo-hero-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <path d="M6 3h9l4 4v14H6z" />
+                <path d="M15 3v4h4" />
+                <path d="M9 11h6" />
+                <path d="M9 15h6" />
+                <path d="M9 19h3" />
+            </svg>
+        </div>
+        <div class="fo-hero-main">
+            <div class="fo-hero-title">Phiếu tính tiền &amp; Công nợ phòng (Folio)</div>
+            <div class="fo-hero-sub">Theo dõi tổng chi phí, số tiền đã thu và công nợ của mọi lượt khách lưu trú</div>
+        </div>
+        <div class="fo-hero-actions">
+            <span class="fo-count">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                </svg>
+                Tổng: <b>@tongPhieu</b> phiếu
+            </span>
+        </div>
     </div>
-    <span class="total-badge">Tổng: @Model.Items.Count phiếu</span>
-</div>
 
-<div class="app-card">
-    <form method="get" asp-action="Index" class="p-3 border-bottom bg-light row g-2 align-items-end">
-        <div class="col-6 col-md-3">
-            <label class="form-label small fw-bold text-secondary mb-1">NGÀY NGHIỆP VỤ</label>
-            <input type="date" name="ngayFilter" value="@(Model.NgayFilter?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+    <div class="fo-stats mb-3">
+        <div class="fo-stat">
+            <span class="fo-stat-icon tone-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M6 3h9l4 4v14H6z" />
+                    <path d="M15 3v4h4" />
+                    <path d="M9 12h6" />
+                    <path d="M9 16h6" />
+                </svg>
+            </span>
+            <div class="fo-stat-body">
+                <div class="fo-stat-label">Tổng phiếu</div>
+                <div class="fo-stat-value">@tongPhieu</div>
+            </div>
         </div>
-        <div class="col-6 col-md-3">
-            <label class="form-label small fw-bold text-secondary mb-1">TRẠNG THÁI</label>
-            <select name="trangThaiFilter" class="form-select form-select-sm">
-                <option value="">Tất cả</option>
-                <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đang mở</option>
-                <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã quyết toán</option>
-            </select>
+        <div class="fo-stat">
+            <span class="fo-stat-icon tone-lilac" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="8" />
+                    <path d="M12 8v4l2.5 2.5" />
+                </svg>
+            </span>
+            <div class="fo-stat-body">
+                <div class="fo-stat-label">Đang mở</div>
+                <div class="fo-stat-value">@dangMo</div>
+            </div>
         </div>
-        <div class="col-12 col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
-            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+        <div class="fo-stat">
+            <span class="fo-stat-icon tone-mint" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M5 12.5 10 17l9-10" />
+                </svg>
+            </span>
+            <div class="fo-stat-body">
+                <div class="fo-stat-label">Đã quyết toán</div>
+                <div class="fo-stat-value">@daQuyetToan</div>
+            </div>
         </div>
-    </form>
+        <div class="fo-stat">
+            <span class="fo-stat-icon tone-rose" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 3v18" />
+                    <path d="M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 3 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3" />
+                </svg>
+            </span>
+            <div class="fo-stat-body">
+                <div class="fo-stat-label">Tổng còn thiếu</div>
+                <div class="fo-stat-value">@tongConNo.ToString("#,##0") <small>đ</small></div>
+            </div>
+        </div>
+    </div>
 
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Phòng</th>
-                    <th>Khách hàng</th>
-                    <th>Ngày nghiệp vụ</th>
-                    <th>Xuất HĐ</th>
-                    <th class="text-end">Tổng chi phí</th>
-                    <th class="text-end">Đã thu</th>
-                    <th class="text-end">Còn thiếu</th>
-                    <th>Trạng thái</th>
-                    <th class="text-center">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Items.Count == 0)
-                {
+    <div class="fo-card">
+        <div class="fo-card-head">
+            <span class="fo-head-dot" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16" />
+                    <path d="M4 12h16" />
+                    <path d="M4 18h10" />
+                </svg>
+            </span>
+            <span>Danh sách phiếu Folio</span>
+            <span class="fo-total">@tongPhieu phiếu</span>
+        </div>
+
+        <form method="get" asp-action="Index" class="fo-filter row g-2 align-items-end">
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="ngayFilter">Ngày nghiệp vụ</label>
+                <input type="date" id="ngayFilter" name="ngayFilter" value="@(Model.NgayFilter?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="trangThaiFilter">Trạng thái</label>
+                <select id="trangThaiFilter" name="trangThaiFilter" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đang mở</option>
+                    <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã quyết toán</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table fo-table align-middle mb-0">
+                <thead>
                     <tr>
-                        <td colspan="9" class="text-center text-muted py-4">Chưa có phiếu Folio nào phù hợp.</td>
+                        <th>Phòng</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày nghiệp vụ</th>
+                        <th>Xuất HĐ</th>
+                        <th class="text-end">Tổng chi phí</th>
+                        <th class="text-end">Đã thu</th>
+                        <th class="text-end">Còn thiếu</th>
+                        <th>Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
                     </tr>
-                }
-                else
-                {
-                    foreach (var f in Model.Items)
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
                     {
                         <tr>
-                            <td class="fw-bold">P.@f.SoPhong</td>
-                            <td class="fw-semibold">@f.TenKhachHang</td>
-                            <td class="small">@(f.NgayNghiepVu?.ToString("dd/MM/yyyy"))</td>
-                            <td>
-                                <span class="badge @(f.CoXuatHoaDon ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis")">
-                                    @(f.CoXuatHoaDon ? "Có HĐ" : "Không HĐ")
-                                </span>
-                            </td>
-                            <td class="text-end fw-semibold">@f.TongChiPhi.ToString("#,##0") đ</td>
-                            <td class="text-end text-success fw-semibold">@f.TongDaThu.ToString("#,##0") đ</td>
-                            <td class="text-end fw-bold @(f.ConNo > 0 ? "text-danger" : "text-muted")">@f.ConNo.ToString("#,##0") đ</td>
-                            <td>
-                                <span class="badge @(f.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan ? "bg-success-subtle text-success-emphasis" : "bg-warning-subtle text-warning-emphasis")">
-                                    @(f.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan ? "Đã quyết toán" : "Đang mở")
-                                </span>
-                            </td>
-                            <td class="text-center">
-                                <a asp-action="ChiTiet" asp-route-id="@f.FolioId" class="btn btn-sm btn-primary">Mở chi tiết</a>
+                            <td colspan="9">
+                                <div class="fo-empty">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M6 3h9l4 4v14H6z" />
+                                        <path d="M15 3v4h4" />
+                                        <path d="M9 12h6" />
+                                        <path d="M9 16h6" />
+                                    </svg>
+                                    <div class="fo-empty-title">Chưa có phiếu Folio nào phù hợp</div>
+                                    <div class="fo-empty-sub">Thử đổi ngày nghiệp vụ hoặc bộ lọc trạng thái.</div>
+                                </div>
                             </td>
                         </tr>
                     }
-                }
-            </tbody>
-        </table>
+                    else
+                    {
+                        foreach (var f in Model.Items)
+                        {
+                            var isSettled = f.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan;
+                            <tr>
+                                <td>
+                                    <span class="fo-room-num">P.@f.SoPhong</span>
+                                </td>
+                                <td class="fo-guest-name">@f.TenKhachHang</td>
+                                <td class="fo-sub">@(f.NgayNghiepVu?.ToString("dd/MM/yyyy"))</td>
+                                <td>
+                                    <span class="fo-tag @(f.CoXuatHoaDon ? "fo-tag-invoice" : "fo-tag-noinvoice")">
+                                        @(f.CoXuatHoaDon ? "Có HĐ" : "Không HĐ")
+                                    </span>
+                                </td>
+                                <td class="text-end fo-money">@f.TongChiPhi.ToString("#,##0") đ</td>
+                                <td class="text-end fo-paid">@f.TongDaThu.ToString("#,##0") đ</td>
+                                <td class="text-end">
+                                    <span class="@(f.ConNo > 0 ? "fo-due" : "fo-sub")">@f.ConNo.ToString("#,##0") đ</span>
+                                </td>
+                                <td>
+                                    <span class="fo-pill @(isSettled ? "fo-pill-done" : "fo-pill-open")">
+                                        @(isSettled ? "Đã quyết toán" : "Đang mở")
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a asp-action="ChiTiet" asp-route-id="@f.FolioId" class="btn btn-sm btn-outline-primary fw-semibold">
+                                        Mở chi tiết
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

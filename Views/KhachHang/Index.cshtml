@@ -4,370 +4,468 @@
     ViewData["Title"] = "Quản lý khách hàng & CCCD";
 }
 
-<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <div>HỒ SƠ KHÁCH HÀNG &amp; LƯU TRỮ CCCD</div>
-        <div class="small fw-normal opacity-75">Quản lý thông tin khách lưu trú và ảnh CCCD 2 mặt (Chỉ Admin &amp; Lễ tân)</div>
-    </div>
-    <span class="total-badge">Tổng: @Model.Items.Count khách hàng</span>
-</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/khach-hang.css" asp-append-version="true" />
+}
 
-<div class="row g-3 align-items-start">
-    <!-- Cột trái: Thêm khách hàng mới (Admin & Lễ tân đều thêm được) -->
-    <div class="col-12 col-lg-4">
-        <div class="app-card">
-            <div class="app-card-header">Tiếp nhận / Thêm khách hàng</div>
-            <div class="p-3">
-                <form asp-action="Create" method="post" enctype="multipart/form-data" id="createKhachHangForm">
-                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
-
-                    <div class="mb-2">
-                        <label asp-for="CreateForm.HoTen" class="form-label small fw-bold text-secondary">
-                            HỌ VÀ TÊN <span class="text-danger">*</span>
-                        </label>
-                        <input asp-for="CreateForm.HoTen" class="form-control" autocomplete="off" placeholder="Nguyễn Văn A..." />
-                        <span asp-validation-for="CreateForm.HoTen" class="text-danger small"></span>
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label asp-for="CreateForm.SoDienThoai" class="form-label small fw-bold text-secondary">SỐ ĐIỆN THOẠI</label>
-                            <input asp-for="CreateForm.SoDienThoai" class="form-control" autocomplete="off" placeholder="09xx..." />
-                            <span asp-validation-for="CreateForm.SoDienThoai" class="text-danger small"></span>
-                        </div>
-                        <div class="col-6">
-                            <label asp-for="CreateForm.SoGiayTo" class="form-label small fw-bold text-secondary">SỐ CCCD / HỘ CHIẾU</label>
-                            <input asp-for="CreateForm.SoGiayTo" class="form-control" autocomplete="off" placeholder="079..." />
-                            <span asp-validation-for="CreateForm.SoGiayTo" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label asp-for="CreateForm.GioiTinh" class="form-label small fw-bold text-secondary">GIỚI TÍNH</label>
-                            <select asp-for="CreateForm.GioiTinh" class="form-select">
-                                <option value="1">Nam</option>
-                                <option value="2">Nữ</option>
-                                <option value="0">Khác</option>
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label asp-for="CreateForm.QuocTich" class="form-label small fw-bold text-secondary">QUỐC TỊCH</label>
-                            <input asp-for="CreateForm.QuocTich" class="form-control" value="Việt Nam" />
-                        </div>
-                    </div>
-
-                    <div class="mb-2">
-                        <label asp-for="CreateForm.FileCccdMatTruoc" class="form-label small fw-bold text-secondary">ẢNH CCCD MẶT TRƯỚC</label>
-                        <input asp-for="CreateForm.FileCccdMatTruoc" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                        <span asp-validation-for="CreateForm.FileCccdMatTruoc" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-2">
-                        <label asp-for="CreateForm.FileCccdMatSau" class="form-label small fw-bold text-secondary">ẢNH CCCD MẶT SAU</label>
-                        <input asp-for="CreateForm.FileCccdMatSau" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                        <span asp-validation-for="CreateForm.FileCccdMatSau" class="text-danger small"></span>
-                        <div class="form-text small">Hỗ trợ JPG, PNG, WEBP (tối đa 5MB/ảnh).</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label asp-for="CreateForm.GhiChu" class="form-label small fw-bold text-secondary">GHI CHÚ</label>
-                        <textarea asp-for="CreateForm.GhiChu" rows="2" class="form-control" placeholder="Lưu ý về khách..."></textarea>
-                        <span asp-validation-for="CreateForm.GhiChu" class="text-danger small"></span>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="reset" class="btn btn-light border flex-fill">Làm mới</button>
-                        <button type="submit" class="btn btn-primary flex-fill fw-semibold">Lưu khách hàng</button>
-                    </div>
-                </form>
+<div class="kh-page">
+    <!-- Thanh công cụ gọn: tiêu đề + tìm kiếm + lọc + thêm mới -->
+    <div class="kh-bar">
+        <div class="kh-bar-head">
+            <span class="kh-bar-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="9" cy="8" r="3.4" />
+                    <path d="M2.8 20.2a6.2 6.2 0 0 1 12.4 0" />
+                    <path d="M16.2 5.2a3 3 0 0 1 0 5.6" />
+                    <path d="M17.8 20.2a5.6 5.6 0 0 0-2-4.2" />
+                </svg>
+            </span>
+            <div class="kh-bar-text">
+                <div class="kh-bar-title">Khách hàng &amp; CCCD</div>
+                <div class="kh-bar-sub d-none d-md-block">Hồ sơ lưu trú · Chỉ Admin &amp; Lễ tân</div>
             </div>
+            <span class="kh-count">
+                <b>@Model.Items.Count</b> hồ sơ
+            </span>
         </div>
+
+        <form method="get" asp-action="Index" id="khachHangFilterForm" class="kh-tools">
+            <div class="kh-search">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.2-3.2" />
+                </svg>
+                <input type="text"
+                       name="tuKhoa"
+                       value="@Model.TuKhoa"
+                       class="form-control form-control-sm"
+                       aria-keyshortcuts="F3"
+                       placeholder="Tìm tên, SĐT, CCCD..." />
+            </div>
+            <select name="trangThaiFilter" class="form-select form-select-sm kh-status-filter" aria-label="Lọc trạng thái">
+                <option value="">Tất cả trạng thái</option>
+                <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động</option>
+                <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-primary kh-tool-btn">Tìm</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary kh-tool-btn" title="Xóa bộ lọc">Đặt lại</a>
+        </form>
+
+        <button type="button"
+                class="btn btn-primary kh-add-btn"
+                data-bs-toggle="modal"
+                data-bs-target="#createKhachHangModal"
+                aria-keyshortcuts="F2"
+                title="Thêm khách hàng (F2)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14" />
+                <path d="M5 12h14" />
+            </svg>
+            Thêm khách
+            <kbd>F2</kbd>
+        </button>
     </div>
 
-    <!-- Cột phải: Danh sách khách hàng -->
-    <div class="col-12 col-lg-8">
-        <div class="app-card">
-            <div class="app-card-header">Danh Sách Khách Hàng</div>
+    <!-- Bảng danh sách: vùng cuộn riêng, trang không cuộn -->
+    <div class="kh-board">
+        <div class="kh-board-head">
+            <span class="kh-head-dot" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M4 6h16" />
+                    <path d="M4 12h16" />
+                    <path d="M4 18h10" />
+                </svg>
+            </span>
+            Danh sách khách hàng
+            <span class="kh-keys d-none d-xl-inline-flex" aria-hidden="true">
+                <span><kbd>F2</kbd> Thêm</span>
+                <span><kbd>F3</kbd> Tìm</span>
+                <span><kbd>↑</kbd><kbd>↓</kbd> Chọn</span>
+                <span><kbd>Enter</kbd> Sửa</span>
+                <span><kbd>Del</kbd> Xóa</span>
+            </span>
+            <span class="kh-head-hint">@Model.Items.Count hồ sơ</span>
+        </div>
 
-            <form method="get" asp-action="Index" id="khachHangFilterForm">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th style="width: 48px;">STT</th>
-                                <th>Họ và tên</th>
-                                <th>Liên hệ / CCCD</th>
-                                <th>Ảnh CCCD</th>
-                                <th>Trạng thái</th>
-                                <th class="text-center" style="width: 170px;">Thao tác</th>
-                            </tr>
-                            <tr class="bg-white">
-                                <th></th>
-                                <th colspan="3">
-                                    <div class="d-flex gap-2 align-items-center flex-wrap">
-                                        <input type="text"
-                                               name="tuKhoa"
-                                               value="@Model.TuKhoa"
-                                               class="form-control form-control-sm"
-                                               style="max-width: 280px;"
-                                               placeholder="Tìm họ tên, SĐT hoặc số CCCD..." />
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Tìm kiếm</button>
-                                        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
-                                    </div>
-                                </th>
-                                <th>
-                                    <select name="trangThaiFilter" class="form-select form-select-sm">
-                                        <option value="">Tất cả</option>
-                                        <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động</option>
-                                        <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng</option>
-                                    </select>
-                                </th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if (Model.Items.Count == 0)
-                            {
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">
-                                        Chưa có hồ sơ khách hàng nào phù hợp.
-                                    </td>
-                                </tr>
-                            }
-                            else
-                            {
-                                var stt = 0;
-                                foreach (var item in Model.Items)
-                                {
-                                    stt++;
-                                    var active = item.TrangThai == 1;
-                                    var hasAnyCccd = item.CoCccdMatTruoc || item.CoCccdMatSau;
-                                    <tr>
-                                        <td class="text-muted">@stt</td>
-                                        <td>
-                                            <div class="fw-semibold text-dark">@item.HoTen</div>
-                                            <div class="small text-muted">
-                                                @EnumExtensions.GetGioiTinhDescription(item.GioiTinh) • @(item.QuocTich ?? "Việt Nam")
+        <div class="kh-table-wrap">
+            <table class="table table-hover align-middle mb-0 kh-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px;">STT</th>
+                        <th>Khách hàng</th>
+                        <th>Liên hệ</th>
+                        <th style="width: 84px;" class="text-center">CCCD</th>
+                        <th style="width: 112px;">Trạng thái</th>
+                        <th style="width: 104px;" class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6">
+                                <div class="kh-empty">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9" />
+                                        <path d="M9 10h.01" />
+                                        <path d="M15 10h.01" />
+                                        <path d="M9.5 15a3.5 3.5 0 0 1 5 0" />
+                                    </svg>
+                                    <div class="kh-empty-title">Chưa có hồ sơ khách hàng nào phù hợp</div>
+                                    <div class="kh-empty-sub">Thử đổi từ khóa hoặc thêm khách hàng mới.</div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        var stt = 0;
+                        foreach (var item in Model.Items)
+                        {
+                            stt++;
+                            var active = item.TrangThai == 1;
+                            var hasAnyCccd = item.CoCccdMatTruoc || item.CoCccdMatSau;
+                            var initial = string.IsNullOrWhiteSpace(item.HoTen) ? "?" : item.HoTen.Trim().Substring(0, 1).ToUpperInvariant();
+                            <tr style="animation-delay:@(Math.Min(stt, 12) * 30)ms" title="@item.GhiChu" data-kh-id="@item.KhachHangId">
+                                <td class="text-muted">@stt</td>
+                                <td>
+                                    <div class="kh-name">
+                                        <span class="kh-avatar tone-@((stt % 5) + 1)" aria-hidden="true">@initial</span>
+                                        <div class="kh-name-text">
+                                            <div class="kh-fullname">
+                                                @item.HoTen
+                                                <span class="kh-sub-inline">• @EnumExtensions.GetGioiTinhDescription(item.GioiTinh) • @(item.QuocTich ?? "Việt Nam")</span>
                                             </div>
                                             @if (!string.IsNullOrWhiteSpace(item.GhiChu))
                                             {
-                                                <div class="small text-muted fst-italic">@item.GhiChu</div>
+                                                <div class="kh-note">@item.GhiChu</div>
                                             }
-                                        </td>
-                                        <td>
-                                            <div class="small">SĐT: <strong>@(item.SoDienThoai ?? "---")</strong></div>
-                                            <div class="small text-muted">CCCD: @(item.SoGiayTo ?? "---")</div>
-                                        </td>
-                                        <td>
-                                            @if (hasAnyCccd)
-                                            {
-                                                <button type="button"
-                                                        class="btn btn-sm btn-outline-info js-open-cccd-modal"
-                                                        data-id="@item.KhachHangId"
-                                                        data-ten="@item.HoTen"
-                                                        data-front="@item.CoCccdMatTruoc.ToString().ToLowerInvariant()"
-                                                        data-back="@item.CoCccdMatSau.ToString().ToLowerInvariant()"
-                                                        data-imgurl="@Url.Action("AnhCccd", "KhachHang")">
-                                                    Xem CCCD
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <span class="small text-muted">Chưa tải ảnh</span>
-                                            }
-                                        </td>
-                                        <td>
-                                            @if (active)
-                                            {
-                                                <span class="status-pill-active">Hoạt động</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="status-pill-locked">Ngưng</span>
-                                            }
-                                        </td>
-                                        <td class="text-center">
-                                            <div class="d-inline-flex gap-1">
-                                                <button type="button"
-                                                        class="btn btn-sm btn-action-edit js-open-edit-khachhang"
-                                                        data-id="@item.KhachHangId"
-                                                        data-ten="@item.HoTen"
-                                                        data-sdt="@item.SoDienThoai"
-                                                        data-sogiayto="@item.SoGiayTo"
-                                                        data-gioitinh="@(item.GioiTinh ?? 1)"
-                                                        data-quoctich="@(item.QuocTich ?? "Việt Nam")"
-                                                        data-ghichu="@item.GhiChu"
-                                                        data-trangthai="@(item.TrangThai ?? 1)"
-                                                        data-front="@item.CoCccdMatTruoc.ToString().ToLowerInvariant()"
-                                                        data-back="@item.CoCccdMatSau.ToString().ToLowerInvariant()">
-                                                    Sửa
-                                                </button>
-                                                @if (Model.CoQuyenQuanTri)
-                                                {
-                                                    <button type="button"
-                                                            class="btn btn-sm btn-action-lock js-open-delete-khachhang"
-                                                            data-id="@item.KhachHangId"
-                                                            data-ten="@item.HoTen">
-                                                        Xóa
-                                                    </button>
-                                                }
-                                            </div>
-                                        </td>
-                                    </tr>
-                                }
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </form>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="kh-contact">
+                                        <span>@(item.SoDienThoai ?? "---")</span>
+                                        <span class="kh-dot-sep">•</span>
+                                        <span class="kh-code">@(item.SoGiayTo ?? "---")</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    @if (hasAnyCccd)
+                                    {
+                                        <button type="button"
+                                                class="kh-mini kh-mini-info js-open-cccd-modal"
+                                                title="Xem ảnh CCCD 2 mặt"
+                                                aria-label="Xem ảnh CCCD của @item.HoTen"
+                                                data-id="@item.KhachHangId"
+                                                data-ten="@item.HoTen"
+                                                data-front="@item.CoCccdMatTruoc.ToString().ToLowerInvariant()"
+                                                data-back="@item.CoCccdMatSau.ToString().ToLowerInvariant()"
+                                                data-imgurl="@Url.Action("AnhCccd", "KhachHang")">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                                                <circle cx="12" cy="12" r="3.2" />
+                                            </svg>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="kh-none" title="Chưa tải ảnh CCCD">—</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (active)
+                                    {
+                                        <span class="status-pill-active">Hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-pill-locked">Ngưng</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button"
+                                                class="kh-mini js-open-edit-khachhang"
+                                                title="Sửa hồ sơ"
+                                                aria-label="Sửa hồ sơ @item.HoTen"
+                                                data-id="@item.KhachHangId"
+                                                data-ten="@item.HoTen"
+                                                data-sdt="@item.SoDienThoai"
+                                                data-sogiayto="@item.SoGiayTo"
+                                                data-gioitinh="@(item.GioiTinh ?? 1)"
+                                                data-quoctich="@(item.QuocTich ?? "Việt Nam")"
+                                                data-ghichu="@item.GhiChu"
+                                                data-trangthai="@(item.TrangThai ?? 1)"
+                                                data-front="@item.CoCccdMatTruoc.ToString().ToLowerInvariant()"
+                                                data-back="@item.CoCccdMatSau.ToString().ToLowerInvariant()">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M4 20h4l10-10-4-4L4 16v4z" />
+                                                <path d="m13.5 6.5 4 4" />
+                                            </svg>
+                                        </button>
+                                        @if (Model.CoQuyenQuanTri)
+                                        {
+                                            <button type="button"
+                                                    class="kh-mini kh-mini-del js-open-delete-khachhang"
+                                                    title="Xóa khách hàng"
+                                                    aria-label="Xóa khách hàng @item.HoTen"
+                                                    data-id="@item.KhachHangId"
+                                                    data-ten="@item.HoTen">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M4 7h16" />
+                                                    <path d="M9 7V5h6v2" />
+                                                    <path d="M6.5 7l.8 12.2A1.8 1.8 0 0 0 9.1 21h5.8a1.8 1.8 0 0 0 1.8-1.8L17.5 7" />
+                                                </svg>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
         </div>
     </div>
-</div>
 
-<!-- Modal Xem Ảnh CCCD 2 mặt -->
-<div class="modal fade" id="viewCccdModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Ảnh CCCD — <span id="cccdKhachHangName"></span></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-            </div>
-            <div class="modal-body">
-                <div class="row g-3">
-                    <div class="col-12 col-md-6">
-                        <div class="border rounded-3 p-2 bg-light h-100 text-center">
-                            <div class="small fw-bold text-secondary mb-2">MẶT TRƯỚC</div>
-                            <img id="cccdFrontPreview" alt="CCCD mặt trước" class="img-fluid rounded d-none" />
-                            <div id="cccdFrontEmpty" class="text-muted small py-5 d-none">Chưa có ảnh mặt trước</div>
-                        </div>
-                    </div>
-                    <div class="col-12 col-md-6">
-                        <div class="border rounded-3 p-2 bg-light h-100 text-center">
-                            <div class="small fw-bold text-secondary mb-2">MẶT SAU</div>
-                            <img id="cccdBackPreview" alt="CCCD mặt sau" class="img-fluid rounded d-none" />
-                            <div id="cccdBackEmpty" class="text-muted small py-5 d-none">Chưa có ảnh mặt sau</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Đóng</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Modal Sửa Khách Hàng -->
-<div class="modal fade" id="editKhachHangModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <form asp-action="Edit" method="post" enctype="multipart/form-data" id="editKhachHangForm">
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Cập nhật hồ sơ khách hàng</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="editKhachHangError" class="alert alert-danger d-none py-2 small"></div>
-                    <input type="hidden" name="KhachHangId" id="editKhachHangId" />
-
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-secondary">HỌ VÀ TÊN <span class="text-danger">*</span></label>
-                        <input type="text" name="HoTen" id="editHoTen" class="form-control" maxlength="120" required />
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-secondary">SỐ ĐIỆN THOẠI</label>
-                            <input type="text" name="SoDienThoai" id="editSoDienThoai" class="form-control" maxlength="20" />
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-secondary">SỐ CCCD / HỘ CHIẾU</label>
-                            <input type="text" name="SoGiayTo" id="editSoGiayTo" class="form-control" maxlength="30" />
-                        </div>
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-4">
-                            <label class="form-label small fw-bold text-secondary">GIỚI TÍNH</label>
-                            <select name="GioiTinh" id="editGioiTinh" class="form-select">
-                                <option value="1">Nam</option>
-                                <option value="2">Nữ</option>
-                                <option value="0">Khác</option>
-                            </select>
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label small fw-bold text-secondary">QUỐC TỊCH</label>
-                            <input type="text" name="QuocTich" id="editQuocTich" class="form-control" maxlength="60" />
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label small fw-bold text-secondary">TRẠNG THÁI</label>
-                            <select name="TrangThai" id="editKhachHangTrangThai" class="form-select">
-                                <option value="1">Hoạt động</option>
-                                <option value="0">Ngưng</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-secondary">
-                                ĐỔI ẢNH MẶT TRƯỚC <span id="editFrontStatus" class="text-primary fw-normal"></span>
-                            </label>
-                            <input type="file" name="FileCccdMatTruoc" id="editFileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-secondary">
-                                ĐỔI ẢNH MẶT SAU <span id="editBackStatus" class="text-primary fw-normal"></span>
-                            </label>
-                            <input type="file" name="FileCccdMatSau" id="editFileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                        </div>
-                        <div class="form-text small">Để trống nếu muốn giữ nguyên ảnh CCCD cũ.</div>
-                    </div>
-
-                    <div class="mb-0">
-                        <label class="form-label small fw-bold text-secondary">GHI CHÚ</label>
-                        <textarea name="GhiChu" id="editKhachHangGhiChu" rows="2" class="form-control" maxlength="500"></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary fw-semibold" id="editKhachHangSubmitBtn">Lưu thay đổi</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-@if (Model.CoQuyenQuanTri)
-{
-    <div class="modal fade" id="deleteKhachHangModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
+    <!-- Modal Thêm khách hàng -->
+    <div class="modal fade" id="createKhachHangModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
-                <form asp-action="Delete" method="post" id="deleteKhachHangForm">
+                <form asp-action="Create" method="post" enctype="multipart/form-data" id="createKhachHangForm">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold text-danger">Xác nhận xóa</h5>
+                        <h5 class="modal-title fw-bold">Tiếp nhận / Thêm khách hàng</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
-                        <div id="deleteKhachHangError" class="alert alert-danger d-none py-2 small"></div>
-                        <input type="hidden" name="khachHangId" id="deleteKhachHangId" />
-                        <p class="mb-0 small">
-                            Bạn có chắc muốn xóa khách hàng <strong id="deleteKhachHangName"></strong>?
-                            Hệ thống chặn xóa nếu khách đã từng đặt phòng hoặc lưu trú.
-                        </p>
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-8">
+                                <label asp-for="CreateForm.HoTen" class="form-label">
+                                    Họ và tên <span class="text-danger">*</span>
+                                </label>
+                                <input asp-for="CreateForm.HoTen" class="form-control form-control-sm" autocomplete="off" placeholder="Nguyễn Văn A..." />
+                                <span asp-validation-for="CreateForm.HoTen" class="text-danger small"></span>
+                            </div>
+                            <div class="col-4">
+                                <label asp-for="CreateForm.GioiTinh" class="form-label">Giới tính</label>
+                                <select asp-for="CreateForm.GioiTinh" class="form-select form-select-sm">
+                                    <option value="1">Nam</option>
+                                    <option value="2">Nữ</option>
+                                    <option value="0">Khác</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <label asp-for="CreateForm.SoDienThoai" class="form-label">Số điện thoại</label>
+                                <input asp-for="CreateForm.SoDienThoai" class="form-control form-control-sm" autocomplete="off" placeholder="09xx..." />
+                                <span asp-validation-for="CreateForm.SoDienThoai" class="text-danger small"></span>
+                            </div>
+                            <div class="col-4">
+                                <label asp-for="CreateForm.SoGiayTo" class="form-label">Số CCCD / Hộ chiếu</label>
+                                <input asp-for="CreateForm.SoGiayTo" class="form-control form-control-sm" autocomplete="off" placeholder="079..." />
+                                <span asp-validation-for="CreateForm.SoGiayTo" class="text-danger small"></span>
+                            </div>
+                            <div class="col-4">
+                                <label asp-for="CreateForm.QuocTich" class="form-label">Quốc tịch</label>
+                                <input asp-for="CreateForm.QuocTich" class="form-control form-control-sm" value="Việt Nam" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label asp-for="CreateForm.FileCccdMatTruoc" class="form-label">Ảnh CCCD mặt trước</label>
+                                <input asp-for="CreateForm.FileCccdMatTruoc" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                <span asp-validation-for="CreateForm.FileCccdMatTruoc" class="text-danger small"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="CreateForm.FileCccdMatSau" class="form-label">Ảnh CCCD mặt sau</label>
+                                <input asp-for="CreateForm.FileCccdMatSau" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                <span asp-validation-for="CreateForm.FileCccdMatSau" class="text-danger small"></span>
+                            </div>
+                            <div class="form-text small">Hỗ trợ JPG, PNG, WEBP (tối đa 5MB/ảnh).</div>
+                        </div>
+
+                        <div class="mb-0">
+                            <label asp-for="CreateForm.GhiChu" class="form-label">Ghi chú</label>
+                            <textarea asp-for="CreateForm.GhiChu" rows="2" class="form-control form-control-sm" placeholder="Lưu ý về khách..."></textarea>
+                            <span asp-validation-for="CreateForm.GhiChu" class="text-danger small"></span>
+                        </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Đóng</button>
-                        <button type="submit" class="btn btn-sm btn-danger fw-semibold" id="deleteKhachHangSubmitBtn">Xóa</button>
+                        <span class="kh-modal-hint d-none d-sm-inline me-auto">
+                            <kbd>Ctrl</kbd> + <kbd>Enter</kbd> để lưu
+                        </span>
+                        <button type="reset" class="btn btn-sm btn-light border">Làm mới</button>
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold">Lưu khách hàng</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
-}
+
+    <!-- Modal Xem Ảnh CCCD 2 mặt -->
+    <div class="modal fade" id="viewCccdModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Ảnh CCCD — <span id="cccdKhachHangName"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <div class="kh-img-slot">
+                                <div class="kh-img-label">MẶT TRƯỚC</div>
+                                <img id="cccdFrontPreview" alt="CCCD mặt trước" class="img-fluid d-none" />
+                                <div id="cccdFrontEmpty" class="text-muted small py-5 d-none">Chưa có ảnh mặt trước</div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="kh-img-slot">
+                                <div class="kh-img-label">MẶT SAU</div>
+                                <img id="cccdBackPreview" alt="CCCD mặt sau" class="img-fluid d-none" />
+                                <div id="cccdBackEmpty" class="text-muted small py-5 d-none">Chưa có ảnh mặt sau</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Sửa Khách Hàng -->
+    <div class="modal fade" id="editKhachHangModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data" id="editKhachHangForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Cập nhật hồ sơ khách hàng</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="editKhachHangError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="KhachHangId" id="editKhachHangId" />
+
+                        <div class="mb-2">
+                            <label class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                            <input type="text" name="HoTen" id="editHoTen" class="form-control" maxlength="120" required />
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label">Số điện thoại</label>
+                                <input type="text" name="SoDienThoai" id="editSoDienThoai" class="form-control" maxlength="20" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Số CCCD / Hộ chiếu</label>
+                                <input type="text" name="SoGiayTo" id="editSoGiayTo" class="form-control" maxlength="30" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <label class="form-label">Giới tính</label>
+                                <select name="GioiTinh" id="editGioiTinh" class="form-select">
+                                    <option value="1">Nam</option>
+                                    <option value="2">Nữ</option>
+                                    <option value="0">Khác</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Quốc tịch</label>
+                                <input type="text" name="QuocTich" id="editQuocTich" class="form-control" maxlength="60" />
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label">Trạng thái</label>
+                                <select name="TrangThai" id="editKhachHangTrangThai" class="form-select">
+                                    <option value="1">Hoạt động</option>
+                                    <option value="0">Ngưng</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label">
+                                    Đổi ảnh mặt trước <span id="editFrontStatus" class="text-primary fw-normal"></span>
+                                </label>
+                                <input type="file" name="FileCccdMatTruoc" id="editFileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">
+                                    Đổi ảnh mặt sau <span id="editBackStatus" class="text-primary fw-normal"></span>
+                                </label>
+                                <input type="file" name="FileCccdMatSau" id="editFileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                            </div>
+                            <div class="form-text small">Để trống nếu muốn giữ nguyên ảnh CCCD cũ.</div>
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="form-label">Ghi chú</label>
+                            <textarea name="GhiChu" id="editKhachHangGhiChu" rows="2" class="form-control" maxlength="500"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <span class="kh-modal-hint d-none d-sm-inline me-auto">
+                            <kbd>Ctrl</kbd> + <kbd>Enter</kbd> để lưu
+                        </span>
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary fw-semibold" id="editKhachHangSubmitBtn">Lưu thay đổi</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.CoQuyenQuanTri)
+    {
+        <div class="modal fade" id="deleteKhachHangModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content">
+                    <form asp-action="Delete" method="post" id="deleteKhachHangForm">
+                        <div class="modal-header">
+                            <h5 class="modal-title fw-bold text-danger">Xác nhận xóa</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div id="deleteKhachHangError" class="alert alert-danger d-none py-2 small"></div>
+                            <input type="hidden" name="khachHangId" id="deleteKhachHangId" />
+                            <p class="mb-0 small">
+                                Bạn có chắc muốn xóa khách hàng <strong id="deleteKhachHangName"></strong>?
+                                Hệ thống chặn xóa nếu khách đã từng đặt phòng hoặc lưu trú.
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Đóng</button>
+                            <button type="submit" class="btn btn-sm btn-danger fw-semibold" id="deleteKhachHangSubmitBtn">Xóa</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/khach-hang.js" asp-append-version="true"></script>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <script>
+            window.addEventListener('DOMContentLoaded', function () {
+                var el = document.getElementById('createKhachHangModal');
+                if (el && window.bootstrap && window.bootstrap.Modal) {
+                    window.bootstrap.Modal.getOrCreateInstance(el).show();
+                }
+            });
+        </script>
+    }
 }

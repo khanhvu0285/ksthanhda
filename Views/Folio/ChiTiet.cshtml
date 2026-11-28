@@ -8,474 +8,585 @@
     var isCompleted = !isStaying && Model.Folio.ConNo == 0m;
 }
 
-<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <div>PHIẾU TÍNH TIỀN (FOLIO) — P.@Model.Folio.SoPhong</div>
-        <div class="small fw-normal opacity-75">
-            Khách: @Model.Folio.TenKhachHang • @(Model.LuuTru.GioNhanPhong?.ToString("HH:mm dd/MM/yyyy")) •
-            @(Model.Folio.CoXuatHoaDon ? "Có xuất hóa đơn" : "Không xuất hóa đơn")
-        </div>
-    </div>
-    <div class="d-flex gap-2">
-        <a asp-action="Index" class="btn btn-sm btn-light text-primary fw-semibold">Danh sách Folio</a>
-        @if (isStaying)
-        {
-            <button type="button"
-                    class="btn btn-sm btn-danger fw-semibold js-open-folio-checkout"
-                    data-luutruid="@Model.LuuTru.LuuTruId"
-                    data-conno="@Model.Folio.ConNo">
-                Trả phòng (Check-out)
-            </button>
-        }
-    </div>
-</div>
-
-<!-- Tổng kết 3 thẻ KPI -->
-<div class="row g-3 mb-3">
-    <div class="col-12 col-md-4">
-        <div class="app-card p-3 border-start border-4 border-primary">
-            <div class="small text-muted fw-semibold">TỔNG CHI PHÍ PHÁT SINH</div>
-            <div class="fs-4 fw-bold text-primary">@Model.Folio.TongChiPhi.ToString("#,##0") đ</div>
-        </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="app-card p-3 border-start border-4 border-success">
-            <div class="small text-muted fw-semibold">TỔNG TIỀN ĐÃ THU</div>
-            <div class="fs-4 fw-bold text-success">@Model.Folio.TongDaThu.ToString("#,##0") đ</div>
-        </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="app-card p-3 border-start border-4 @(Model.Folio.ConNo > 0 ? "border-danger" : "border-secondary")">
-            <div class="small text-muted fw-semibold">CÒN PHẢI THU (CÔNG NỢ)</div>
-            <div class="fs-4 fw-bold @(Model.Folio.ConNo > 0 ? "text-danger" : "text-dark")">@Model.Folio.ConNo.ToString("#,##0") đ</div>
-        </div>
-    </div>
-</div>
-
-@if (isCompleted)
-{
-    <div class="alert alert-success d-flex align-items-center justify-content-between flex-wrap gap-2 py-2 mb-3">
-        <div>
-            <strong>Đã trả phòng &amp; hoàn tất thanh toán.</strong> Phiếu tính tiền (Folio) đã khóa chỉnh sửa — chỉ xem lại lịch sử chi tiết và giao dịch.
-        </div>
-        <span class="badge bg-success">Hoàn tất (Chỉ xem)</span>
-    </div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/folio.css" asp-append-version="true" />
 }
 
-<div class="row g-3 align-items-start">
-    @if (showLeftColumn)
-    {
-        <!-- Cột trái: Thêm chi phí / Điều chỉnh + Thu tiền -->
-        <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+<div class="fo-page">
+    <div class="fo-hero mb-3">
+        <div class="fo-hero-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <path d="M6 3h9l4 4v14H6z" />
+                <path d="M15 3v4h4" />
+                <path d="M9 11h6" />
+                <path d="M9 15h6" />
+                <path d="M9 19h3" />
+            </svg>
+        </div>
+        <div class="fo-hero-main">
+            <div class="fo-hero-title">Phiếu tính tiền (Folio) — P.@Model.Folio.SoPhong</div>
+            <div class="fo-hero-sub">
+                Khách: @Model.Folio.TenKhachHang • @(Model.LuuTru.GioNhanPhong?.ToString("HH:mm dd/MM/yyyy")) •
+                @(Model.Folio.CoXuatHoaDon ? "Có xuất hóa đơn" : "Không xuất hóa đơn")
+            </div>
+        </div>
+        <div class="fo-hero-actions">
+            <a asp-action="Index" class="btn btn-sm btn-light border fw-semibold">Danh sách Folio</a>
             @if (isStaying)
             {
-                <div class="app-card">
-            <div class="app-card-header">Thêm dịch vụ / Phụ thu / Điều chỉnh</div>
-            <div class="p-3">
-                <form asp-action="ThemDong" method="post" id="themDongFolioForm"
-                      data-phuthuquagio="@Model.GiaPhuThuQuaGioMacDinh.ToString("0")"
-                      data-sophong="@Model.Folio.SoPhong">
-                    <div id="themDongError" class="alert alert-danger d-none py-2 small"></div>
-                    <input type="hidden" name="FolioId" value="@Model.Folio.FolioId" />
+                <button type="button"
+                        class="btn btn-sm btn-danger fw-semibold js-open-folio-checkout"
+                        data-luutruid="@Model.LuuTru.LuuTruId"
+                        data-conno="@Model.Folio.ConNo">
+                    Trả phòng (Check-out)
+                </button>
+            }
+        </div>
+    </div>
 
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-secondary">LOẠI DÒNG</label>
-                        <select name="LoaiDong" id="folioLoaiDong" class="form-select form-select-sm">
-                            <option value="3">Dịch vụ theo nhóm (Nước, Bánh, Giặt...)</option>
-                            <option value="2">Phụ thu quá giờ (Theo giá phòng: @Model.GiaPhuThuQuaGioMacDinh.ToString("#,##0") đ/giờ)</option>
-                            <option value="4">Phụ thu khác</option>
-                            <option value="5">Giảm giá (bắt buộc lý do)</option>
-                            <option value="6">Điều chỉnh doanh thu (bắt buộc lý do)</option>
-                        </select>
-                    </div>
-
-                    <div class="row g-2 mb-2" id="folioDichVuGroup">
-                        <div class="col-5">
-                            <label class="form-label small fw-bold text-secondary">NHÓM DỊCH VỤ</label>
-                            <select id="folioNhomDichVuFilter" class="form-select form-select-sm">
-                                <option value="">Tất cả nhóm</option>
-                                @foreach (var nhom in Enum.GetValues<NhomDichVuEnum>())
-                                {
-                                    <option value="@((int)nhom)">@nhom.GetDescription()</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-7">
-                            <label class="form-label small fw-bold text-secondary">CHỌN DỊCH VỤ</label>
-                            <select name="DichVuId" id="folioDichVuId" class="form-select form-select-sm">
-                                <option value="">-- Tự nhập mô tả --</option>
-                                @foreach (var dv in Model.DichVuList)
-                                {
-                                    <option value="@dv.DichVuId"
-                                            data-nhom="@(dv.NhomDichVu ?? 1)"
-                                            data-ten="@dv.TenDichVu"
-                                            data-dongia="@((dv.DonGia ?? 0m).ToString("0"))"
-                                            data-dvt="@(dv.DonViTinh ?? "lượt")">
-                                        @dv.TenDichVu — @((dv.DonGia ?? 0m).ToString("#,##0"))đ/@(dv.DonViTinh ?? "lượt")
-                                    </option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-secondary">DIỄN GIẢI</label>
-                        <input type="text" name="DienGiai" id="folioDienGiai" class="form-control form-control-sm" placeholder="VD: Bánh, Nước suối, Phụ thu trả trễ..." />
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-3">
-                            <label class="form-label small fw-bold text-secondary" id="folioSoLuongLabel">SỐ LƯỢNG</label>
-                            <input type="number" name="SoLuong" id="folioSoLuong" value="1" min="0.1" step="any" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label small fw-bold text-secondary">ĐƠN GIÁ (Đ)</label>
-                            <input type="number" name="DonGia" id="folioDonGia" value="0" step="1" class="form-control form-control-sm" />
-                        </div>
-                        <div class="col-5">
-                            <label class="form-label small fw-bold text-primary">TỔNG TIỀN (Đ)</label>
-                            <input type="text" id="folioThanhTienPreview" value="0 đ" class="form-control form-control-sm fw-bold text-primary bg-light text-end" readonly />
-                        </div>
-                    </div>
-
-                    <div class="mb-3 d-none" id="folioLyDoGroup">
-                        <label class="form-label small fw-bold text-danger">LÝ DO ĐIỀU CHỈNH / GIẢM GIÁ <span class="text-danger">*</span></label>
-                        <input type="text" name="LyDoDieuChinh" id="folioLyDoDieuChinh" class="form-control form-control-sm" maxlength="500" placeholder="Bắt buộc nhập lý do..." />
-                    </div>
-
-                    <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold" id="themDongSubmitBtn">
-                        Ghi vào Folio
-                    </button>
-                </form>
+    <!-- Tổng kết 3 thẻ KPI -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4">
+            <div class="fo-kpi">
+                <span class="fo-kpi-icon tone-blue" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M6 3h9l4 4v14H6z" />
+                        <path d="M15 3v4h4" />
+                        <path d="M9 12h6" />
+                        <path d="M9 16h6" />
+                    </svg>
+                </span>
+                <div class="fo-kpi-body">
+                    <div class="fo-kpi-label">Tổng chi phí phát sinh</div>
+                    <div class="fo-kpi-value is-blue">@Model.Folio.TongChiPhi.ToString("#,##0") đ</div>
+                </div>
             </div>
         </div>
-            }
-
-            @if (showPaymentBox)
-            {
-                <div class="app-card">
-            <div class="app-card-header">Ghi nhận Thanh toán / Hoàn tiền</div>
-            <div class="p-3">
-                @if (!Model.CoCaThuNganMo)
-                {
-                    <div class="info-callout mb-2 py-2 small">
-                        Bạn chưa mở <strong>Ca thu ngân</strong> — nếu thu bằng <strong>Tiền mặt</strong> hãy <a asp-controller="CaThuNgan" asp-action="Index">mở ca trước</a>.
-                    </div>
-                }
-                <form asp-action="ThanhToan" method="post" id="thanhToanFolioForm">
-                    <div id="thanhToanError" class="alert alert-danger d-none py-2 small"></div>
-                    <input type="hidden" name="FolioId" value="@Model.Folio.FolioId" />
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-secondary">LOẠI GIAO DỊCH</label>
-                            <select name="LoaiGiaoDich" class="form-select form-select-sm">
-                                <option value="1">Thu tiền khách</option>
-                                <option value="3">Hoàn tiền (cần lý do)</option>
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-secondary">PHƯƠNG THỨC</label>
-                            <select name="PhuongThuc" class="form-select form-select-sm">
-                                <option value="1">Tiền mặt</option>
-                                <option value="2">Chuyển khoản</option>
-                                <option value="3">Thẻ</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="row g-2 mb-3">
-                        <div class="col-5">
-                            <label class="form-label small fw-bold text-secondary">SỐ TIỀN (Đ) <span class="text-danger">*</span></label>
-                            <input type="number" name="SoTien" value="@Math.Max(0m, Model.Folio.ConNo).ToString("0", System.Globalization.CultureInfo.InvariantCulture)" min="1" step="1" class="form-control form-control-sm" required />
-                        </div>
-                        <div class="col-7">
-                            <label class="form-label small fw-bold text-secondary">GHI CHÚ / LÝ DO HOÀN</label>
-                            <input type="text" name="LyDo" class="form-control form-control-sm" maxlength="500" />
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold" id="thanhToanSubmitBtn">
-                        Xác nhận giao dịch (không thể xóa)
-                    </button>
-                </form>
+        <div class="col-12 col-md-4">
+            <div class="fo-kpi">
+                <span class="fo-kpi-icon tone-mint" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 7h18v12H3z" />
+                        <path d="M3 10h18" />
+                        <path d="M7 15h4" />
+                    </svg>
+                </span>
+                <div class="fo-kpi-body">
+                    <div class="fo-kpi-label">Tổng tiền đã thu</div>
+                    <div class="fo-kpi-value is-mint">@Model.Folio.TongDaThu.ToString("#,##0") đ</div>
+                </div>
             </div>
         </div>
-            }
+        <div class="col-12 col-md-4">
+            <div class="fo-kpi">
+                <span class="fo-kpi-icon @(Model.Folio.ConNo > 0 ? "tone-rose" : "tone-mint")" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 3v18" />
+                        <path d="M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 3 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3" />
+                    </svg>
+                </span>
+                <div class="fo-kpi-body">
+                    <div class="fo-kpi-label">Còn phải thu (công nợ)</div>
+                    <div class="fo-kpi-value @(Model.Folio.ConNo > 0 ? "is-rose" : "is-mint")">@Model.Folio.ConNo.ToString("#,##0") đ</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (isCompleted)
+    {
+        <div class="fo-done mb-3">
+            <div>
+                <strong>Đã trả phòng &amp; hoàn tất thanh toán.</strong> Phiếu tính tiền (Folio) đã khóa chỉnh sửa — chỉ xem lại lịch sử chi tiết và giao dịch.
+            </div>
+            <span class="fo-done-badge">Hoàn tất (Chỉ xem)</span>
         </div>
     }
 
-    <!-- Cột phải: Bảng chi tiết Folio & Thanh toán -->
-    <div class="@(showLeftColumn ? "col-12 col-lg-7" : "col-12") d-flex flex-column gap-3">
-        <div class="app-card">
-            <div class="app-card-header">Chi Tiết Doanh Thu &amp; Phụ Thu</div>
-            <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Thời gian</th>
-                            <th>Loại</th>
-                            <th>Diễn giải</th>
-                            <th class="text-end">SL</th>
-                            <th class="text-end">Đơn giá</th>
-                            <th class="text-end">Thành tiền</th>
-                            <th>Người ghi</th>
-                            @if (isStaying)
-                            {
-                                <th class="text-center" style="width: 115px;">Thao tác</th>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var ct in Model.ChiTiet)
-                        {
-                            var amt = ct.ThanhTien ?? 0m;
-                            var loaiInt = ct.LoaiDong ?? 3;
-                            var loaiText = EnumExtensions.GetLoaiDongFolioDescription(ct.LoaiDong);
-                            var hasCatalogPrice = (loaiInt == (int)LoaiDongFolioEnum.DichVu && ct.DichVuId.HasValue)
-                                || (loaiInt == (int)LoaiDongFolioEnum.PhuThuQuaGio && Model.GiaPhuThuQuaGioMacDinh > 0m);
-                            <tr>
-                                <td class="small text-nowrap">@(ct.CreateDate?.ToString("HH:mm dd/MM"))</td>
-                                <td class="small"><span class="badge bg-light text-dark border">@loaiText</span></td>
-                                <td class="small">
-                                    <div class="fw-semibold">@ct.DienGiai</div>
-                                    @if (!string.IsNullOrWhiteSpace(ct.LyDoDieuChinh))
-                                    {
-                                        <div class="text-danger fst-italic">Lý do: @ct.LyDoDieuChinh</div>
-                                    }
-                                </td>
-                                <td class="text-end small">@((ct.SoLuong ?? 1m).ToString("0.##"))</td>
-                                <td class="text-end small">@((ct.DonGia ?? 0m).ToString("#,##0"))</td>
-                                <td class="text-end fw-semibold @(amt < 0 ? "text-danger" : "text-dark")">@amt.ToString("#,##0") đ</td>
-                                <td class="small text-muted">@ct.CreateBy</td>
-                                @if (isStaying)
-                                {
-                                    <td class="text-center text-nowrap">
-                                        <div class="d-inline-flex gap-1">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-action-edit js-open-edit-ct"
-                                                    data-id="@ct.ChiTietFolioId"
-                                                    data-folioid="@ct.FolioId"
-                                                    data-loaidong="@loaiInt"
-                                                    data-loaitext="@loaiText"
-                                                    data-tendichvu="@(ct.TenDichVu ?? "")"
-                                                    data-dvt="@(ct.DonViTinh ?? "")"
-                                                    data-diengiai="@(ct.DienGiai ?? "")"
-                                                    data-soluong="@((ct.SoLuong ?? 1m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
-                                                    data-dongia="@((ct.DonGia ?? 0m).ToString("0", System.Globalization.CultureInfo.InvariantCulture))"
-                                                    data-lydo="@(ct.LyDoDieuChinh ?? "")"
-                                                    data-nguoighi="@(ct.CreateBy ?? "")"
-                                                    data-thoigian="@(ct.CreateDate?.ToString("HH:mm dd/MM/yyyy") ?? "")"
-                                                    data-lockprice="@(hasCatalogPrice ? "true" : "false")">
-                                                Sửa
-                                            </button>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-action-lock js-open-delete-ct"
-                                                    data-id="@ct.ChiTietFolioId"
-                                                    data-folioid="@ct.FolioId"
-                                                    data-diengiai="@(ct.DienGiai ?? "")"
-                                                    data-soluong="@((ct.SoLuong ?? 1m).ToString("0.##"))"
-                                                    data-dongia="@((ct.DonGia ?? 0m).ToString("#,##0"))"
-                                                    data-thanhtien="@amt.ToString("#,##0") đ">
-                                                Xóa
-                                            </button>
-                                        </div>
-                                    </td>
-                                }
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="app-card">
-            <div class="app-card-header">Lịch Sử Giao Dịch Thanh Toán (Bất biến)</div>
-            <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Thời gian</th>
-                            <th>Loại GD</th>
-                            <th>Phương thức</th>
-                            <th class="text-end">Số tiền</th>
-                            <th>Người thu</th>
-                            <th>Ghi chú</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.ThanhToans.Count == 0 && Model.PhanBoCocs.Count == 0)
-                        {
-                            <tr>
-                                <td colspan="6" class="text-center text-muted py-3 small">Chưa có giao dịch thanh toán hoặc tiền cọc nào.</td>
-                            </tr>
-                        }
-                        else
-                        {
-                            foreach (var pb in Model.PhanBoCocs)
-                            {
-                                <tr class="table-info">
-                                    <td class="small text-nowrap">@(pb.CreateDate?.ToString("HH:mm dd/MM"))</td>
-                                    <td class="small"><span class="badge bg-info-subtle text-info-emphasis">Khấu trừ tiền cọc</span></td>
-                                    <td class="small">Từ phiếu @pb.MaDatPhong</td>
-                                    <td class="text-end fw-semibold text-primary">@((pb.SoTien ?? 0m).ToString("#,##0")) đ</td>
-                                    <td class="small">@pb.CreateBy</td>
-                                    <td class="small text-muted">Tự động khấu trừ tiền cọc đặt phòng</td>
-                                </tr>
-                            }
-                            foreach (var tt in Model.ThanhToans)
-                            {
-                                var isRefund = tt.LoaiGiaoDich == (int)LoaiGiaoDichEnum.HoanTien;
-                                <tr>
-                                    <td class="small text-nowrap">@(tt.CreateDate?.ToString("HH:mm dd/MM"))</td>
-                                    <td class="small"><span class="badge @(isRefund ? "bg-danger-subtle text-danger-emphasis" : "bg-success-subtle text-success-emphasis")">@EnumExtensions.GetLoaiGiaoDichDescription(tt.LoaiGiaoDich)</span></td>
-                                    <td class="small">@EnumExtensions.GetPhuongThucDescription(tt.PhuongThuc)</td>
-                                    <td class="text-end fw-semibold @(isRefund ? "text-danger" : "text-success")">@(isRefund ? "-" : "")@((tt.SoTien ?? 0m).ToString("#,##0")) đ</td>
-                                    <td class="small">@tt.CreateBy</td>
-                                    <td class="small text-muted">@tt.LyDo</td>
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        @if (Model.LichSuDoiPhongs.Count > 0)
+    <div class="row g-3 align-items-start">
+        @if (showLeftColumn)
         {
-            <div class="app-card">
-                <div class="app-card-header">Lịch Sử Đổi Phòng</div>
-                <div class="p-3 small">
-                    @foreach (var dp in Model.LichSuDoiPhongs)
-                    {
-                        <div class="mb-1">
-                            <strong>@(dp.CreateDate?.ToString("HH:mm dd/MM"))</strong>: P.@dp.TuSoPhong &rarr; P.@dp.DenSoPhong (<em>@dp.LyDo</em>) — @dp.CreateBy
+            <!-- Cột trái: Thêm chi phí / Điều chỉnh + Thu tiền -->
+            <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+                @if (isStaying)
+                {
+                    <div class="fo-card">
+                        <div class="fo-card-head">
+                            <span class="fo-head-dot" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M12 5v14" />
+                                    <path d="M5 12h14" />
+                                </svg>
+                            </span>
+                            <span>Thêm dịch vụ / Phụ thu / Điều chỉnh</span>
                         </div>
-                    }
-                </div>
+                        <div class="p-3">
+                            <form asp-action="ThemDong" method="post" id="themDongFolioForm"
+                                  data-phuthuquagio="@Model.GiaPhuThuQuaGioMacDinh.ToString("0")"
+                                  data-sophong="@Model.Folio.SoPhong">
+                                <div id="themDongError" class="alert alert-danger d-none py-2 small"></div>
+                                <input type="hidden" name="FolioId" value="@Model.Folio.FolioId" />
+
+                                <div class="mb-2">
+                                    <label class="form-label" for="folioLoaiDong">Loại dòng</label>
+                                    <select name="LoaiDong" id="folioLoaiDong" class="form-select form-select-sm">
+                                        <option value="3">Dịch vụ theo nhóm (Nước, Bánh, Giặt...)</option>
+                                        <option value="2">Phụ thu quá giờ (Theo giá phòng: @Model.GiaPhuThuQuaGioMacDinh.ToString("#,##0") đ/giờ)</option>
+                                        <option value="4">Phụ thu khác</option>
+                                        <option value="5">Giảm giá (bắt buộc lý do)</option>
+                                        <option value="6">Điều chỉnh doanh thu (bắt buộc lý do)</option>
+                                    </select>
+                                </div>
+
+                                <div class="row g-2 mb-2" id="folioDichVuGroup">
+                                    <div class="col-5">
+                                        <label class="form-label" for="folioNhomDichVuFilter">Nhóm dịch vụ</label>
+                                        <select id="folioNhomDichVuFilter" class="form-select form-select-sm">
+                                            <option value="">Tất cả nhóm</option>
+                                            @foreach (var nhom in Enum.GetValues<NhomDichVuEnum>())
+                                            {
+                                                <option value="@((int)nhom)">@nhom.GetDescription()</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-7">
+                                        <label class="form-label" for="folioDichVuId">Chọn dịch vụ</label>
+                                        <select name="DichVuId" id="folioDichVuId" class="form-select form-select-sm">
+                                            <option value="">-- Tự nhập mô tả --</option>
+                                            @foreach (var dv in Model.DichVuList)
+                                            {
+                                                <option value="@dv.DichVuId"
+                                                        data-nhom="@(dv.NhomDichVu ?? 1)"
+                                                        data-ten="@dv.TenDichVu"
+                                                        data-dongia="@((dv.DonGia ?? 0m).ToString("0"))"
+                                                        data-dvt="@(dv.DonViTinh ?? "lượt")">
+                                                    @dv.TenDichVu — @((dv.DonGia ?? 0m).ToString("#,##0"))đ/@(dv.DonViTinh ?? "lượt")
+                                                </option>
+                                            }
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="mb-2">
+                                    <label class="form-label" for="folioDienGiai">Diễn giải</label>
+                                    <input type="text" name="DienGiai" id="folioDienGiai" class="form-control form-control-sm" placeholder="VD: Bánh, Nước suối, Phụ thu trả trễ..." />
+                                </div>
+
+                                <div class="row g-2 mb-2">
+                                    <div class="col-3">
+                                        <label class="form-label" id="folioSoLuongLabel">Số lượng</label>
+                                        <input type="number" name="SoLuong" id="folioSoLuong" value="1" min="0.1" step="any" class="form-control form-control-sm" />
+                                    </div>
+                                    <div class="col-4">
+                                        <label class="form-label" for="folioDonGia">Đơn giá (đ)</label>
+                                        <input type="number" name="DonGia" id="folioDonGia" value="0" step="1" class="form-control form-control-sm" />
+                                    </div>
+                                    <div class="col-5">
+                                        <label class="form-label" for="folioThanhTienPreview">Tổng tiền (đ)</label>
+                                        <input type="text" id="folioThanhTienPreview" value="0 đ" class="form-control form-control-sm fw-bold bg-light text-end" readonly />
+                                    </div>
+                                </div>
+
+                                <div class="mb-3 d-none" id="folioLyDoGroup">
+                                    <label class="form-label" for="folioLyDoDieuChinh">Lý do điều chỉnh / giảm giá <span class="text-danger">*</span></label>
+                                    <input type="text" name="LyDoDieuChinh" id="folioLyDoDieuChinh" class="form-control form-control-sm" maxlength="500" placeholder="Bắt buộc nhập lý do..." />
+                                </div>
+
+                                <button type="submit" class="btn btn-sm btn-primary w-100 fw-semibold" id="themDongSubmitBtn">
+                                    Ghi vào Folio
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+
+                @if (showPaymentBox)
+                {
+                    <div class="fo-card">
+                        <div class="fo-card-head">
+                            <span class="fo-head-dot" aria-hidden="true">
+                                <svg viewBox="0 0 24 24">
+                                    <path d="M3 7h18v12H3z" />
+                                    <path d="M3 10h18" />
+                                    <path d="M7 15h4" />
+                                </svg>
+                            </span>
+                            <span>Ghi nhận Thanh toán / Hoàn tiền</span>
+                        </div>
+                        <div class="p-3">
+                            @if (!Model.CoCaThuNganMo)
+                            {
+                                <div class="info-callout mb-2 py-2 small">
+                                    Bạn chưa mở <strong>Ca thu ngân</strong> — nếu thu bằng <strong>Tiền mặt</strong> hãy <a asp-controller="CaThuNgan" asp-action="Index">mở ca trước</a>.
+                                </div>
+                            }
+                            <form asp-action="ThanhToan" method="post" id="thanhToanFolioForm">
+                                <div id="thanhToanError" class="alert alert-danger d-none py-2 small"></div>
+                                <input type="hidden" name="FolioId" value="@Model.Folio.FolioId" />
+
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label">Loại giao dịch</label>
+                                        <select name="LoaiGiaoDich" class="form-select form-select-sm">
+                                            <option value="1">Thu tiền khách</option>
+                                            <option value="3">Hoàn tiền (cần lý do)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">Phương thức</label>
+                                        <select name="PhuongThuc" class="form-select form-select-sm">
+                                            <option value="1">Tiền mặt</option>
+                                            <option value="2">Chuyển khoản</option>
+                                            <option value="3">Thẻ</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mb-3">
+                                    <div class="col-5">
+                                        <label class="form-label">Số tiền (đ) <span class="text-danger">*</span></label>
+                                        <input type="number" name="SoTien" value="@Math.Max(0m, Model.Folio.ConNo).ToString("0", System.Globalization.CultureInfo.InvariantCulture)" min="1" step="1" class="form-control form-control-sm" required />
+                                    </div>
+                                    <div class="col-7">
+                                        <label class="form-label">Ghi chú / lý do hoàn</label>
+                                        <input type="text" name="LyDo" class="form-control form-control-sm" maxlength="500" />
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-sm btn-success w-100 fw-semibold" id="thanhToanSubmitBtn">
+                                    Xác nhận giao dịch (không thể xóa)
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
             </div>
         }
 
-        <div class="app-card">
-            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span>Danh Sách Khách Ở Trong Phòng (@Model.KhachTrongPhongs.Count / @Model.SoKhachToiDa người)</span>
-                @if (isStaying && Model.KhachTrongPhongs.Count < Model.SoKhachToiDa)
-                {
-                    <button type="button" class="btn btn-sm btn-outline-primary fw-semibold js-open-add-guest">
-                        + Thêm khách vào phòng
-                    </button>
-                }
-                else if (isStaying)
-                {
-                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning">Đã đủ số khách tối đa (@Model.SoKhachToiDa)</span>
-                }
-            </div>
-            <div class="table-responsive">
-                <table class="table table-sm table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Họ tên</th>
-                            <th>SĐT / CCCD</th>
-                            <th>Vai trò</th>
-                            <th>Ảnh CCCD</th>
-                            @if (isStaying)
-                            {
-                                <th class="text-center">Thao tác</th>
-                            }
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.KhachTrongPhongs.Count == 0)
-                        {
+        <!-- Cột phải: Bảng chi tiết Folio & Thanh toán -->
+        <div class="@(showLeftColumn ? "col-12 col-lg-7" : "col-12") d-flex flex-column gap-3">
+            <div class="fo-card">
+                <div class="fo-card-head">
+                    <span class="fo-head-dot" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M4 6h16" />
+                            <path d="M4 12h16" />
+                            <path d="M4 18h10" />
+                        </svg>
+                    </span>
+                    <span>Chi tiết doanh thu &amp; phụ thu</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm fo-table align-middle mb-0">
+                        <thead>
                             <tr>
-                                <td colspan="@(isStaying ? 5 : 4)" class="text-center text-muted py-3 small">Chưa có danh sách khách chi tiết.</td>
+                                <th>Thời gian</th>
+                                <th>Loại</th>
+                                <th>Diễn giải</th>
+                                <th class="text-end">SL</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end">Thành tiền</th>
+                                <th>Người ghi</th>
+                                @if (isStaying)
+                                {
+                                    <th class="text-center" style="width: 115px;">Thao tác</th>
+                                }
                             </tr>
-                        }
-                        else
-                        {
-                            foreach (var gk in Model.KhachTrongPhongs)
+                        </thead>
+                        <tbody>
+                            @foreach (var ct in Model.ChiTiet)
                             {
-                                var hasImg = gk.CoCccdMatTruoc || gk.CoCccdMatSau;
+                                var amt = ct.ThanhTien ?? 0m;
+                                var loaiInt = ct.LoaiDong ?? 3;
+                                var loaiText = EnumExtensions.GetLoaiDongFolioDescription(ct.LoaiDong);
+                                var hasCatalogPrice = (loaiInt == (int)LoaiDongFolioEnum.DichVu && ct.DichVuId.HasValue)
+                                    || (loaiInt == (int)LoaiDongFolioEnum.PhuThuQuaGio && Model.GiaPhuThuQuaGioMacDinh > 0m);
                                 <tr>
-                                    <td class="fw-semibold small">@gk.HoTen</td>
+                                    <td class="small text-nowrap">@(ct.CreateDate?.ToString("HH:mm dd/MM"))</td>
+                                    <td class="small"><span class="fo-tag fo-tag-noinvoice">@loaiText</span></td>
                                     <td class="small">
-                                        <div>@(gk.SoDienThoai ?? "---")</div>
-                                        <div class="text-muted">CCCD: @(gk.SoGiayTo ?? "---")</div>
-                                    </td>
-                                    <td class="small">
-                                        @if (gk.LaKhachChinh)
+                                        <div class="fw-semibold">@ct.DienGiai</div>
+                                        @if (!string.IsNullOrWhiteSpace(ct.LyDoDieuChinh))
                                         {
-                                            <span class="badge bg-primary-subtle text-primary-emphasis">Đại diện chính</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-light text-secondary border">Khách ở cùng</span>
+                                            <div class="text-danger fst-italic">Lý do: @ct.LyDoDieuChinh</div>
                                         }
                                     </td>
-                                    <td>
-                                        @if (hasImg)
-                                        {
-                                            <button type="button"
-                                                    class="btn btn-sm btn-outline-info py-0 px-2 js-open-folio-cccd"
-                                                    data-id="@gk.KhachHangId"
-                                                    data-ten="@gk.HoTen"
-                                                    data-front="@gk.CoCccdMatTruoc.ToString().ToLowerInvariant()"
-                                                    data-back="@gk.CoCccdMatSau.ToString().ToLowerInvariant()"
-                                                    data-imgurl="@Url.Action("AnhCccd", "KhachHang")">
-                                                Xem CCCD
-                                            </button>
-                                        }
-                                        else
-                                        {
-                                            <span class="small text-muted">Chưa có</span>
-                                        }
-                                    </td>
+                                    <td class="text-end small">@((ct.SoLuong ?? 1m).ToString("0.##"))</td>
+                                    <td class="text-end small">@((ct.DonGia ?? 0m).ToString("#,##0"))</td>
+                                    <td class="text-end fw-semibold @(amt < 0 ? "text-danger" : "fo-money")">@amt.ToString("#,##0") đ</td>
+                                    <td class="small text-muted">@ct.CreateBy</td>
                                     @if (isStaying)
                                     {
-                                        <td class="text-center">
-                                            @if (!gk.LaKhachChinh)
-                                            {
+                                        <td class="text-center text-nowrap">
+                                            <div class="d-inline-flex gap-1">
                                                 <button type="button"
-                                                        class="btn btn-sm btn-outline-danger py-0 px-2 js-remove-folio-guest"
-                                                        data-id="@gk.LuuTruKhachId"
-                                                        data-luutruid="@gk.LuuTruId"
-                                                        data-ten="@gk.HoTen"
-                                                        data-url="@Url.Action("XoaKhach", "LuuTru")">
-                                                    Gỡ
+                                                        class="btn btn-sm btn-action-edit js-open-edit-ct"
+                                                        data-id="@ct.ChiTietFolioId"
+                                                        data-folioid="@ct.FolioId"
+                                                        data-loaidong="@loaiInt"
+                                                        data-loaitext="@loaiText"
+                                                        data-tendichvu="@(ct.TenDichVu ?? "")"
+                                                        data-dvt="@(ct.DonViTinh ?? "")"
+                                                        data-diengiai="@(ct.DienGiai ?? "")"
+                                                        data-soluong="@((ct.SoLuong ?? 1m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
+                                                        data-dongia="@((ct.DonGia ?? 0m).ToString("0", System.Globalization.CultureInfo.InvariantCulture))"
+                                                        data-lydo="@(ct.LyDoDieuChinh ?? "")"
+                                                        data-nguoighi="@(ct.CreateBy ?? "")"
+                                                        data-thoigian="@(ct.CreateDate?.ToString("HH:mm dd/MM/yyyy") ?? "")"
+                                                        data-lockprice="@(hasCatalogPrice ? "true" : "false")">
+                                                    Sửa
                                                 </button>
-                                            }
+                                                <button type="button"
+                                                        class="btn btn-sm btn-action-lock js-open-delete-ct"
+                                                        data-id="@ct.ChiTietFolioId"
+                                                        data-folioid="@ct.FolioId"
+                                                        data-diengiai="@(ct.DienGiai ?? "")"
+                                                        data-soluong="@((ct.SoLuong ?? 1m).ToString("0.##"))"
+                                                        data-dongia="@((ct.DonGia ?? 0m).ToString("#,##0"))"
+                                                        data-thanhtien="@amt.ToString("#,##0") đ">
+                                                    Xóa
+                                                </button>
+                                            </div>
                                         </td>
                                     }
                                 </tr>
                             }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="fo-card">
+                <div class="fo-card-head">
+                    <span class="fo-head-dot" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="8" />
+                            <path d="M12 8v4l2.5 2.5" />
+                        </svg>
+                    </span>
+                    <span>Lịch sử giao dịch thanh toán (bất biến)</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm fo-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Loại GD</th>
+                                <th>Phương thức</th>
+                                <th class="text-end">Số tiền</th>
+                                <th>Người thu</th>
+                                <th>Ghi chú</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.ThanhToans.Count == 0 && Model.PhanBoCocs.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="6">
+                                        <div class="fo-empty">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M3 7h18v12H3z" />
+                                                <path d="M3 10h18" />
+                                                <path d="M7 15h4" />
+                                            </svg>
+                                            <div class="fo-empty-title">Chưa có giao dịch thanh toán hoặc tiền cọc nào</div>
+                                            <div class="fo-empty-sub">Các giao dịch sẽ xuất hiện tại đây sau khi thu tiền.</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var pb in Model.PhanBoCocs)
+                                {
+                                    <tr class="fo-row-deposit">
+                                        <td class="small text-nowrap">@(pb.CreateDate?.ToString("HH:mm dd/MM"))</td>
+                                        <td class="small"><span class="fo-tag fo-tag-deposit">Khấu trừ tiền cọc</span></td>
+                                        <td class="small">Từ phiếu @pb.MaDatPhong</td>
+                                        <td class="text-end fw-semibold fo-money">@((pb.SoTien ?? 0m).ToString("#,##0")) đ</td>
+                                        <td class="small">@pb.CreateBy</td>
+                                        <td class="small text-muted">Tự động khấu trừ tiền cọc đặt phòng</td>
+                                    </tr>
+                                }
+                                foreach (var tt in Model.ThanhToans)
+                                {
+                                    var isRefund = tt.LoaiGiaoDich == (int)LoaiGiaoDichEnum.HoanTien;
+                                    <tr>
+                                        <td class="small text-nowrap">@(tt.CreateDate?.ToString("HH:mm dd/MM"))</td>
+                                        <td class="small"><span class="fo-tag @(isRefund ? "fo-tag-refund" : "fo-tag-invoice")">@EnumExtensions.GetLoaiGiaoDichDescription(tt.LoaiGiaoDich)</span></td>
+                                        <td class="small">@EnumExtensions.GetPhuongThucDescription(tt.PhuongThuc)</td>
+                                        <td class="text-end fw-semibold @(isRefund ? "fo-due" : "fo-paid")">@(isRefund ? "-" : "")@((tt.SoTien ?? 0m).ToString("#,##0")) đ</td>
+                                        <td class="small">@tt.CreateBy</td>
+                                        <td class="small text-muted">@tt.LyDo</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @if (Model.LichSuDoiPhongs.Count > 0)
+            {
+                <div class="fo-card">
+                    <div class="fo-card-head">
+                        <span class="fo-head-dot" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M4 7h11l-2-2" />
+                                <path d="M20 17H9l2 2" />
+                            </svg>
+                        </span>
+                        <span>Lịch sử đổi phòng</span>
+                    </div>
+                    <div class="fo-history">
+                        @foreach (var dp in Model.LichSuDoiPhongs)
+                        {
+                            <div class="fo-history-item">
+                                <strong>@(dp.CreateDate?.ToString("HH:mm dd/MM"))</strong>: P.@dp.TuSoPhong &rarr; P.@dp.DenSoPhong (<em>@dp.LyDo</em>) — @dp.CreateBy
+                            </div>
                         }
-                    </tbody>
-                </table>
+                    </div>
+                </div>
+            }
+
+            <div class="fo-card">
+                <div class="fo-card-head">
+                    <span class="fo-head-dot" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="9" cy="8" r="3.4" />
+                            <path d="M2.8 20.2a6.2 6.2 0 0 1 12.4 0" />
+                            <path d="M16.2 5.2a3 3 0 0 1 0 5.6" />
+                            <path d="M17.8 20.2a5.6 5.6 0 0 0-2-4.2" />
+                        </svg>
+                    </span>
+                    <span>Danh sách khách ở trong phòng (@Model.KhachTrongPhongs.Count / @Model.SoKhachToiDa người)</span>
+                    @if (isStaying && Model.KhachTrongPhongs.Count < Model.SoKhachToiDa)
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold js-open-add-guest">
+                            + Thêm khách vào phòng
+                        </button>
+                    }
+                    else if (isStaying)
+                    {
+                        <span class="fo-tag fo-tag-warn">Đã đủ số khách tối đa (@Model.SoKhachToiDa)</span>
+                    }
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm fo-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Họ tên</th>
+                                <th>SĐT / CCCD</th>
+                                <th>Vai trò</th>
+                                <th>Ảnh CCCD</th>
+                                @if (isStaying)
+                                {
+                                    <th class="text-center">Thao tác</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.KhachTrongPhongs.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="@(isStaying ? 5 : 4)">
+                                        <div class="fo-empty">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle cx="12" cy="8" r="3.6" />
+                                                <path d="M5 20.2a7 7 0 0 1 14 0" />
+                                            </svg>
+                                            <div class="fo-empty-title">Chưa có danh sách khách chi tiết</div>
+                                            <div class="fo-empty-sub">Thêm khách vào phòng để lưu hồ sơ lưu trú.</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var gk in Model.KhachTrongPhongs)
+                                {
+                                    var hasImg = gk.CoCccdMatTruoc || gk.CoCccdMatSau;
+                                    <tr>
+                                        <td class="fw-semibold small">@gk.HoTen</td>
+                                        <td class="small">
+                                            <div>@(gk.SoDienThoai ?? "---")</div>
+                                            <div class="text-muted">CCCD: @(gk.SoGiayTo ?? "---")</div>
+                                        </td>
+                                        <td class="small">
+                                            @if (gk.LaKhachChinh)
+                                            {
+                                                <span class="fo-tag fo-tag-invoice">Đại diện chính</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="fo-tag fo-tag-noinvoice">Khách ở cùng</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (hasImg)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-info py-0 px-2 js-open-folio-cccd"
+                                                        data-id="@gk.KhachHangId"
+                                                        data-ten="@gk.HoTen"
+                                                        data-front="@gk.CoCccdMatTruoc.ToString().ToLowerInvariant()"
+                                                        data-back="@gk.CoCccdMatSau.ToString().ToLowerInvariant()"
+                                                        data-imgurl="@Url.Action("AnhCccd", "KhachHang")">
+                                                    Xem CCCD
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="small text-muted">Chưa có</span>
+                                            }
+                                        </td>
+                                        @if (isStaying)
+                                        {
+                                            <td class="text-center">
+                                                @if (!gk.LaKhachChinh)
+                                                {
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-danger py-0 px-2 js-remove-folio-guest"
+                                                            data-id="@gk.LuuTruKhachId"
+                                                            data-luutruid="@gk.LuuTruId"
+                                                            data-ten="@gk.HoTen"
+                                                            data-url="@Url.Action("XoaKhach", "LuuTru")">
+                                                        Gỡ
+                                                    </button>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Modal Xem CCCD khách trong phòng -->
-<div class="modal fade" id="folioCccdModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade fo-modal" id="folioCccdModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold">Ảnh CCCD — <span id="fCccdName"></span></h5>
+                <h5 class="modal-title">Ảnh CCCD — <span id="fCccdName"></span></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-12 col-md-6">
-                        <div class="border rounded-3 p-2 bg-light text-center">
-                            <div class="small fw-bold text-secondary mb-2">MẶT TRƯỚC</div>
+                        <div class="fo-img-slot">
+                            <div class="fo-img-label">MẶT TRƯỚC</div>
                             <img id="fCccdFrontImg" alt="Mặt trước" class="img-fluid rounded d-none" />
                             <div id="fCccdFrontEmpty" class="text-muted small py-5 d-none">Chưa có ảnh mặt trước</div>
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
-                        <div class="border rounded-3 p-2 bg-light text-center">
-                            <div class="small fw-bold text-secondary mb-2">MẶT SAU</div>
+                        <div class="fo-img-slot">
+                            <div class="fo-img-label">MẶT SAU</div>
                             <img id="fCccdBackImg" alt="Mặt sau" class="img-fluid rounded d-none" />
                             <div id="fCccdBackEmpty" class="text-muted small py-5 d-none">Chưa có ảnh mặt sau</div>
                         </div>
@@ -489,12 +600,12 @@
 @if (isStaying)
 {
     <!-- Modal Thêm Khách Ở Cùng Vào Phòng -->
-    <div class="modal fade" id="themKhachPhongModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade fo-modal" id="themKhachPhongModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form asp-controller="LuuTru" asp-action="ThemKhach" method="post" enctype="multipart/form-data" id="themKhachPhongForm">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">Xếp thêm khách vào P.@Model.Folio.SoPhong</h5>
+                        <h5 class="modal-title">Xếp thêm khách vào P.@Model.Folio.SoPhong</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
@@ -502,7 +613,7 @@
                         <input type="hidden" name="LuuTruId" value="@Model.LuuTru.LuuTruId" />
 
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-secondary">CHỌN KHÁCH HÀNG CÓ SẴN</label>
+                            <label class="form-label" for="tkKhachHangId">Chọn khách hàng có sẵn</label>
                             <select name="KhachHangId" id="tkKhachHangId" class="form-select">
                                 <option value="">-- Hoặc tạo mới khách hàng bên dưới --</option>
                                 @foreach (var kh in Model.KhachHangOptions)
@@ -550,12 +661,12 @@
 @if (isStaying)
 {
     <!-- Modal Check-out nhanh từ trang Folio -->
-    <div class="modal fade" id="folioCheckOutModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade fo-modal" id="folioCheckOutModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form asp-controller="LuuTru" asp-action="CheckOut" method="post" id="folioCheckOutForm">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">Trả phòng P.@Model.Folio.SoPhong</h5>
+                        <h5 class="modal-title">Trả phòng P.@Model.Folio.SoPhong</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
@@ -563,16 +674,16 @@
                         <input type="hidden" name="LuuTruId" value="@Model.LuuTru.LuuTruId" />
                         <div class="row g-2 mb-2">
                             <div class="col-6">
-                                <label class="form-label small fw-bold text-secondary">PHỤ THU QUÁ GIỜ (Đ)</label>
+                                <label class="form-label" for="fcoPhuThu">Phụ thu quá giờ (đ)</label>
                                 <input type="number" name="PhuThuQuaGio" id="fcoPhuThu" value="0" min="0" step="1" class="form-control" />
                             </div>
                             <div class="col-6">
-                                <label class="form-label small fw-bold text-secondary">THU THÊM KHI TRẢ PHÒNG (Đ)</label>
+                                <label class="form-label" for="fcoThuThem">Thu thêm khi trả phòng (đ)</label>
                                 <input type="number" name="ThuThemTien" id="fcoThuThem" value="@Math.Max(0m, Model.Folio.ConNo).ToString("0", System.Globalization.CultureInfo.InvariantCulture)" min="0" step="1" class="form-control" />
                             </div>
                         </div>
                         <div class="mb-2">
-                            <label class="form-label small fw-bold text-secondary">PHƯƠNG THỨC THANH TOÁN</label>
+                            <label class="form-label">Phương thức thanh toán</label>
                             <select name="PhuongThucThanhToan" class="form-select">
                                 <option value="1">Tiền mặt (cần mở Ca thu ngân)</option>
                                 <option value="2">Chuyển khoản</option>
@@ -584,7 +695,7 @@
                             <label class="form-check-label small fw-semibold" for="fcoXuatHd">Khách yêu cầu xuất hóa đơn</label>
                         </div>
                         <div class="mb-0">
-                            <label class="form-label small fw-bold text-secondary">GHI CHÚ</label>
+                            <label class="form-label">Ghi chú</label>
                             <input type="text" name="GhiChu" class="form-control" maxlength="500" />
                         </div>
                     </div>
@@ -598,12 +709,12 @@
     </div>
 
     <!-- Modal Sửa chi tiết Folio -->
-    <div class="modal fade" id="editChiTietFolioModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade fo-modal" id="editChiTietFolioModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form asp-action="SuaDong" method="post" id="editChiTietFolioForm">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold">Sửa chi tiết doanh thu / phụ thu</h5>
+                        <h5 class="modal-title">Sửa chi tiết doanh thu / phụ thu</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
@@ -614,7 +725,7 @@
 
                         <div class="border rounded-3 p-2 bg-light mb-3 small">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span>Loại dòng: <span class="badge bg-white text-dark border" id="editCtLoaiText"></span></span>
+                                <span>Loại dòng: <span class="fo-tag fo-tag-noinvoice" id="editCtLoaiText"></span></span>
                                 <span class="text-muted" id="editCtMetaInfo"></span>
                             </div>
                             <div id="editCtDichVuRow" class="d-none text-primary fw-semibold">
@@ -623,27 +734,27 @@
                         </div>
 
                         <div class="mb-2">
-                            <label class="form-label small fw-bold text-secondary">DIỄN GIẢI <span class="text-danger">*</span></label>
+                            <label class="form-label" for="editCtDienGiai">Diễn giải <span class="text-danger">*</span></label>
                             <input type="text" name="DienGiai" id="editCtDienGiai" class="form-control" maxlength="200" required />
                         </div>
 
                         <div class="row g-2 mb-2">
                             <div class="col-4">
-                                <label class="form-label small fw-bold text-secondary" id="editCtSoLuongLabel">SỐ LƯỢNG <span class="text-danger">*</span></label>
+                                <label class="form-label" id="editCtSoLuongLabel">Số lượng <span class="text-danger">*</span></label>
                                 <input type="number" name="SoLuong" id="editCtSoLuong" min="0.1" step="any" class="form-control" required />
                             </div>
                             <div class="col-4">
-                                <label class="form-label small fw-bold text-secondary">ĐƠN GIÁ (Đ)</label>
+                                <label class="form-label" for="editCtDonGia">Đơn giá (đ)</label>
                                 <input type="number" name="DonGia" id="editCtDonGia" step="1" class="form-control" required />
                             </div>
                             <div class="col-4">
-                                <label class="form-label small fw-bold text-primary">TỔNG TIỀN (Đ)</label>
-                                <input type="text" id="editCtThanhTienPreview" class="form-control fw-bold text-primary bg-light text-end" readonly />
+                                <label class="form-label" for="editCtThanhTienPreview">Tổng tiền (đ)</label>
+                                <input type="text" id="editCtThanhTienPreview" class="form-control fw-bold bg-light text-end" readonly />
                             </div>
                         </div>
 
                         <div class="mb-0 d-none" id="editCtLyDoGroup">
-                            <label class="form-label small fw-bold text-danger">LÝ DO ĐIỀU CHỈNH / GIẢM GIÁ <span class="text-danger">*</span></label>
+                            <label class="form-label" for="editCtLyDo">Lý do điều chỉnh / giảm giá <span class="text-danger">*</span></label>
                             <input type="text" name="LyDoDieuChinh" id="editCtLyDo" class="form-control" maxlength="500" />
                         </div>
                     </div>
@@ -657,12 +768,12 @@
     </div>
 
     <!-- Modal Xóa chi tiết Folio -->
-    <div class="modal fade" id="deleteChiTietFolioModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade fo-modal" id="deleteChiTietFolioModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content">
                 <form asp-action="XoaDong" method="post" id="deleteChiTietFolioForm">
                     <div class="modal-header">
-                        <h5 class="modal-title fw-bold text-danger">Xóa dòng chi phí</h5>
+                        <h5 class="modal-title text-danger">Xóa dòng chi phí</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">

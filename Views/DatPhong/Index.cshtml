@@ -2,151 +2,276 @@
 @using Hotel.Common
 @{
     ViewData["Title"] = "Quản lý đặt phòng (Booking)";
+
+    var tongPhieu = Model.Items.Count;
+    var choNhan = Model.Items.Count(x => x.TrangThai == (int)TrangThaiDatPhongEnum.ChoNhan);
+    var daNhan = Model.Items.Count(x => x.TrangThai == (int)TrangThaiDatPhongEnum.DaNhan);
+    var tongCoc = Model.Items.Sum(x => x.TongTienCoc ?? 0m);
 }
 
-<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <div>QUẢN LÝ ĐẶT PHÒNG (BOOKING)</div>
-        <div class="small fw-normal opacity-75">Đặt trước 1 hoặc nhiều phòng, giữ phòng, tiền cọc và Check-in trực tiếp</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/dat-phong.css" asp-append-version="true" />
+}
+
+<div class="dp-page">
+    <div class="dp-hero mb-3">
+        <div class="dp-hero-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M3 10h18" />
+                <path d="M8 3v4" />
+                <path d="M16 3v4" />
+                <path d="m9 15 2 2 4-4" />
+            </svg>
+        </div>
+        <div class="dp-hero-main">
+            <div class="dp-hero-title">Quản lý đặt phòng (Booking)</div>
+            <div class="dp-hero-sub">Đặt trước một hoặc nhiều phòng, giữ phòng, tiền cọc và Check-in trực tiếp</div>
+        </div>
+        <div class="dp-hero-actions">
+            <span class="dp-count">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                </svg>
+                Tổng: <b>@tongPhieu</b> phiếu
+            </span>
+            <button type="button" class="dp-hero-cta js-open-create-datphong">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14" />
+                    <path d="M5 12h14" />
+                </svg>
+                Tạo phiếu đặt phòng
+            </button>
+        </div>
     </div>
-    <button type="button" class="btn btn-sm btn-warning fw-semibold js-open-create-datphong">
-        + Tạo phiếu đặt phòng
-    </button>
-</div>
 
-<div class="app-card">
-    <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <span>Danh Sách Phiếu Đặt Phòng</span>
-        <span class="total-badge">Tổng: @Model.Items.Count phiếu</span>
+    <div class="dp-stats mb-3">
+        <div class="dp-stat">
+            <span class="dp-stat-icon tone-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M4 7h16" />
+                    <path d="M4 12h16" />
+                    <path d="M4 17h10" />
+                </svg>
+            </span>
+            <div class="dp-stat-body">
+                <div class="dp-stat-label">Tổng phiếu</div>
+                <div class="dp-stat-value">@tongPhieu</div>
+            </div>
+        </div>
+        <div class="dp-stat">
+            <span class="dp-stat-icon tone-peach" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="8" />
+                    <path d="M12 8v4l2.5 2.5" />
+                </svg>
+            </span>
+            <div class="dp-stat-body">
+                <div class="dp-stat-label">Chờ nhận phòng</div>
+                <div class="dp-stat-value">@choNhan</div>
+            </div>
+        </div>
+        <div class="dp-stat">
+            <span class="dp-stat-icon tone-mint" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M5 12.5 10 17l9-10" />
+                </svg>
+            </span>
+            <div class="dp-stat-body">
+                <div class="dp-stat-label">Đã nhận phòng</div>
+                <div class="dp-stat-value">@daNhan</div>
+            </div>
+        </div>
+        <div class="dp-stat">
+            <span class="dp-stat-icon tone-lilac" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 3v18" />
+                    <path d="M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 3 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3" />
+                </svg>
+            </span>
+            <div class="dp-stat-body">
+                <div class="dp-stat-label">Tiền cọc giữ</div>
+                <div class="dp-stat-value">@tongCoc.ToString("#,##0") <small>đ</small></div>
+            </div>
+        </div>
     </div>
 
-    <form method="get" asp-action="Index" id="datPhongFilterForm" class="p-3 border-bottom bg-light row g-2 align-items-end">
-        <div class="col-12 col-md-5">
-            <label class="form-label small fw-bold text-secondary mb-1">TÌM KIẾM</label>
-            <input type="text" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Mã đặt phòng, tên khách hoặc SĐT..." />
+    <div class="dp-card">
+        <div class="dp-card-head">
+            <span class="dp-head-dot" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <rect x="3" y="5" width="18" height="16" rx="3" />
+                    <path d="M3 10h18" />
+                    <path d="M8 3v4" />
+                    <path d="M16 3v4" />
+                </svg>
+            </span>
+            <span>Danh sách phiếu đặt phòng</span>
+            <span class="dp-total">@tongPhieu phiếu</span>
         </div>
-        <div class="col-6 col-md-4">
-            <label class="form-label small fw-bold text-secondary mb-1">TRẠNG THÁI</label>
-            <select name="trangThaiFilter" class="form-select form-select-sm">
-                <option value="">Tất cả trạng thái</option>
-                @foreach (var st in Enum.GetValues<TrangThaiDatPhongEnum>())
-                {
-                    var val = (int)st;
-                    <option value="@val" selected="@(Model.TrangThaiFilter == val)">@st.GetDescription()</option>
-                }
-            </select>
-        </div>
-        <div class="col-6 col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
-            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
-        </div>
-    </form>
 
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Mã đặt phòng</th>
-                    <th>Khách hàng</th>
-                    <th>Thời gian dự kiến</th>
-                    <th>Các phòng đặt</th>
-                    <th class="text-end">Tiền cọc</th>
-                    <th>Trạng thái</th>
-                    <th class="text-center">Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Items.Count == 0)
-                {
-                    <tr>
-                        <td colspan="7" class="text-center text-muted py-4">Chưa có phiếu đặt phòng nào phù hợp.</td>
-                    </tr>
-                }
-                else
-                {
-                    foreach (var dp in Model.Items)
+        <form method="get" asp-action="Index" id="datPhongFilterForm" class="dp-filter row g-2 align-items-end">
+            <div class="col-12 col-md-5">
+                <label class="form-label" for="tuKhoa">Tìm kiếm</label>
+                <div class="dp-search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="6.5" />
+                        <path d="m16 16 4 4" />
+                    </svg>
+                    <input type="text" id="tuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Mã đặt phòng, tên khách hoặc SĐT..." />
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <label class="form-label" for="trangThaiFilter">Trạng thái</label>
+                <select id="trangThaiFilter" name="trangThaiFilter" class="form-select form-select-sm">
+                    <option value="">Tất cả trạng thái</option>
+                    @foreach (var st in Enum.GetValues<TrangThaiDatPhongEnum>())
                     {
-                        var details = dp.DatPhongId.HasValue && Model.ChiTietByDatPhong.TryGetValue(dp.DatPhongId.Value, out var dList)
-                            ? dList
-                            : [];
-                        var isPending = dp.TrangThai == (int)TrangThaiDatPhongEnum.ChoNhan;
-                        var canCheckInBooking = dp.TrangThai is (int)TrangThaiDatPhongEnum.ChoNhan or (int)TrangThaiDatPhongEnum.DaNhan;
+                        var val = (int)st;
+                        <option value="@val" selected="@(Model.TrangThaiFilter == val)">@st.GetDescription()</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
 
+        <div class="table-responsive">
+            <table class="table dp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã đặt phòng</th>
+                        <th>Khách hàng</th>
+                        <th>Thời gian dự kiến</th>
+                        <th>Các phòng đặt</th>
+                        <th class="text-end">Tiền cọc</th>
+                        <th>Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
                         <tr>
-                            <td>
-                                <div class="fw-bold text-primary">@dp.MaDatPhong</div>
-                                <div class="small text-muted">@(dp.NguonDat == 2 ? "ĐT / Zalo" : (dp.NguonDat == 3 ? "Online" : "Trực tiếp"))</div>
-                            </td>
-                            <td>
-                                <div class="fw-semibold">@dp.TenKhachHang</div>
-                                <div class="small text-muted">@(dp.SoDienThoai ?? "---")</div>
-                            </td>
-                            <td class="small">
-                                <div>Nhận: <strong>@(dp.NgayNhanDuKien?.ToString("HH:mm dd/MM/yyyy"))</strong></div>
-                                <div class="text-muted">Trả: @(dp.NgayTraDuKien?.ToString("HH:mm dd/MM/yyyy"))</div>
-                            </td>
-                            <td>
-                                @foreach (var ct in details)
-                                {
-                                    <div class="d-flex align-items-center gap-2 mb-1">
-                                        <span class="badge bg-light text-dark border">
-                                            P.@ct.SoPhong (@EnumExtensions.GetHinhThucThueDescription(ct.HinhThucThue))
-                                        </span>
-                                        @if (canCheckInBooking && ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong)
-                                        {
-                                            <a asp-controller="LuuTru"
-                                               asp-action="NhanPhong"
-                                               asp-route-phongId="@ct.PhongId"
-                                               asp-route-datPhongId="@dp.DatPhongId"
-                                               asp-route-chiTietDatPhongId="@ct.ChiTietDatPhongId"
-                                               asp-route-returnUrl="@Url.Action("Index", "DatPhong")"
-                                               class="btn btn-xs btn-sm btn-success py-0 px-2">
-                                                Nhận phòng
-                                            </a>
-                                        }
-                                        else if (ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.DaCheckIn)
-                                        {
-                                            <span class="small text-success fw-semibold">Đã Check-in</span>
-                                        }
-                                    </div>
-                                }
-                            </td>
-                            <td class="text-end fw-semibold">@((dp.TongTienCoc ?? 0m).ToString("#,##0")) đ</td>
-                            <td>
-                                <span class="badge @(dp.TrangThai == 0 ? "bg-warning-subtle text-warning-emphasis" : (dp.TrangThai == 3 || dp.TrangThai == 4 ? "bg-danger-subtle text-danger-emphasis" : "bg-success-subtle text-success-emphasis"))">
-                                    @EnumExtensions.GetTrangThaiDatPhongDescription(dp.TrangThai)
-                                </span>
-                                @if (!string.IsNullOrWhiteSpace(dp.LyDoHuy))
-                                {
-                                    <div class="small text-danger mt-1">Lý do: @dp.LyDoHuy</div>
-                                }
-                            </td>
-                            <td class="text-center">
-                                @if (isPending)
-                                {
-                                    <button type="button"
-                                            class="btn btn-sm btn-action-lock js-open-huy-datphong"
-                                            data-id="@dp.DatPhongId"
-                                            data-ma="@dp.MaDatPhong">
-                                        Hủy phiếu
-                                    </button>
-                                }
+                            <td colspan="7">
+                                <div class="dp-empty">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <rect x="3" y="5" width="18" height="16" rx="3" />
+                                        <path d="M3 10h18" />
+                                        <path d="M8 3v4" />
+                                        <path d="M16 3v4" />
+                                    </svg>
+                                    <div class="dp-empty-title">Chưa có phiếu đặt phòng nào phù hợp</div>
+                                    <div class="dp-empty-sub">Thử đổi từ khóa hoặc tạo phiếu đặt phòng mới.</div>
+                                </div>
                             </td>
                         </tr>
                     }
-                }
-            </tbody>
-        </table>
+                    else
+                    {
+                        foreach (var dp in Model.Items)
+                        {
+                            var details = dp.DatPhongId.HasValue && Model.ChiTietByDatPhong.TryGetValue(dp.DatPhongId.Value, out var dList)
+                                ? dList
+                                : [];
+                            var isPending = dp.TrangThai == (int)TrangThaiDatPhongEnum.ChoNhan;
+                            var canCheckInBooking = dp.TrangThai is (int)TrangThaiDatPhongEnum.ChoNhan or (int)TrangThaiDatPhongEnum.DaNhan;
+                            var trangThaiClass = dp.TrangThai switch
+                            {
+                                (int)TrangThaiDatPhongEnum.ChoNhan => "dp-pill dp-pill-pending",
+                                (int)TrangThaiDatPhongEnum.DaNhan => "dp-pill dp-pill-active",
+                                (int)TrangThaiDatPhongEnum.HoanTat => "dp-pill dp-pill-done",
+                                _ => "dp-pill dp-pill-cancel"
+                            };
+
+                            <tr>
+                                <td>
+                                    <span class="dp-code">@dp.MaDatPhong</span>
+                                    <div class="dp-source">@(dp.NguonDat == 2 ? "Điện thoại / Zalo" : (dp.NguonDat == 3 ? "Online / OTA" : "Trực tiếp"))</div>
+                                </td>
+                                <td>
+                                    <div class="dp-guest-name">@dp.TenKhachHang</div>
+                                    <div class="dp-sub">@(dp.SoDienThoai ?? "---")</div>
+                                </td>
+                                <td class="dp-sub">
+                                    <div>Nhận: <strong class="dp-time-in">@(dp.NgayNhanDuKien?.ToString("HH:mm dd/MM/yyyy"))</strong></div>
+                                    <div class="dp-time-out">Trả: @(dp.NgayTraDuKien?.ToString("HH:mm dd/MM/yyyy"))</div>
+                                </td>
+                                <td>
+                                    @if (details.Count == 0)
+                                    {
+                                        <span class="dp-sub">Chưa có phòng</span>
+                                    }
+                                    else
+                                    {
+                                        foreach (var ct in details)
+                                        {
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <span class="dp-room-chip">
+                                                    <b>P.@ct.SoPhong</b>
+                                                    <span>@EnumExtensions.GetHinhThucThueDescription(ct.HinhThucThue)</span>
+                                                </span>
+                                                @if (canCheckInBooking && ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong)
+                                                {
+                                                    <a asp-controller="LuuTru"
+                                                       asp-action="NhanPhong"
+                                                       asp-route-phongId="@ct.PhongId"
+                                                       asp-route-datPhongId="@dp.DatPhongId"
+                                                       asp-route-chiTietDatPhongId="@ct.ChiTietDatPhongId"
+                                                       asp-route-returnUrl="@Url.Action("Index", "DatPhong")"
+                                                       class="btn btn-sm dp-btn dp-btn-checkin">
+                                                        Nhận phòng
+                                                    </a>
+                                                }
+                                                else if (ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.DaCheckIn)
+                                                {
+                                                    <span class="dp-pill dp-pill-done">Đã Check-in</span>
+                                                }
+                                            </div>
+                                        }
+                                    }
+                                </td>
+                                <td class="text-end dp-money">@((dp.TongTienCoc ?? 0m).ToString("#,##0")) đ</td>
+                                <td>
+                                    <span class="@trangThaiClass">@EnumExtensions.GetTrangThaiDatPhongDescription(dp.TrangThai)</span>
+                                    @if (!string.IsNullOrWhiteSpace(dp.LyDoHuy))
+                                    {
+                                        <span class="dp-cancel-reason">Lý do: @dp.LyDoHuy</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (isPending)
+                                    {
+                                        <button type="button"
+                                                class="btn btn-sm dp-btn dp-btn-cancel js-open-huy-datphong"
+                                                data-id="@dp.DatPhongId"
+                                                data-ma="@dp.MaDatPhong">
+                                            Hủy phiếu
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="dp-sub">—</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
 <!-- Modal Tạo Phiếu Đặt Phòng -->
-<div class="modal fade" id="createDatPhongModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade dp-modal" id="createDatPhongModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <form asp-action="Create" method="post" id="createDatPhongForm">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Tạo phiếu đặt phòng mới</h5>
+                    <h5 class="modal-title">Tạo phiếu đặt phòng mới</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
@@ -154,7 +279,7 @@
 
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
-                            <label class="form-label small fw-bold text-secondary">KHÁCH HÀNG CÓ SẴN</label>
+                            <label class="form-label" for="dpKhachHangId">Khách hàng có sẵn</label>
                             <select name="KhachHangId" id="dpKhachHangId" class="form-select">
                                 <option value="">-- Hoặc nhập nhanh khách mới bên dưới --</option>
                                 @foreach (var kh in Model.KhachHangOptions)
@@ -164,7 +289,7 @@
                             </select>
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-bold text-secondary">NGUỒN ĐẶT</label>
+                            <label class="form-label">Nguồn đặt</label>
                             <select name="NguonDat" class="form-select">
                                 <option value="1">Trực tiếp</option>
                                 <option value="2">Điện thoại / Zalo</option>
@@ -172,7 +297,7 @@
                             </select>
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-bold text-secondary">HÌNH THỨC THUÊ</label>
+                            <label class="form-label" for="dpHinhThucThue">Hình thức thuê</label>
                             <select name="HinhThucThue" id="dpHinhThucThue" class="form-select">
                                 <option value="1">Theo giờ</option>
                                 <option value="2">Qua đêm</option>
@@ -181,7 +306,7 @@
                         </div>
                     </div>
 
-                    <div id="dpQuickGuestBox" class="border rounded-3 p-2 bg-light mt-2">
+                    <div id="dpQuickGuestBox" class="border rounded-3 p-2 bg-light mt-2 dp-quick-guest">
                         <div class="row g-2">
                             <div class="col-12 col-md-4">
                                 <input type="text" name="TenKhachMoi" class="form-control form-control-sm" placeholder="Tên khách mới..." />
@@ -197,7 +322,7 @@
 
                     <div class="row g-3 mt-1">
                         <div class="col-12 col-md-6">
-                            <label class="form-label small fw-bold text-secondary">CHỌN PHÒNG ĐẶT (GIỮ CTRL ĐỂ CHỌN NHIỀU) <span class="text-danger">*</span></label>
+                            <label class="form-label" for="dpPhongIds">Chọn phòng đặt (giữ Ctrl để chọn nhiều) <span class="text-danger">*</span></label>
                             <select name="PhongIds" id="dpPhongIds" multiple size="5" class="form-select" required>
                                 @foreach (var r in Model.RoomOptions)
                                 {
@@ -210,28 +335,28 @@
                                     </option>
                                 }
                             </select>
-                            <div class="form-text small" id="dpRoomSummary">Chọn phòng để xem sức chứa tối đa và đơn giá dự kiến.</div>
+                            <div class="form-text small text-muted mt-2" id="dpRoomSummary">Chọn phòng để xem sức chứa tối đa và đơn giá dự kiến.</div>
                         </div>
                         <div class="col-12 col-md-6">
                             <div class="mb-2">
-                                <label class="form-label small fw-bold text-secondary">NGÀY NHẬN DỰ KIẾN <span class="text-danger">*</span></label>
+                                <label class="form-label" for="dpNgayNhan">Ngày nhận dự kiến <span class="text-danger">*</span></label>
                                 <input type="datetime-local" name="NgayNhanDuKien" id="dpNgayNhan" class="form-control form-control-sm" required />
                             </div>
                             <div class="mb-2">
-                                <label class="form-label small fw-bold text-secondary">NGÀY TRẢ DỰ KIẾN <span class="text-danger">*</span></label>
+                                <label class="form-label" for="dpNgayTra">Ngày trả dự kiến <span class="text-danger">*</span></label>
                                 <input type="datetime-local" name="NgayTraDuKien" id="dpNgayTra" class="form-control form-control-sm" required />
                             </div>
                             <div class="row g-2">
                                 <div class="col-4">
-                                    <label class="form-label small fw-bold text-secondary">SỐ KHÁCH <span class="text-danger">*</span></label>
+                                    <label class="form-label" for="dpSoNguoiDuKien">Số khách <span class="text-danger">*</span></label>
                                     <input type="number" name="SoNguoiDuKien" id="dpSoNguoiDuKien" value="1" min="1" max="50" class="form-control form-control-sm" required />
                                 </div>
                                 <div class="col-4">
-                                    <label class="form-label small fw-bold text-secondary">TIỀN CỌC (Đ)</label>
+                                    <label class="form-label">Tiền cọc (đ)</label>
                                     <input type="number" name="TienCoc" value="0" min="0" step="1" class="form-control form-control-sm" />
                                 </div>
                                 <div class="col-4">
-                                    <label class="form-label small fw-bold text-secondary">HÌNH THỨC CỌC</label>
+                                    <label class="form-label">Hình thức cọc</label>
                                     <select name="PhuongThucCoc" class="form-select form-select-sm">
                                         <option value="1">Tiền mặt @(Model.CoCaDangMo ? "" : "(Cần mở ca)")</option>
                                         <option value="2">Chuyển khoản</option>
@@ -241,8 +366,8 @@
                             </div>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-bold text-secondary">GHI CHÚ</label>
-                            <input type="text" name="GhiChu" class="form-control form-control-sm" maxlength="500" />
+                            <label class="form-label">Ghi chú</label>
+                            <input type="text" name="GhiChu" class="form-control form-control-sm" maxlength="500" placeholder="VD: khách đến muộn, cần phòng tầng thấp..." />
                         </div>
                     </div>
                 </div>
@@ -256,27 +381,27 @@
 </div>
 
 <!-- Modal Hủy Phiếu Đặt Phòng -->
-<div class="modal fade" id="huyDatPhongModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade dp-modal" id="huyDatPhongModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form asp-action="Huy" method="post" id="huyDatPhongForm">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold text-danger">Hủy phiếu đặt phòng <span id="huyDpMaLabel"></span></h5>
+                    <h5 class="modal-title text-danger">Hủy phiếu đặt phòng <span id="huyDpMaLabel"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
                     <div id="huyDatPhongError" class="alert alert-danger d-none py-2 small"></div>
                     <input type="hidden" name="DatPhongId" id="huyDpId" />
                     <div class="mb-2">
-                        <label class="form-label small fw-bold text-secondary">LOẠI HỦY</label>
+                        <label class="form-label">Loại hủy</label>
                         <select name="TrangThaiHuy" class="form-select">
                             <option value="3">Khách hủy đặt phòng</option>
                             <option value="4">Khách không đến (No-show)</option>
                         </select>
                     </div>
                     <div class="mb-0">
-                        <label class="form-label small fw-bold text-secondary">LÝ DO HỦY <span class="text-danger">*</span></label>
-                        <textarea name="LyDoHuy" id="huyDpLyDo" rows="2" class="form-control" required maxlength="500"></textarea>
+                        <label class="form-label" for="huyDpLyDo">Lý do hủy <span class="text-danger">*</span></label>
+                        <textarea name="LyDoHuy" id="huyDpLyDo" rows="2" class="form-control" required maxlength="500" placeholder="VD: khách thay đổi lịch trình..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

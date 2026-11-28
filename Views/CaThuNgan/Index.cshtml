@@ -4,168 +4,255 @@
     ViewData["Title"] = "Quản lý ca thu ngân";
     var openShift = Model.CaDangMoCuaToi;
     var duKienTrongKet = (openShift?.TienDauCa ?? 0m) + Model.TienMatPhatSinhTrongCa;
+
+    var dangMoCount = Model.DanhSachCa.Count(c => c.TrangThai == (int)TrangThaiCaThuNganEnum.DangMo);
+    var daChotCount = Model.DanhSachCa.Count - dangMoCount;
+
+    string Initial(string? name) => string.IsNullOrWhiteSpace(name)
+        ? "?"
+        : char.ToUpperInvariant(name.Trim()[0]).ToString();
 }
 
-<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <div>QUẢN LÝ CA THU NGÂN &amp; ĐỐI SOÁT TIỀN MẶT</div>
-        <div class="small fw-normal opacity-75">Giao dịch thu/chi tiền mặt bắt buộc gắn vào ca đang mở của nhân viên trực</div>
-    </div>
-    <span class="total-badge">Tổng: @Model.DanhSachCa.Count ca</span>
-</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/ops.css" asp-append-version="true" />
+}
 
-<div class="row g-3 align-items-start">
-    <!-- Cột trái: Trạng thái ca của nhân viên đang đăng nhập -->
-    <div class="col-12 col-lg-4">
-        <div class="app-card">
-            <div class="app-card-header">Ca thu ngân hiện tại của bạn</div>
-            <div class="p-3">
-                @if (openShift is null)
-                {
-                    <div class="info-callout mb-3">
-                        Bạn hiện <strong>chưa mở ca thu ngân</strong>. Vui lòng mở ca để ghi nhận thu/chi tiền mặt khi Check-in, Đặt cọc hoặc Check-out.
-                    </div>
-                    <form asp-action="MoCa" method="post">
-                        <div class="mb-3">
-                            <label asp-for="MoCaForm.TienDauCa" class="form-label small fw-bold text-secondary">QUỸ TIỀN MẶT ĐẦU CA (Đ)</label>
-                            <input asp-for="MoCaForm.TienDauCa" type="number" min="0" step="1" class="form-control" />
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="MoCaForm.GhiChu" class="form-label small fw-bold text-secondary">GHI CHÚ MỞ CA</label>
-                            <textarea asp-for="MoCaForm.GhiChu" rows="2" class="form-control" placeholder="Nhận bàn giao từ ca trước..."></textarea>
-                        </div>
-                        <button type="submit" class="btn btn-primary w-100 fw-semibold">Mở ca thu ngân</button>
-                    </form>
-                }
-                else
-                {
-                    <div class="border border-success-subtle rounded-3 p-3 bg-success-subtle bg-opacity-10 mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="fw-bold text-success">ĐANG MỞ CA</span>
-                            <span class="small text-muted">@(openShift.ThoiGianMo?.ToString("HH:mm dd/MM/yyyy"))</span>
-                        </div>
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="text-muted">Nhân viên:</span>
-                            <strong>@openShift.NguoiDung</strong>
-                        </div>
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="text-muted">Tiền đầu ca:</span>
-                            <strong>@((openShift.TienDauCa ?? 0m).ToString("#,##0")) đ</strong>
-                        </div>
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="text-muted">Thu/chi tiền mặt trong ca:</span>
-                            <strong>@Model.TienMatPhatSinhTrongCa.ToString("#,##0") đ</strong>
-                        </div>
-                        <hr class="my-2" />
-                        <div class="d-flex justify-content-between">
-                            <span class="fw-semibold">Tiền mặt dự kiến trong két:</span>
-                            <strong class="text-primary fs-5">@duKienTrongKet.ToString("#,##0") đ</strong>
-                        </div>
-                    </div>
-
-                    <button type="button"
-                            class="btn btn-danger w-100 fw-semibold js-open-dongca-modal"
-                            data-id="@openShift.CaThuNganId"
-                            data-nguoidung="@openShift.NguoiDung"
-                            data-dukien="@duKienTrongKet">
-                        Chốt ca &amp; Bàn giao quỹ
-                    </button>
-                }
+<div class="ops-page">
+    <div class="ops-banner">
+        <div class="ops-banner-main">
+            <span class="ops-banner-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <rect x="2.5" y="6" width="19" height="13" rx="2.5" />
+                    <path d="M2.5 10h19" />
+                    <path d="M16 14.5h2.5" />
+                    <path d="M6 6V4.6A1.6 1.6 0 0 1 7.6 3h8.8A1.6 1.6 0 0 1 18 4.6V6" />
+                </svg>
+            </span>
+            <div>
+                <div class="ops-eyebrow">Thu ngân</div>
+                <h1 class="ops-title">Quản lý ca thu ngân &amp; đối soát tiền mặt</h1>
+                <p class="ops-sub">Thu/chi tiền mặt bắt buộc gắn vào ca đang mở của nhân viên trực.</p>
             </div>
+        </div>
+        <div class="ops-banner-side">
+            <span class="ops-chip">Tổng <strong>@Model.DanhSachCa.Count</strong> ca</span>
+            <span class="ops-chip">Đang mở <strong>@dangMoCount</strong></span>
         </div>
     </div>
 
-    <!-- Cột phải: Lịch sử các ca thu ngân -->
-    <div class="col-12 col-lg-8">
-        <div class="app-card">
-            <div class="app-card-header d-flex justify-content-between align-items-center">
-                <span>Lịch Sử Ca Thu Ngân</span>
-                @if (Model.CoQuyenXemTatCa)
-                {
-                    <span class="badge bg-light text-secondary border">Toàn bộ nhân viên (Admin)</span>
-                }
+    <div class="ops-stats ops-stats--4">
+        <div class="ops-stat ops-stat--green" style="--d: 0ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 8v4l2.5 2.5" /><circle cx="12" cy="12" r="8.5" /></svg>
+                </span>
+                <span class="ops-stat-label">Ca đang mở</span>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Nhân viên</th>
-                            <th>Mở ca / Đóng ca</th>
-                            <th class="text-end">Đầu ca</th>
-                            <th class="text-end">Dự kiến</th>
-                            <th class="text-end">Thực tế</th>
-                            <th class="text-end">Chênh lệch</th>
-                            <th>Trạng thái</th>
-                            <th>Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.DanhSachCa.Count == 0)
-                        {
+            <div class="ops-stat-value">@dangMoCount</div>
+            <div class="ops-stat-note">@daChotCount ca đã chốt</div>
+        </div>
+        <div class="ops-stat ops-stat--slate" style="--d: 45ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h10" /></svg>
+                </span>
+                <span class="ops-stat-label">Tổng số ca</span>
+            </div>
+            <div class="ops-stat-value">@Model.DanhSachCa.Count</div>
+            <div class="ops-stat-note">Trong lịch sử gần đây</div>
+        </div>
+        <div class="ops-stat ops-stat--blue" style="--d: 90ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 12c0-4.97 4.03-9 9-9s9 4.03 9 9" /><path d="M6 12a6 6 0 0 1 12 0" /><circle cx="12" cy="12" r="2" /></svg>
+                </span>
+                <span class="ops-stat-label">Thu/chi trong ca</span>
+            </div>
+            <div class="ops-stat-value">@Model.TienMatPhatSinhTrongCa.ToString("#,##0") <small>đ</small></div>
+            <div class="ops-stat-note">Ca đang mở của bạn</div>
+        </div>
+        <div class="ops-stat ops-stat--amber" style="--d: 135ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2" /><path d="M7 7V5.5A1.5 1.5 0 0 1 8.5 4h7A1.5 1.5 0 0 1 17 5.5V7" /><path d="M15 13h2" /></svg>
+                </span>
+                <span class="ops-stat-label">Dự kiến trong két</span>
+            </div>
+            <div class="ops-stat-value">@duKienTrongKet.ToString("#,##0") <small>đ</small></div>
+            <div class="ops-stat-note">Đầu ca + phát sinh</div>
+        </div>
+    </div>
+
+    <div class="row g-3 align-items-start">
+        <!-- Ca hiện tại -->
+        <div class="col-12 col-lg-4">
+            <div class="ops-panel" style="--d: 60ms">
+                <div class="ops-panel-head">
+                    <span class="ops-panel-title">Ca của bạn</span>
+                    @if (openShift is null)
+                    {
+                        <span class="ops-badge ops-badge--amber">Chưa mở ca</span>
+                    }
+                    else
+                    {
+                        <span class="ops-shift-live"><span class="ops-dot"></span>Đang mở</span>
+                    }
+                </div>
+                <div class="ops-panel-body">
+                    @if (openShift is null)
+                    {
+                        <div class="ops-hint mb-3">
+                            Bạn <strong>chưa mở ca thu ngân</strong>. Mở ca để ghi nhận thu/chi tiền mặt khi Check-in, Đặt cọc hoặc Check-out.
+                        </div>
+                        <form asp-action="MoCa" method="post" class="ops-form-grid">
+                            <div>
+                                <label asp-for="MoCaForm.TienDauCa" class="ops-label">Quỹ tiền mặt đầu ca (đ)</label>
+                                <input asp-for="MoCaForm.TienDauCa" type="number" min="0" step="1" class="form-control" placeholder="0" />
+                            </div>
+                            <div>
+                                <label asp-for="MoCaForm.GhiChu" class="ops-label">Ghi chú mở ca</label>
+                                <textarea asp-for="MoCaForm.GhiChu" rows="2" class="form-control" placeholder="Nhận bàn giao từ ca trước..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 fw-semibold">Mở ca thu ngân</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="ops-user mb-2">
+                            <span class="ops-avatar" aria-hidden="true">@Initial(openShift.NguoiDung)</span>
+                            <span class="fw-semibold">@openShift.NguoiDung</span>
+                        </div>
+                        <div class="ops-kv">
+                            <span>Mở ca lúc</span>
+                            <strong>@(openShift.ThoiGianMo?.ToString("HH:mm dd/MM/yyyy"))</strong>
+                        </div>
+                        <div class="ops-kv">
+                            <span>Tiền đầu ca</span>
+                            <strong>@((openShift.TienDauCa ?? 0m).ToString("#,##0")) đ</strong>
+                        </div>
+                        <div class="ops-kv">
+                            <span>Thu/chi tiền mặt trong ca</span>
+                            <strong>@Model.TienMatPhatSinhTrongCa.ToString("#,##0") đ</strong>
+                        </div>
+
+                        <div class="ops-cash">
+                            <div class="ops-cash-label">Tiền mặt dự kiến trong két</div>
+                            <div class="ops-cash-value">@duKienTrongKet.ToString("#,##0") đ</div>
+                        </div>
+
+                        <button type="button"
+                                class="btn btn-danger w-100 fw-semibold mt-3 js-open-dongca-modal"
+                                data-id="@openShift.CaThuNganId"
+                                data-nguoidung="@openShift.NguoiDung"
+                                data-dukien="@duKienTrongKet">
+                            Chốt ca &amp; bàn giao quỹ
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Lịch sử ca -->
+        <div class="col-12 col-lg-8">
+            <div class="ops-panel" style="--d: 120ms">
+                <div class="ops-panel-head">
+                    <span class="ops-panel-title">Lịch sử ca thu ngân</span>
+                    @if (Model.CoQuyenXemTatCa)
+                    {
+                        <span class="ops-badge ops-badge--blue">Toàn bộ nhân viên</span>
+                    }
+                </div>
+                <div class="ops-scroll ops-scroll--tall">
+                    <table class="ops-table">
+                        <thead>
                             <tr>
-                                <td colspan="8" class="text-center text-muted py-4">Chưa có ca thu ngân nào.</td>
+                                <th>Nhân viên</th>
+                                <th>Mở / đóng ca</th>
+                                <th class="text-end">Đầu ca</th>
+                                <th class="text-end">Dự kiến</th>
+                                <th class="text-end">Thực tế</th>
+                                <th class="text-end">Chênh lệch</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end">Thao tác</th>
                             </tr>
-                        }
-                        else
-                        {
-                            foreach (var ca in Model.DanhSachCa)
+                        </thead>
+                        <tbody>
+                            @if (Model.DanhSachCa.Count == 0)
                             {
-                                var dangMo = ca.TrangThai == (int)TrangThaiCaThuNganEnum.DangMo;
-                                var diff = ca.ChenhLech ?? 0m;
                                 <tr>
-                                    <td class="fw-semibold">@ca.NguoiDung</td>
-                                    <td class="small">
-                                        <div>Mở: @(ca.ThoiGianMo?.ToString("HH:mm dd/MM") ?? "---")</div>
-                                        @if (ca.ThoiGianDong.HasValue)
-                                        {
-                                            <div class="text-muted">Đóng: @ca.ThoiGianDong.Value.ToString("HH:mm dd/MM")</div>
-                                        }
-                                    </td>
-                                    <td class="text-end">@((ca.TienDauCa ?? 0m).ToString("#,##0"))</td>
-                                    <td class="text-end">@((ca.TienMatDuKien ?? 0m).ToString("#,##0"))</td>
-                                    <td class="text-end">@(ca.TienMatThucTe.HasValue ? ca.TienMatThucTe.Value.ToString("#,##0") : "---")</td>
-                                    <td class="text-end fw-semibold @(diff < 0 ? "text-danger" : (diff > 0 ? "text-success" : "text-muted"))">
-                                        @(ca.ChenhLech.HasValue ? diff.ToString("#,##0") : "---")
-                                    </td>
-                                    <td>
-                                        @if (dangMo)
-                                        {
-                                            <span class="status-pill-active">Đang mở</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="status-pill-disabled">Đã chốt</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (dangMo && Model.CoQuyenXemTatCa)
-                                        {
-                                            <button type="button"
-                                                    class="btn btn-sm btn-action-lock js-open-dongca-modal"
-                                                    data-id="@ca.CaThuNganId"
-                                                    data-nguoidung="@ca.NguoiDung"
-                                                    data-dukien="@(ca.TienMatDuKien ?? 0)">
-                                                Chốt ca
-                                            </button>
-                                        }
+                                    <td colspan="8" class="ops-empty">
+                                        <svg class="ops-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                            <rect x="3" y="7" width="18" height="12" rx="2" />
+                                            <path d="M3 11h18" />
+                                        </svg>
+                                        Chưa có ca thu ngân nào.
                                     </td>
                                 </tr>
                             }
-                        }
-                    </tbody>
-                </table>
+                            else
+                            {
+                                for (var i = 0; i < Model.DanhSachCa.Count; i++)
+                                {
+                                    var ca = Model.DanhSachCa[i];
+                                    var dangMo = ca.TrangThai == (int)TrangThaiCaThuNganEnum.DangMo;
+                                    var diff = ca.ChenhLech ?? 0m;
+                                    <tr class="ops-row" style="--d: @(Math.Min(i, 12) * 28)ms">
+                                        <td>
+                                            <span class="ops-user">
+                                                <span class="ops-avatar" aria-hidden="true">@Initial(ca.NguoiDung)</span>
+                                                <span class="fw-semibold">@ca.NguoiDung</span>
+                                            </span>
+                                        </td>
+                                        <td class="small">
+                                            <div>@(ca.ThoiGianMo?.ToString("HH:mm dd/MM") ?? "---")</div>
+                                            <div class="text-muted">@(ca.ThoiGianDong.HasValue ? ca.ThoiGianDong.Value.ToString("HH:mm dd/MM") : "Chưa đóng")</div>
+                                        </td>
+                                        <td class="text-end ops-num">@((ca.TienDauCa ?? 0m).ToString("#,##0"))</td>
+                                        <td class="text-end ops-num">@((ca.TienMatDuKien ?? 0m).ToString("#,##0"))</td>
+                                        <td class="text-end ops-num">@(ca.TienMatThucTe.HasValue ? ca.TienMatThucTe.Value.ToString("#,##0") : "---")</td>
+                                        <td class="text-end ops-num fw-semibold @(diff < 0 ? "text-danger" : (diff > 0 ? "text-success" : "text-muted"))">
+                                            @(ca.ChenhLech.HasValue ? diff.ToString("#,##0") : "---")
+                                        </td>
+                                        <td>
+                                            @if (dangMo)
+                                            {
+                                                <span class="ops-badge ops-badge--green">Đang mở</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="ops-badge ops-badge--slate">Đã chốt</span>
+                                            }
+                                        </td>
+                                        <td class="text-end">
+                                            @if (dangMo && Model.CoQuyenXemTatCa)
+                                            {
+                                                <button type="button"
+                                                        class="btn ops-btn-xs btn-action-lock js-open-dongca-modal"
+                                                        data-id="@ca.CaThuNganId"
+                                                        data-nguoidung="@ca.NguoiDung"
+                                                        data-dukien="@(ca.TienMatDuKien ?? 0)">
+                                                    Chốt ca
+                                                </button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Modal Đóng Ca -->
-<div class="modal fade" id="dongCaModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade ops-modal" id="dongCaModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form asp-action="DongCa" method="post" id="dongCaForm">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Chốt ca thu ngân — <span id="dongCaUserLabel"></span></h5>
+                    <h5 class="modal-title">Chốt ca thu ngân — <span id="dongCaUserLabel"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
@@ -173,11 +260,11 @@
                     <input type="hidden" name="CaThuNganId" id="dongCaId" />
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-secondary">TIỀN MẶT KIỂM ĐẾM THỰC TẾ (Đ) <span class="text-danger">*</span></label>
+                        <label class="ops-label">Tiền mặt kiểm đếm thực tế (đ) <span class="text-danger">*</span></label>
                         <input type="number" name="TienMatThucTe" id="dongCaTienThucTe" class="form-control" min="0" step="1" required />
                     </div>
                     <div class="mb-0">
-                        <label class="form-label small fw-bold text-secondary">GHI CHÚ BÀN GIAO</label>
+                        <label class="ops-label">Ghi chú bàn giao</label>
                         <textarea name="GhiChu" id="dongCaGhiChu" rows="2" class="form-control" maxlength="500"></textarea>
                     </div>
                 </div>

@@ -3,250 +3,336 @@
     ViewData["Title"] = "Quản lý tài khoản & phân quyền";
     var nowUtc = DateTime.UtcNow;
     var rowStart = Model.StartItemIndex;
+
+    var activeOnPage = Model.Items.Count(u => u.Status == UserAccountStatuses.Active
+        && !(u.LockoutEnd.HasValue && u.LockoutEnd.Value > nowUtc));
+    var blockedOnPage = Model.Items.Count - activeOnPage;
+
+    string Initial(string? name) => string.IsNullOrWhiteSpace(name)
+        ? "?"
+        : char.ToUpperInvariant(name.Trim()[0]).ToString();
 }
 
-<div class="page-banner mb-3 d-flex align-items-center gap-2">
-    <span>QUẢN LÝ TÀI KHOẢN &amp; PHÂN QUYỀN</span>
-</div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/ops.css" asp-append-version="true" />
+}
 
-<div class="row g-3 align-items-start">
-    <!-- Cột trái: Cấp tài khoản mới -->
-    <div class="col-12 col-lg-4">
-        <div class="app-card">
-            <div class="app-card-header">
-                Cấp tài khoản mới
+<div class="ops-page">
+    <div class="ops-banner ops-banner--violet">
+        <div class="ops-banner-main">
+            <span class="ops-banner-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="9" cy="8" r="3.4" />
+                    <path d="M2.8 19.2a6.2 6.2 0 0 1 12.4 0" />
+                    <path d="M16.5 5.6a3.4 3.4 0 0 1 0 6.4" />
+                    <path d="M18.2 14.4a6.2 6.2 0 0 1 3 5" />
+                </svg>
+            </span>
+            <div>
+                <div class="ops-eyebrow">Quản trị hệ thống</div>
+                <h1 class="ops-title">Quản lý tài khoản &amp; phân quyền</h1>
+                <p class="ops-sub">Cấp tài khoản, gán vai trò, khóa/mở khóa và đặt lại mật khẩu cho nhân viên.</p>
             </div>
-            <div class="p-3">
-                <form asp-action="Create" method="post" id="createUserForm">
-                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+        </div>
+        <div class="ops-banner-side">
+            <span class="ops-chip">Tổng <strong>@Model.TotalCount</strong> tài khoản</span>
+            <span class="ops-chip">Trang <strong>@Model.PageIndex</strong>/@Model.TotalPages</span>
+        </div>
+    </div>
 
-                    <div class="mb-3">
-                        <label asp-for="CreateForm.UserName" class="form-label small fw-bold text-secondary">
-                            TÊN TÀI KHOẢN (USERNAME) <span class="text-danger">*</span>
-                        </label>
-                        <input asp-for="CreateForm.UserName"
-                               class="form-control"
-                               autocomplete="off"
-                               placeholder="Nhập tên tài khoản..." />
-                        <span asp-validation-for="CreateForm.UserName" class="text-danger small"></span>
-                        <div class="form-text fst-italic">Viết liền không dấu, không chứa khoảng trắng hoặc ký tự đặc biệt.</div>
+    <div class="ops-stats ops-stats--4">
+        <div class="ops-stat ops-stat--blue" style="--d: 0ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4" /><path d="M2.8 19.2a6.2 6.2 0 0 1 12.4 0" /><path d="M16.5 5.6a3.4 3.4 0 0 1 0 6.4" /></svg>
+                </span>
+                <span class="ops-stat-label">Tổng tài khoản</span>
+            </div>
+            <div class="ops-stat-value">@Model.TotalCount</div>
+            <div class="ops-stat-note">Toàn hệ thống</div>
+        </div>
+        <div class="ops-stat ops-stat--slate" style="--d: 45ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h10" /></svg>
+                </span>
+                <span class="ops-stat-label">Đang hiển thị</span>
+            </div>
+            <div class="ops-stat-value">@Model.Items.Count</div>
+            <div class="ops-stat-note">Dòng @Model.StartItemIndex–@Model.EndItemIndex</div>
+        </div>
+        <div class="ops-stat ops-stat--green" style="--d: 90ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                </span>
+                <span class="ops-stat-label">Hoạt động</span>
+            </div>
+            <div class="ops-stat-value">@activeOnPage</div>
+            <div class="ops-stat-note">Trong trang hiện tại</div>
+        </div>
+        <div class="ops-stat ops-stat--rose" style="--d: 135ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7.5a4 4 0 0 1 8 0V10" /></svg>
+                </span>
+                <span class="ops-stat-label">Khóa / tạm khóa</span>
+            </div>
+            <div class="ops-stat-value">@blockedOnPage</div>
+            <div class="ops-stat-note">Trong trang hiện tại</div>
+        </div>
+    </div>
+
+    <div class="row g-3 align-items-start">
+        <!-- Cấp tài khoản mới -->
+        <div class="col-12 col-lg-4">
+            <div class="ops-panel ops-sticky" style="--d: 60ms">
+                <div class="ops-panel-head">
+                    <span class="ops-panel-title">Cấp tài khoản mới</span>
+                    <span class="ops-badge ops-badge--violet">Tạo nhanh</span>
+                </div>
+                <div class="ops-panel-body">
+                    <form asp-action="Create" method="post" id="createUserForm" class="ops-form-grid">
+                        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+
+                        <div>
+                            <label asp-for="CreateForm.UserName" class="ops-label">
+                                Tên tài khoản (username) <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="CreateForm.UserName"
+                                   class="form-control"
+                                   autocomplete="off"
+                                   placeholder="Nhập tên tài khoản..." />
+                            <span asp-validation-for="CreateForm.UserName" class="text-danger small"></span>
+                            <div class="form-text fst-italic">Viết liền không dấu, không khoảng trắng hoặc ký tự đặc biệt.</div>
+                        </div>
+
+                        <div>
+                            <label asp-for="CreateForm.RoleName" class="ops-label">
+                                Vai trò chính <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="CreateForm.RoleName" class="form-select">
+                                @foreach (var role in Model.CreateForm.AvailableRoles)
+                                {
+                                    <option value="@role.Value" selected="@role.Selected">@role.Text</option>
+                                }
+                            </select>
+                            <span asp-validation-for="CreateForm.RoleName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="ops-hint">
+                            Mật khẩu khởi tạo cố định là <strong>@AccountDefaults.InitialPassword</strong>.
+                            Nhân viên có thể tự đổi mật khẩu sau khi đăng nhập.
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="reset" class="btn ops-btn-soft flex-fill">Tạo lại</button>
+                            <button type="submit" class="btn btn-primary flex-fill fw-semibold">Khởi tạo User</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Danh sách tài khoản -->
+        <div class="col-12 col-lg-8">
+            <form method="get" asp-action="Index" id="filterForm" class="d-flex flex-column gap-3">
+                <input type="hidden" name="pageIndex" value="1" />
+
+                <div class="ops-filter">
+                    <div class="ops-field" style="flex: 1 1 180px;">
+                        <label class="ops-label" for="keyword">Tìm tài khoản</label>
+                        <input type="text"
+                               id="keyword"
+                               name="keyword"
+                               value="@Model.Keyword"
+                               class="form-control form-control-sm"
+                               placeholder="Lọc theo tên tài khoản..." />
                     </div>
-
-                    <div class="mb-3">
-                        <label asp-for="CreateForm.RoleName" class="form-label small fw-bold text-secondary">
-                            VAI TRÒ CHÍNH <span class="text-danger">*</span>
-                        </label>
-                        <select asp-for="CreateForm.RoleName" class="form-select">
-                            @foreach (var role in Model.CreateForm.AvailableRoles)
+                    <div class="ops-field">
+                        <label class="ops-label" for="roleFilter">Vai trò</label>
+                        <select name="roleFilter" id="roleFilter" class="form-select form-select-sm">
+                            <option value="">Tất cả</option>
+                            @foreach (var role in Model.RoleOptions)
                             {
                                 <option value="@role.Value" selected="@role.Selected">@role.Text</option>
                             }
                         </select>
-                        <span asp-validation-for="CreateForm.RoleName" class="text-danger small"></span>
+                    </div>
+                    <div class="ops-field">
+                        <label class="ops-label" for="statusFilter">Trạng thái</label>
+                        <select name="statusFilter" id="statusFilter" class="form-select form-select-sm">
+                            <option value="">Tất cả</option>
+                            <option value="1" selected="@(Model.StatusFilter == 1)">Hoạt động</option>
+                            <option value="0" selected="@(Model.StatusFilter == 0)">Đã khóa</option>
+                        </select>
+                    </div>
+                    <div class="d-flex gap-2 ms-auto">
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3">Lọc</button>
+                        @if (!string.IsNullOrWhiteSpace(Model.Keyword) || !string.IsNullOrWhiteSpace(Model.RoleFilter) || Model.StatusFilter.HasValue)
+                        {
+                            <a asp-action="Index" asp-route-pageSize="@Model.PageSize" class="btn btn-sm ops-btn-soft">Xóa</a>
+                        }
+                    </div>
+                </div>
+
+                <div class="ops-panel" style="--d: 90ms">
+                    <div class="ops-panel-head">
+                        <span class="ops-panel-title">Danh sách tài khoản</span>
+                        <span class="ops-panel-sub">@Model.Items.Count / @Model.TotalCount tài khoản</span>
                     </div>
 
-                    <div class="info-callout mb-3">
-                        <strong>Lưu ý:</strong> Mật khẩu khởi tạo cố định sẽ là <strong>@AccountDefaults.InitialPassword</strong>.
-                        Nhân viên ở các vai trò có thể tự đổi mật khẩu cá nhân sau khi đăng nhập.
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        <button type="reset" class="btn btn-light border flex-fill">Tạo lại</button>
-                        <button type="submit" class="btn btn-primary flex-fill fw-semibold">Khởi tạo User</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <!-- Cột phải: Danh sách tài khoản -->
-    <div class="col-12 col-lg-8">
-        <div class="app-card">
-            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span>Danh Sách Tài Khoản Đang Quản Lý</span>
-                <span class="total-badge">Tổng: @Model.TotalCount tài khoản</span>
-            </div>
-
-            <form method="get" asp-action="Index" id="filterForm">
-                <input type="hidden" name="pageIndex" value="1" />
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th style="width: 55px;">STT</th>
-                                <th>Tên tài khoản</th>
-                                <th>Vai trò chính</th>
-                                <th>Đăng nhập cuối</th>
-                                <th>Trạng thái</th>
-                                <th class="text-center" style="width: 240px;">Thao tác</th>
-                            </tr>
-                            <tr class="bg-white">
-                                <th></th>
-                                <th>
-                                    <input type="text"
-                                           name="keyword"
-                                           value="@Model.Keyword"
-                                           class="form-control form-control-sm"
-                                           placeholder="Lọc tên tài khoản..." />
-                                </th>
-                                <th>
-                                    <select name="roleFilter" class="form-select form-select-sm">
-                                        <option value="">Tất cả</option>
-                                        @foreach (var role in Model.RoleOptions)
-                                        {
-                                            <option value="@role.Value" selected="@role.Selected">@role.Text</option>
-                                        }
-                                    </select>
-                                </th>
-                                <th></th>
-                                <th>
-                                    <select name="statusFilter" class="form-select form-select-sm">
-                                        <option value="">Tất cả</option>
-                                        <option value="1" selected="@(Model.StatusFilter == 1)">Hoạt động</option>
-                                        <option value="0" selected="@(Model.StatusFilter == 0)">Đã khóa</option>
-                                    </select>
-                                </th>
-                                <th class="text-center">
-                                    <div class="d-inline-flex gap-1">
-                                        <button type="submit" class="btn btn-sm btn-outline-primary">Lọc</button>
-                                        @if (!string.IsNullOrWhiteSpace(Model.Keyword) || !string.IsNullOrWhiteSpace(Model.RoleFilter) || Model.StatusFilter.HasValue)
-                                        {
-                                            <a asp-action="Index" asp-route-pageSize="@Model.PageSize" class="btn btn-sm btn-outline-secondary">Xóa</a>
-                                        }
-                                    </div>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if (Model.Items.Count == 0)
-                            {
+                    <div class="ops-scroll ops-scroll--tall">
+                        <table class="ops-table">
+                            <thead>
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted py-4">Không có tài khoản nào phù hợp.</td>
+                                    <th style="width: 48px;">STT</th>
+                                    <th>Tên tài khoản</th>
+                                    <th>Vai trò chính</th>
+                                    <th>Đăng nhập cuối</th>
+                                    <th>Trạng thái</th>
+                                    <th class="text-end" style="width: 230px;">Thao tác</th>
                                 </tr>
-                            }
-                            else
-                            {
-                                @for (var i = 0; i < Model.Items.Count; i++)
+                            </thead>
+                            <tbody>
+                                @if (Model.Items.Count == 0)
                                 {
-                                    var item = Model.Items[i];
-                                    var stt = rowStart + i;
-                                    var isLockedOut = item.LockoutEnd.HasValue && item.LockoutEnd.Value > nowUtc;
-                                    var roleList = item.RoleNames
-                                        .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-                                    var primaryRole = roleList.FirstOrDefault() ?? Roles.Receptionist;
-
                                     <tr>
-                                        <td class="text-muted">@stt</td>
-                                        <td class="fw-semibold">@item.UserName</td>
-                                        <td>
-                                            @if (roleList.Length == 0)
-                                            {
-                                                <span class="text-muted small">Chưa gán</span>
-                                            }
-                                            else
-                                            {
-                                                @foreach (var r in roleList)
-                                                {
-                                                    <span class="role-pill me-1">@r</span>
-                                                }
-                                            }
-                                        </td>
-                                        <td class="text-muted small">@TimeHelper.FormatVietnamDateTime(item.LastLogin, "HH:mm dd/MM/yyyy")</td>
-                                        <td>
-                                            @if (isLockedOut)
-                                            {
-                                                <span class="status-pill-locked">• Tạm khóa</span>
-                                            }
-                                            else if (item.Status == UserAccountStatuses.Active)
-                                            {
-                                                <span class="status-pill-active">• Hoạt động</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="status-pill-disabled">• Đã khóa</span>
-                                            }
-                                        </td>
-                                        <td class="text-center text-nowrap">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-action-role js-open-edit-modal"
-                                                    data-username="@item.UserName"
-                                                    data-role="@primaryRole"
-                                                    data-status="@item.Status">
-                                                Phân Quyền
-                                            </button>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-action-reset js-open-reset-modal"
-                                                    data-username="@item.UserName">
-                                                Reset MK
-                                            </button>
-                                            @if (isLockedOut || item.Status == UserAccountStatuses.Disabled)
-                                            {
-                                                <button type="button"
-                                                        class="btn btn-sm btn-action-unlock js-unlock-user"
-                                                        data-username="@item.UserName">
-                                                    Mở khóa
-                                                </button>
-                                            }
-                                            else
-                                            {
-                                                <button type="button"
-                                                        class="btn btn-sm btn-action-lock js-lock-user"
-                                                        data-username="@item.UserName">
-                                                    Khóa TK
-                                                </button>
-                                            }
+                                        <td colspan="6" class="ops-empty">
+                                            <svg class="ops-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="9" />
+                                                <path d="M8 12h8" />
+                                            </svg>
+                                            Không có tài khoản nào phù hợp.
                                         </td>
                                     </tr>
                                 }
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                                else
+                                {
+                                    for (var i = 0; i < Model.Items.Count; i++)
+                                    {
+                                        var item = Model.Items[i];
+                                        var stt = rowStart + i;
+                                        var isLockedOut = item.LockoutEnd.HasValue && item.LockoutEnd.Value > nowUtc;
+                                        var roleList = item.RoleNames
+                                            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                                        var primaryRole = roleList.FirstOrDefault() ?? Roles.Receptionist;
 
-                <!-- Footer phân trang -->
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 px-3 py-2 border-top bg-light rounded-bottom">
-                    <div class="d-flex align-items-center gap-2 small text-muted">
-                        <span>Số dòng:</span>
-                        <select name="pageSize" class="form-select form-select-sm" style="width: auto;">
-                            <option value="10" selected="@(Model.PageSize == 10)">10</option>
-                            <option value="20" selected="@(Model.PageSize == 20)">20</option>
-                            <option value="50" selected="@(Model.PageSize == 50)">50</option>
-                        </select>
-                        <span>@Model.StartItemIndex đến @Model.EndItemIndex trên @Model.TotalCount</span>
+                                        <tr class="ops-row" style="--d: @(Math.Min(i, 12) * 28)ms">
+                                            <td class="text-muted ops-num">@stt</td>
+                                            <td>
+                                                <span class="ops-user">
+                                                    <span class="ops-avatar ops-avatar--violet" aria-hidden="true">@Initial(item.UserName)</span>
+                                                    <span class="fw-semibold">@item.UserName</span>
+                                                </span>
+                                            </td>
+                                            <td>
+                                                @if (roleList.Length == 0)
+                                                {
+                                                    <span class="text-muted small">Chưa gán</span>
+                                                }
+                                                else
+                                                {
+                                                    @foreach (var r in roleList)
+                                                    {
+                                                        <span class="ops-role me-1">@r</span>
+                                                    }
+                                                }
+                                            </td>
+                                            <td class="text-muted small">@TimeHelper.FormatVietnamDateTime(item.LastLogin, "HH:mm dd/MM/yyyy")</td>
+                                            <td>
+                                                @if (isLockedOut)
+                                                {
+                                                    <span class="ops-badge ops-badge--red">Tạm khóa</span>
+                                                }
+                                                else if (item.Status == UserAccountStatuses.Active)
+                                                {
+                                                    <span class="ops-badge ops-badge--green">Hoạt động</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="ops-badge ops-badge--slate">Đã khóa</span>
+                                                }
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <button type="button"
+                                                        class="btn ops-btn-xs btn-action-role js-open-edit-modal"
+                                                        data-username="@item.UserName"
+                                                        data-role="@primaryRole"
+                                                        data-status="@item.Status">
+                                                    Phân quyền
+                                                </button>
+                                                <button type="button"
+                                                        class="btn ops-btn-xs btn-action-reset js-open-reset-modal"
+                                                        data-username="@item.UserName">
+                                                    Reset MK
+                                                </button>
+                                                @if (isLockedOut || item.Status == UserAccountStatuses.Disabled)
+                                                {
+                                                    <button type="button"
+                                                            class="btn ops-btn-xs btn-action-unlock js-unlock-user"
+                                                            data-username="@item.UserName">
+                                                        Mở khóa
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button"
+                                                            class="btn ops-btn-xs btn-action-lock js-lock-user"
+                                                            data-username="@item.UserName">
+                                                        Khóa TK
+                                                    </button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
                     </div>
 
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Phân trang">
-                        <a class="btn btn-outline-secondary @(Model.PageIndex <= 1 ? "disabled" : "")"
-                           asp-action="Index"
-                           asp-route-keyword="@Model.Keyword"
-                           asp-route-roleFilter="@Model.RoleFilter"
-                           asp-route-statusFilter="@Model.StatusFilter"
-                           asp-route-pageIndex="1"
-                           asp-route-pageSize="@Model.PageSize">|&lt;</a>
-                        <a class="btn btn-outline-secondary @(Model.PageIndex <= 1 ? "disabled" : "")"
-                           asp-action="Index"
-                           asp-route-keyword="@Model.Keyword"
-                           asp-route-roleFilter="@Model.RoleFilter"
-                           asp-route-statusFilter="@Model.StatusFilter"
-                           asp-route-pageIndex="@(Model.PageIndex - 1)"
-                           asp-route-pageSize="@Model.PageSize">&lt;</a>
-                        <span class="btn btn-light border disabled text-dark">
-                            Trang @Model.PageIndex trên @Model.TotalPages
-                        </span>
-                        <a class="btn btn-outline-secondary @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"
-                           asp-action="Index"
-                           asp-route-keyword="@Model.Keyword"
-                           asp-route-roleFilter="@Model.RoleFilter"
-                           asp-route-statusFilter="@Model.StatusFilter"
-                           asp-route-pageIndex="@(Model.PageIndex + 1)"
-                           asp-route-pageSize="@Model.PageSize">&gt;</a>
-                        <a class="btn btn-outline-secondary @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"
-                           asp-action="Index"
-                           asp-route-keyword="@Model.Keyword"
-                           asp-route-roleFilter="@Model.RoleFilter"
-                           asp-route-statusFilter="@Model.StatusFilter"
-                           asp-route-pageIndex="@Model.TotalPages"
-                           asp-route-pageSize="@Model.PageSize">&gt;|</a>
+                    <div class="ops-action-bar">
+                        <div class="d-flex align-items-center gap-2">
+                            <span>Số dòng:</span>
+                            <select name="pageSize" class="form-select form-select-sm" style="width: auto;">
+                                <option value="10" selected="@(Model.PageSize == 10)">10</option>
+                                <option value="20" selected="@(Model.PageSize == 20)">20</option>
+                                <option value="50" selected="@(Model.PageSize == 50)">50</option>
+                            </select>
+                            <span>@Model.StartItemIndex đến @Model.EndItemIndex trên @Model.TotalCount</span>
+                        </div>
+
+                        <div class="ops-pager" role="group" aria-label="Phân trang">
+                            <a class="btn ops-btn-soft @(Model.PageIndex <= 1 ? "disabled" : "")"
+                               asp-action="Index"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-roleFilter="@Model.RoleFilter"
+                               asp-route-statusFilter="@Model.StatusFilter"
+                               asp-route-pageIndex="1"
+                               asp-route-pageSize="@Model.PageSize">|&lt;</a>
+                            <a class="btn ops-btn-soft @(Model.PageIndex <= 1 ? "disabled" : "")"
+                               asp-action="Index"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-roleFilter="@Model.RoleFilter"
+                               asp-route-statusFilter="@Model.StatusFilter"
+                               asp-route-pageIndex="@(Model.PageIndex - 1)"
+                               asp-route-pageSize="@Model.PageSize">&lt;</a>
+                            <span class="btn ops-btn-soft disabled text-dark">Trang @Model.PageIndex / @Model.TotalPages</span>
+                            <a class="btn ops-btn-soft @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"
+                               asp-action="Index"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-roleFilter="@Model.RoleFilter"
+                               asp-route-statusFilter="@Model.StatusFilter"
+                               asp-route-pageIndex="@(Model.PageIndex + 1)"
+                               asp-route-pageSize="@Model.PageSize">&gt;</a>
+                            <a class="btn ops-btn-soft @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"
+                               asp-action="Index"
+                               asp-route-keyword="@Model.Keyword"
+                               asp-route-roleFilter="@Model.RoleFilter"
+                               asp-route-statusFilter="@Model.StatusFilter"
+                               asp-route-pageIndex="@Model.TotalPages"
+                               asp-route-pageSize="@Model.PageSize">&gt;|</a>
+                        </div>
                     </div>
                 </div>
             </form>
@@ -255,7 +341,7 @@
 </div>
 
 <!-- Popup Khóa tài khoản -->
-<div class="modal fade" id="lockUserModal" tabindex="-1" aria-labelledby="lockUserModalLabel" aria-hidden="true">
+<div class="modal fade ops-modal" id="lockUserModal" tabindex="-1" aria-labelledby="lockUserModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="lockUserForm" asp-action="Lock" method="post">
@@ -272,12 +358,12 @@
                         <strong id="lockUserNameLabel"></strong>
                         không?
                     </p>
-                    <p class="text-muted small mb-0">
+                    <p class="ops-modal-note mb-0">
                         Tài khoản bị khóa sẽ bị đăng xuất ngay lập tức và không thể đăng nhập cho đến khi được mở khóa lại.
                     </p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-danger fw-semibold" id="lockUserSubmitBtn">Xác nhận Khóa TK</button>
                 </div>
             </form>
@@ -286,7 +372,7 @@
 </div>
 
 <!-- Popup Mở khóa tài khoản -->
-<div class="modal fade" id="unlockUserModal" tabindex="-1" aria-labelledby="unlockUserModalLabel" aria-hidden="true">
+<div class="modal fade ops-modal" id="unlockUserModal" tabindex="-1" aria-labelledby="unlockUserModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="unlockUserForm" asp-action="Unlock" method="post">
@@ -303,12 +389,12 @@
                         <strong id="unlockUserNameLabel"></strong>
                         không?
                     </p>
-                    <p class="text-muted small mb-0">
+                    <p class="ops-modal-note mb-0">
                         Tài khoản sẽ được kích hoạt trở lại và xóa bộ đếm đăng nhập sai.
                     </p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-success fw-semibold" id="unlockUserSubmitBtn">Xác nhận Mở khóa</button>
                 </div>
             </form>
@@ -317,7 +403,7 @@
 </div>
 
 <!-- Popup Phân Quyền / Sửa -->
-<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+<div class="modal fade ops-modal" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="editUserForm" asp-action="Edit" method="post">
@@ -330,12 +416,12 @@
                     <input type="hidden" id="editUserNameHidden" name="UserName" />
 
                     <div class="mb-3">
-                        <label class="form-label" for="editUserNameDisplay">Tên tài khoản</label>
+                        <label class="ops-label" for="editUserNameDisplay">Tên tài khoản</label>
                         <input id="editUserNameDisplay" class="form-control" disabled />
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label" for="editRoleName">Vai trò chính</label>
+                        <label class="ops-label" for="editRoleName">Vai trò chính</label>
                         <select id="editRoleName" name="RoleName" class="form-select" required>
                             @foreach (var role in Model.RoleOptions)
                             {
@@ -344,8 +430,8 @@
                         </select>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label" for="editStatus">Trạng thái</label>
+                    <div class="mb-0">
+                        <label class="ops-label" for="editStatus">Trạng thái</label>
                         <select id="editStatus" name="Status" class="form-select">
                             <option value="1">Hoạt động</option>
                             <option value="0">Khóa tài khoản</option>
@@ -353,7 +439,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-primary" id="editUserSubmitBtn">Lưu thay đổi</button>
                 </div>
             </form>
@@ -362,7 +448,7 @@
 </div>
 
 <!-- Popup Reset Mật khẩu về mặc định -->
-<div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel" aria-hidden="true">
+<div class="modal fade ops-modal" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="resetPasswordForm" asp-action="ResetPassword" method="post">
@@ -379,12 +465,12 @@
                         <strong id="resetUserNameLabel"></strong>
                         về mật khẩu mặc định <code>@AccountDefaults.InitialPassword</code> không?
                     </p>
-                    <p class="text-muted small mb-0">
+                    <p class="ops-modal-note mb-0">
                         Nhân viên sẽ bị đăng xuất khỏi phiên cũ và có thể tự đổi mật khẩu khác sau khi đăng nhập.
                     </p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
                     <button type="submit" class="btn btn-warning fw-semibold" id="resetPasswordSubmitBtn">Xác nhận Reset MK</button>
                 </div>
             </form>

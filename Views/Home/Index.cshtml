@@ -1,240 +1,750 @@
 @model Hotel.Models.ViewModels.Dashboard.DashboardIndexViewModel
+@using System.Globalization
 @{
     ViewData["Title"] = "Dashboard tổng quan";
-    var rolesDisplay = Model.UserRoles.Count > 0 ? string.Join(", ", Model.UserRoles) : "Chưa gán";
+
+    var vnCulture = CultureInfo.GetCultureInfo("vi-VN");
+    var roleLabels = Model.UserRoles.Select(r => r switch
+    {
+        "Admin" => "Quản trị",
+        "Receptionist" => "Lễ tân",
+        "Housekeeping" => "Buồng phòng",
+        _ => r
+    }).ToList();
+    var rolesDisplay = roleLabels.Count > 0 ? string.Join(" • ", roleLabels) : "Chưa gán";
+
+    var greeting = DateTime.Now.Hour switch
+    {
+        < 11 => "Chào buổi sáng",
+        < 14 => "Chào buổi trưa",
+        < 18 => "Chào buổi chiều",
+        _ => "Chào buổi tối"
+    };
+
+    var totalRooms = Model.TotalRooms;
+    var occupancyPercent = totalRooms > 0 ? (int)Math.Round(Model.OccupiedRooms * 100d / totalRooms) : 0;
+    var readyPercent = totalRooms > 0 ? (int)Math.Round(Model.VacantOrReadyRooms * 100d / totalRooms) : 0;
+    var waitingPercent = totalRooms > 0 ? (int)Math.Round(Model.WaitingCleanOrCleaningRooms * 100d / totalRooms) : 0;
+    var maintenancePercent = totalRooms > 0 ? (int)Math.Round(Model.MaintenanceRooms * 100d / totalRooms) : 0;
+    var otherRooms = Math.Max(totalRooms - Model.VacantOrReadyRooms - Model.OccupiedRooms - Model.WaitingCleanOrCleaningRooms - Model.MaintenanceRooms, 0);
+    var otherPercent = totalRooms > 0 ? (int)Math.Round(otherRooms * 100d / totalRooms) : 0;
+
+    var flowTotal = Model.TodayCheckIns + Model.TodayCheckOuts;
+    var flowInPercent = flowTotal > 0 ? (int)Math.Round(Model.TodayCheckIns * 100d / flowTotal) : 0;
+    var flowOutPercent = flowTotal > 0 ? 100 - flowInPercent : 0;
+
+    var collectedPercent = Model.TodayRevenueVnd > 0
+        ? Math.Min((int)Math.Round(Model.TodayCollectedVnd * 100m / Model.TodayRevenueVnd), 100)
+        : 0;
+
+    var gaugePercent = Model.CanViewFrontDeskWidgets ? occupancyPercent : readyPercent;
+    var gaugeLabel = Model.CanViewFrontDeskWidgets ? "Công suất phòng" : "Phòng sẵn sàng";
+    var gaugeCaption = totalRooms > 0
+        ? (Model.CanViewFrontDeskWidgets
+            ? $"{Model.OccupiedRooms} / {totalRooms} phòng đang có khách"
+            : $"{Model.VacantOrReadyRooms} / {totalRooms} phòng đã sẵn sàng")
+        : "Chưa có dữ liệu phòng";
+
+    var primaryAction = Model.CanViewAdminWidgets
+        ? "reports"
+        : (!Model.CanViewFrontDeskWidgets && Model.CanViewHousekeepingWidgets ? "cleaning" : "rooms");
+
+    string ActionClass(string key) => key == primaryAction
+        ? "dash-action dash-action--primary"
+        : "dash-action";
+
+    static string RoomAccentClass(string borderCss) => borderCss switch
+    {
+        "border-primary" or "border-primary-subtle" => "dash-room--blue",
+        "border-warning" or "border-warning-subtle" => "dash-room--amber",
+        "border-danger" or "border-danger-subtle" => "dash-room--rose",
+        "border-info" or "border-info-subtle" => "dash-room--cyan",
+        "border-success" or "border-success-subtle" => "dash-room--emerald",
+        "border-dark" or "border-dark-subtle" => "dash-room--slate",
+        "border-secondary" or "border-secondary-subtle" => "dash-room--slate",
+        _ => "dash-room--blue"
+    };
 }
 
-<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <div>DASHBOARD TỔNG QUAN — HOTEL PMS</div>
-        <div class="small fw-normal opacity-75">
-            Ngày nghiệp vụ (BusinessDate): @Model.BusinessDate.ToString("dd/MM/yyyy") (từ 06:00 giờ VN) • Tài khoản: @Model.UserName (@rolesDisplay)
-        </div>
-    </div>
-    <span class="badge bg-light text-primary fs-6">Live • Dữ liệu vận hành thời gian thực</span>
-</div>
-
-<div class="info-callout mb-3">
-    <strong>Trạng thái tích hợp:</strong> Toàn bộ số liệu phòng, lưu trú, Folio, thu chi, đối soát buồng phòng và báo cáo quản trị đang đồng bộ trực tiếp với SQL Server.
-</div>
-
-@if (Model.CanViewFrontDeskWidgets)
-{
-    <!-- Hàng KPI Phòng & Lưu trú -->
-    <div class="row g-3 mb-3">
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Tổng số phòng</div>
-                <div class="fs-3 fw-bold text-dark mt-1">@Model.TotalRooms</div>
-                <div class="small text-muted">Tất cả hạng phòng</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Trống / Sẵn sàng</div>
-                <div class="fs-3 fw-bold text-success mt-1">@Model.VacantOrReadyRooms</div>
-                <div class="small text-muted">Sẵn sàng bán ngay</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Đang có khách</div>
-                <div class="fs-3 fw-bold text-primary mt-1">@Model.OccupiedRooms</div>
-                <div class="small text-muted">Có Stay Active</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Chờ dọn / Vệ sinh</div>
-                <div class="fs-3 fw-bold text-warning mt-1">@Model.WaitingCleanOrCleaningRooms</div>
-                <div class="small text-muted">Chờ buồng phòng</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Bảo trì</div>
-                <div class="fs-3 fw-bold text-secondary mt-1">@Model.MaintenanceRooms</div>
-                <div class="small text-muted">Đang khóa RoomBlock</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4 col-xl-2">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Lượt hôm nay</div>
-                <div class="fs-3 fw-bold text-info mt-1">@Model.TodayCheckIns / @Model.TodayCheckOuts</div>
-                <div class="small text-muted">Check-in / Check-out</div>
-            </div>
-        </div>
-    </div>
-}
-else if (Model.CanViewHousekeepingWidgets)
-{
-    <!-- Hàng KPI riêng cho Buồng phòng (ẩn toàn bộ số liệu tiền/lưu trú) -->
-    <div class="row g-3 mb-3">
-        <div class="col-6 col-md-4">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Chờ dọn / Đang vệ sinh</div>
-                <div class="fs-3 fw-bold text-warning mt-1">@Model.WaitingCleanOrCleaningRooms</div>
-                <div class="small text-muted">Cần xử lý trong ca</div>
-            </div>
-        </div>
-        <div class="col-6 col-md-4">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Phòng trống / Sẵn sàng</div>
-                <div class="fs-3 fw-bold text-success mt-1">@Model.VacantOrReadyRooms</div>
-                <div class="small text-muted">Đã hoàn tất vệ sinh</div>
-            </div>
-        </div>
-        <div class="col-12 col-md-4">
-            <div class="app-card p-3 h-100">
-                <div class="text-muted small fw-semibold">Phòng đang bảo trì</div>
-                <div class="fs-3 fw-bold text-secondary mt-1">@Model.MaintenanceRooms</div>
-                <div class="small text-muted">Tạm ngưng phục vụ</div>
-            </div>
-        </div>
-    </div>
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    <script>
+        (function () {
+            document.documentElement.classList.add('dash-js');
+            window.setTimeout(function () {
+                if (!window.__dashRevealReady) {
+                    document.documentElement.classList.remove('dash-js');
+                }
+            }, 3000);
+        })();
+    </script>
 }
 
-@if (Model.CanViewAdminWidgets)
-{
-    <!-- Hàng KPI Kiểm soát & Doanh thu riêng cho Admin -->
-    <div class="row g-3 mb-3">
-        <div class="col-12 col-md-4">
-            <div class="app-card p-3 h-100 border-start border-4 border-primary">
-                <div class="text-muted small fw-semibold">Doanh thu ngày (@Model.BusinessDate.ToString("dd/MM"))</div>
-                <div class="fs-4 fw-bold text-primary mt-1">@Model.TodayRevenueVnd.ToString("#,##0") đ</div>
-                <div class="small text-muted">Đã thực thu: @Model.TodayCollectedVnd.ToString("#,##0") đ</div>
-            </div>
-        </div>
-        <div class="col-12 col-md-4">
-            <div class="app-card p-3 h-100 border-start border-4 border-warning">
-                <div class="text-muted small fw-semibold">Lưu trú không xuất hóa đơn</div>
-                <div class="fs-4 fw-bold text-warning-emphasis mt-1">@Model.UnrequestedInvoiceStayCount lượt</div>
-                <div class="small text-muted">Đã ghi nhận Folio đầy đủ chống thất thoát</div>
-            </div>
-        </div>
-        <div class="col-12 col-md-4">
-            <div class="app-card p-3 h-100 border-start border-4 border-danger">
-                <div class="text-muted small fw-semibold">Cảnh báo đối soát đang mở</div>
-                <div class="fs-4 fw-bold text-danger mt-1">@Model.OpenAlertCount cảnh báo</div>
-                <div class="small text-muted">Cần Admin kiểm tra đột xuất</div>
-            </div>
-        </div>
-    </div>
-}
+<div class="dashboard-page" id="dashboardPage">
+    <svg class="dash-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+        <symbol id="di-door" viewBox="0 0 24 24">
+            <path d="M3 21h18" />
+            <path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16" />
+            <path d="M14 12h.01" />
+        </symbol>
+        <symbol id="di-sparkles" viewBox="0 0 24 24">
+            <path d="m12 3-1.6 4.8a2 2 0 0 1-1.3 1.3L4.3 10.7a.5.5 0 0 0 0 1l4.8 1.6a2 2 0 0 1 1.3 1.3L12 19.4a.5.5 0 0 0 1 0l1.6-4.8a2 2 0 0 1 1.3-1.3l4.8-1.6a.5.5 0 0 0 0-1l-4.8-1.6a2 2 0 0 1-1.3-1.3L12 3Z" />
+            <path d="M5 3v2" />
+            <path d="M4 4h2" />
+            <path d="M19 19v2" />
+            <path d="M18 20h2" />
+        </symbol>
+        <symbol id="di-bed" viewBox="0 0 24 24">
+            <path d="M2 4v16" />
+            <path d="M2 8h18a2 2 0 0 1 2 2v10" />
+            <path d="M2 17h20" />
+            <path d="M6 8v9" />
+        </symbol>
+        <symbol id="di-broom" viewBox="0 0 24 24">
+            <path d="M4 21h16" />
+            <path d="m6 21 3-9h6l3 9" />
+            <path d="M10 12V7a2 2 0 0 1 4 0v5" />
+        </symbol>
+        <symbol id="di-wrench" viewBox="0 0 24 24">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+        </symbol>
+        <symbol id="di-arrows" viewBox="0 0 24 24">
+            <path d="M8 3 4 7l4 4" />
+            <path d="M4 7h16" />
+            <path d="m16 21 4-4-4-4" />
+            <path d="M20 17H4" />
+        </symbol>
+        <symbol id="di-wallet" viewBox="0 0 24 24">
+            <path d="M20 12V8H6a2 2 0 0 1 0-4h12v4" />
+            <path d="M4 6v12a2 2 0 0 0 2 2h14v-4" />
+            <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
+        </symbol>
+        <symbol id="di-receipt" viewBox="0 0 24 24">
+            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+            <path d="M8 7h8" />
+            <path d="M8 11h8" />
+            <path d="M8 15h5" />
+        </symbol>
+        <symbol id="di-bell" viewBox="0 0 24 24">
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </symbol>
+        <symbol id="di-shield" viewBox="0 0 24 24">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+        </symbol>
+        <symbol id="di-grid" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </symbol>
+        <symbol id="di-book" viewBox="0 0 24 24">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </symbol>
+        <symbol id="di-key" viewBox="0 0 24 24">
+            <circle cx="7.5" cy="15.5" r="5.5" />
+            <path d="m21 2-9.6 9.6" />
+            <path d="m15.5 7.5 3 3L22 7l-3-3" />
+        </symbol>
+        <symbol id="di-chart" viewBox="0 0 24 24">
+            <path d="M3 3v18h18" />
+            <path d="m19 9-5 5-4-4-3 3" />
+        </symbol>
+        <symbol id="di-arrow-right" viewBox="0 0 24 24">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+        </symbol>
+        <symbol id="di-calendar" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path d="M16 2v4" />
+            <path d="M8 2v4" />
+            <path d="M3 10h18" />
+        </symbol>
+        <symbol id="di-clock" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v6l4 2" />
+        </symbol>
+        <symbol id="di-user" viewBox="0 0 24 24">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+        </symbol>
+        <symbol id="di-database" viewBox="0 0 24 24">
+            <ellipse cx="12" cy="5" rx="9" ry="3" />
+            <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+            <path d="M3 12a9 3 0 0 0 18 0" />
+        </symbol>
+        <symbol id="di-check" viewBox="0 0 24 24">
+            <path d="M20 6 9 17l-5-5" />
+        </symbol>
+        <symbol id="di-bolt" viewBox="0 0 24 24">
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+        </symbol>
+    </svg>
 
-<div class="row g-3">
-    <!-- Khung Sơ đồ phòng mẫu 6 trạng thái + Bảo trì -->
-    <div class="col-12 col-xl-8">
-        <div class="app-card h-100">
-            <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span>Sơ đồ phòng nhanh (Dữ liệu SQL Server)</span>
-                <a asp-controller="Phong" asp-action="Index" class="btn btn-sm btn-outline-light border-0 bg-white text-primary fw-semibold">
-                    Mở sơ đồ phòng đầy đủ
-                </a>
-            </div>
-            <div class="p-3">
-                @if (Model.PreviewRooms.Count == 0)
-                {
-                    <div class="text-center py-4 text-muted">
-                        <div class="mb-2">Chưa có phòng nào trong hệ thống.</div>
-                        @if (Model.CanViewAdminWidgets)
-                        {
-                            <div class="d-flex justify-content-center gap-2">
-                                <a asp-controller="LoaiPhong" asp-action="Index" class="btn btn-sm btn-outline-primary">Tạo loại phòng trước</a>
-                                <a asp-controller="Phong" asp-action="Index" class="btn btn-sm btn-primary">Thêm phòng mới</a>
-                            </div>
-                        }
-                    </div>
-                }
-                else
-                {
-                    <div class="row g-2">
-                        @foreach (var room in Model.PreviewRooms)
-                        {
-                            <div class="col-12 col-sm-6 col-md-4">
-                                <div class="border rounded-3 p-3 h-100 @room.BorderCssClass bg-white">
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="fw-bold fs-5">P.@room.RoomNumber</span>
-                                        <span class="small text-muted">Tầng @room.Floor • @room.RoomTypeName</span>
-                                    </div>
-                                    <div class="mb-2">
-                                        <span class="badge @room.BadgeCssClass">@room.DisplayStatus</span>
-                                    </div>
-                                    <div class="small text-muted">@room.SubNote</div>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
-        </div>
-    </div>
+    <section class="dash-hero dash-reveal" aria-labelledby="dashHeroTitle">
+        <span class="dash-hero-orb dash-hero-orb--1" aria-hidden="true"></span>
+        <span class="dash-hero-orb dash-hero-orb--2" aria-hidden="true"></span>
+        <span class="dash-hero-orb dash-hero-orb--3" aria-hidden="true"></span>
 
-    <!-- Cột phải: Thao tác nhanh & Cảnh báo đối soát mẫu -->
-    <div class="col-12 col-xl-4 d-flex flex-column gap-3">
-        <div class="app-card">
-            <div class="app-card-header">Thao tác nhanh</div>
-            <div class="p-3 d-grid gap-2">
-                @if (Model.CanViewAdminWidgets)
-                {
-                    <a asp-controller="BaoCao" asp-action="Index" class="btn btn-primary fw-semibold">
-                        Kiểm tra đột xuất &amp; Báo cáo
-                    </a>
-                    <a asp-controller="CanhBao" asp-action="Index" class="btn btn-outline-danger fw-semibold">
-                        Trung tâm cảnh báo đối soát (@Model.OpenAlertCount)
-                    </a>
-                    <a asp-controller="AdminUsers" asp-action="Index" class="btn btn-outline-primary">
-                        Quản lý tài khoản &amp; Phân quyền
-                    </a>
-                }
-                @if (Model.CanViewHousekeepingWidgets)
-                {
-                    <a asp-controller="CanhBao" asp-action="VeSinh" class="btn btn-outline-success">
-                        Vệ sinh &amp; Báo bất thường
-                    </a>
-                }
-                <a asp-controller="Phong" asp-action="Index" class="btn btn-outline-primary">
-                    Sơ đồ phòng &amp; Trạng thái
-                </a>
-                <a asp-controller="HuongDan" asp-action="Index" class="btn btn-outline-info text-dark fw-semibold">
-                    Sổ tay Hướng dẫn sử dụng
-                </a>
-                <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-outline-secondary">
-                    Đổi mật khẩu cá nhân
-                </a>
+        <div class="dash-hero-content">
+            <div class="dash-hero-top">
+                <span class="dash-eyebrow">
+                    <span class="dash-live-dot" aria-hidden="true"></span>
+                    Live · Hotel PMS
+                </span>
+                <span class="dash-hero-clock" title="Giờ Việt Nam">
+                    <svg class="dash-ico" aria-hidden="true"><use href="#di-clock"></use></svg>
+                    <span data-dash-clock>--:--:--</span>
+                    <span class="dash-clock-label">VN</span>
+                </span>
+            </div>
+
+            <h1 class="dash-hero-title" id="dashHeroTitle">@greeting, <span>@Model.UserName</span></h1>
+            <p class="dash-hero-sub">
+                Bức tranh vận hành khách sạn trong một màn hình — phòng, lưu trú, doanh thu và cảnh báo đối soát được cập nhật trực tiếp.
+            </p>
+
+            <div class="dash-hero-meta">
+                <span class="dash-chip">
+                    <svg class="dash-ico" aria-hidden="true"><use href="#di-calendar"></use></svg>
+                    Ngày nghiệp vụ <strong>@Model.BusinessDate.ToString("dd/MM/yyyy")</strong>
+                </span>
+                <span class="dash-chip">
+                    <svg class="dash-ico" aria-hidden="true"><use href="#di-clock"></use></svg>
+                    Từ <strong>06:00</strong> giờ VN
+                </span>
+                <span class="dash-chip">
+                    <svg class="dash-ico" aria-hidden="true"><use href="#di-user"></use></svg>
+                    <strong>@Model.UserName</strong>
+                </span>
+                <span class="dash-chip">
+                    <svg class="dash-ico" aria-hidden="true"><use href="#di-shield"></use></svg>
+                    @rolesDisplay
+                </span>
             </div>
         </div>
 
-        @if (Model.CanViewAdminWidgets)
-        {
-            <div class="app-card">
-                <div class="app-card-header d-flex justify-content-between align-items-center">
-                    <span>Cảnh báo đối soát mới nhất</span>
-                    <a asp-controller="CanhBao" asp-action="Index" class="badge bg-danger-subtle text-danger-emphasis text-decoration-none">Xem tất cả (@Model.OpenAlertCount)</a>
+        <div class="dash-hero-side">
+            <div class="dash-gauge" style="--gauge-value: @gaugePercent" role="img" aria-label="@gaugeLabel @gaugePercent phần trăm">
+                <svg class="dash-gauge-svg" viewBox="0 0 120 120" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="dashGaugeGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#38bdf8" />
+                            <stop offset="100%" stop-color="#a78bfa" />
+                        </linearGradient>
+                    </defs>
+                    <circle class="dash-gauge-track" cx="60" cy="60" r="52" pathLength="100" />
+                    <circle class="dash-gauge-fill" cx="60" cy="60" r="52" pathLength="100" />
+                </svg>
+                <div class="dash-gauge-center">
+                    <span class="dash-gauge-number">
+                        <span data-count="@gaugePercent">@gaugePercent</span><span class="dash-gauge-pct">%</span>
+                    </span>
+                    <span class="dash-gauge-label">@gaugeLabel</span>
                 </div>
-                <div class="p-3 d-flex flex-column gap-2">
+            </div>
+            <div class="dash-gauge-caption">@gaugeCaption</div>
+        </div>
+    </section>
+
+    @if (Model.CanViewFrontDeskWidgets)
+    {
+        <section class="dash-section" aria-labelledby="dashRoomStatsTitle">
+            <div class="dash-section-head dash-reveal" style="--d: 100ms">
+                <h2 class="dash-section-title" id="dashRoomStatsTitle">
+                    <span class="dash-section-mark" aria-hidden="true"></span>
+                    Chỉ số phòng &amp; lưu trú
+                </h2>
+                <span class="dash-section-note">Cập nhật trực tiếp từ SQL Server</span>
+            </div>
+
+            <div class="dash-kpi-grid">
+                <article class="dash-kpi dash-kpi--blue dash-spotlight dash-reveal" style="--d: 0ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Tổng số phòng</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-door"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.TotalRooms">@Model.TotalRooms</span>
+                        <span class="dash-kpi-unit">phòng</span>
+                    </div>
+                    <div class="dash-segbar" role="img" aria-label="Phân bổ phòng: @Model.VacantOrReadyRooms sẵn sàng, @Model.OccupiedRooms có khách, @Model.WaitingCleanOrCleaningRooms chờ dọn, @Model.MaintenanceRooms bảo trì">
+                        <span class="dash-segbar-seg dash-segbar-seg--ready" style="--w: @readyPercent%"></span>
+                        <span class="dash-segbar-seg dash-segbar-seg--occupied" style="--w: @occupancyPercent%"></span>
+                        <span class="dash-segbar-seg dash-segbar-seg--waiting" style="--w: @waitingPercent%"></span>
+                        <span class="dash-segbar-seg dash-segbar-seg--maintenance" style="--w: @maintenancePercent%"></span>
+                        <span class="dash-segbar-seg dash-segbar-seg--other" style="--w: @otherPercent%"></span>
+                    </div>
+                    <div class="dash-kpi-note">Tất cả hạng phòng đang vận hành</div>
+                </article>
+
+                <article class="dash-kpi dash-kpi--emerald dash-spotlight dash-reveal" style="--d: 45ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Trống / Sẵn sàng</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-sparkles"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.VacantOrReadyRooms">@Model.VacantOrReadyRooms</span>
+                        <span class="dash-kpi-unit">phòng</span>
+                    </div>
+                    <div class="dash-kpi-meter" role="img" aria-label="Tỷ lệ phòng sẵn sàng @readyPercent phần trăm">
+                        <span style="--meter: @readyPercent%"></span>
+                    </div>
+                    <div class="dash-kpi-note">Sẵn sàng bán ngay</div>
+                </article>
+
+                <article class="dash-kpi dash-kpi--violet dash-spotlight dash-reveal" style="--d: 90ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Đang có khách</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-bed"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.OccupiedRooms">@Model.OccupiedRooms</span>
+                        <span class="dash-kpi-unit">phòng</span>
+                    </div>
+                    <div class="dash-kpi-meter" role="img" aria-label="Công suất phòng @occupancyPercent phần trăm">
+                        <span style="--meter: @occupancyPercent%"></span>
+                    </div>
+                    <div class="dash-kpi-note">Có Stay Active</div>
+                </article>
+
+                <article class="dash-kpi dash-kpi--amber dash-spotlight dash-reveal" style="--d: 135ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Chờ dọn / Vệ sinh</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-broom"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.WaitingCleanOrCleaningRooms">@Model.WaitingCleanOrCleaningRooms</span>
+                        <span class="dash-kpi-unit">phòng</span>
+                    </div>
+                    <div class="dash-kpi-meter" role="img" aria-label="Tỷ lệ phòng chờ dọn @waitingPercent phần trăm">
+                        <span style="--meter: @waitingPercent%"></span>
+                    </div>
+                    <div class="dash-kpi-note">Chờ buồng phòng</div>
+                </article>
+
+                <article class="dash-kpi dash-kpi--slate dash-spotlight dash-reveal" style="--d: 180ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Bảo trì</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-wrench"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.MaintenanceRooms">@Model.MaintenanceRooms</span>
+                        <span class="dash-kpi-unit">phòng</span>
+                    </div>
+                    <div class="dash-kpi-meter" role="img" aria-label="Tỷ lệ phòng bảo trì @maintenancePercent phần trăm">
+                        <span style="--meter: @maintenancePercent%"></span>
+                    </div>
+                    <div class="dash-kpi-note">Đang khóa RoomBlock</div>
+                </article>
+
+                <article class="dash-kpi dash-kpi--cyan dash-spotlight dash-reveal" style="--d: 225ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Lượt hôm nay</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-arrows"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.TodayCheckIns">@Model.TodayCheckIns</span>
+                        <span class="dash-kpi-slash">/</span>
+                        <span data-count="@Model.TodayCheckOuts">@Model.TodayCheckOuts</span>
+                        <span class="dash-kpi-unit">lượt</span>
+                    </div>
+                    <div class="dash-splitbar" role="img" aria-label="Tỷ lệ check-in @flowInPercent phần trăm, check-out @flowOutPercent phần trăm">
+                        <span class="dash-splitbar-in" style="--w: @flowInPercent%"></span>
+                        <span class="dash-splitbar-out" style="--w: @flowOutPercent%"></span>
+                    </div>
+                    <div class="dash-kpi-legend">
+                        <span><i class="dash-legend-dot dash-legend-dot--in"></i>Check-in</span>
+                        <span><i class="dash-legend-dot dash-legend-dot--out"></i>Check-out</span>
+                    </div>
+                    <div class="dash-kpi-note">Lượt phát sinh trong ngày</div>
+                </article>
+            </div>
+        </section>
+    }
+    else if (Model.CanViewHousekeepingWidgets)
+    {
+        <section class="dash-section" aria-labelledby="dashHousekeepingTitle">
+            <div class="dash-section-head dash-reveal" style="--d: 100ms">
+                <h2 class="dash-section-title" id="dashHousekeepingTitle">
+                    <span class="dash-section-mark" aria-hidden="true"></span>
+                    Chỉ số buồng phòng
+                </h2>
+                <span class="dash-section-note">Cần xử lý trong ca</span>
+            </div>
+
+            <div class="dash-kpi-grid dash-kpi-grid--three">
+                <article class="dash-kpi dash-kpi--amber dash-spotlight dash-reveal" style="--d: 0ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Chờ dọn / Đang vệ sinh</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-broom"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.WaitingCleanOrCleaningRooms">@Model.WaitingCleanOrCleaningRooms</span>
+                        <span class="dash-kpi-unit">phòng</span>
+                    </div>
+                    <div class="dash-kpi-meter" role="img" aria-label="Tỷ lệ phòng chờ dọn @waitingPercent phần trăm">
+                        <span style="--meter: @waitingPercent%"></span>
+                    </div>
+                    <div class="dash-kpi-note">Cần xử lý trong ca</div>
+                </article>
+
+                <article class="dash-kpi dash-kpi--emerald dash-spotlight dash-reveal" style="--d: 50ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Phòng trống / Sẵn sàng</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-sparkles"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.VacantOrReadyRooms">@Model.VacantOrReadyRooms</span>
+                        <span class="dash-kpi-unit">phòng</span>
+                    </div>
+                    <div class="dash-kpi-meter" role="img" aria-label="Tỷ lệ phòng sẵn sàng @readyPercent phần trăm">
+                        <span style="--meter: @readyPercent%"></span>
+                    </div>
+                    <div class="dash-kpi-note">Đã hoàn tất vệ sinh</div>
+                </article>
+
+                <article class="dash-kpi dash-kpi--slate dash-spotlight dash-reveal" style="--d: 100ms">
+                    <div class="dash-kpi-head">
+                        <span class="dash-kpi-label">Phòng đang bảo trì</span>
+                        <span class="dash-kpi-icon" aria-hidden="true"><svg class="dash-ico"><use href="#di-wrench"></use></svg></span>
+                    </div>
+                    <div class="dash-kpi-value">
+                        <span data-count="@Model.MaintenanceRooms">@Model.MaintenanceRooms</span>
+                        <span class="dash-kpi-unit">phòng</span>
+                    </div>
+                    <div class="dash-kpi-meter" role="img" aria-label="Tỷ lệ phòng bảo trì @maintenancePercent phần trăm">
+                        <span style="--meter: @maintenancePercent%"></span>
+                    </div>
+                    <div class="dash-kpi-note">Tạm ngưng phục vụ</div>
+                </article>
+            </div>
+        </section>
+    }
+
+    @if (Model.CanViewAdminWidgets)
+    {
+        <section class="dash-section" aria-labelledby="dashAdminStatsTitle">
+            <div class="dash-section-head dash-reveal" style="--d: 100ms">
+                <h2 class="dash-section-title" id="dashAdminStatsTitle">
+                    <span class="dash-section-mark" aria-hidden="true"></span>
+                    Kiểm soát &amp; doanh thu
+                </h2>
+                <span class="dash-section-note">Dành cho quản trị viên</span>
+            </div>
+
+            <div class="dash-admin-grid">
+                <article class="dash-admin-card dash-admin-card--blue dash-spotlight dash-reveal" style="--d: 0ms">
+                    <span class="dash-admin-icon" aria-hidden="true">
+                        <svg class="dash-ico"><use href="#di-wallet"></use></svg>
+                    </span>
+                    <div class="dash-admin-body">
+                        <div class="dash-admin-label">Doanh thu ngày (@Model.BusinessDate.ToString("dd/MM"))</div>
+                        <div class="dash-admin-value">
+                            <span data-count="@(Model.TodayRevenueVnd.ToString(CultureInfo.InvariantCulture))">@Model.TodayRevenueVnd.ToString("#,##0", vnCulture)</span>
+                            <span class="dash-admin-unit">đ</span>
+                        </div>
+                        <div class="dash-admin-meta">Đã thực thu: <strong>@Model.TodayCollectedVnd.ToString("#,##0", vnCulture) đ</strong></div>
+                        <div class="dash-admin-bottom">
+                            <div class="dash-progress" role="img" aria-label="Tỷ lệ thu thực tế @collectedPercent phần trăm">
+                                <span style="--progress: @collectedPercent%"></span>
+                            </div>
+                            <div class="dash-admin-foot">Tỷ lệ thu thực tế <strong>@collectedPercent%</strong></div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="dash-admin-card dash-admin-card--amber dash-spotlight dash-reveal" style="--d: 50ms">
+                    <span class="dash-admin-icon" aria-hidden="true">
+                        <svg class="dash-ico"><use href="#di-receipt"></use></svg>
+                    </span>
+                    <div class="dash-admin-body">
+                        <div class="dash-admin-label">Lưu trú không xuất hóa đơn</div>
+                        <div class="dash-admin-value">
+                            <span data-count="@Model.UnrequestedInvoiceStayCount">@Model.UnrequestedInvoiceStayCount</span>
+                            <span class="dash-admin-unit">lượt</span>
+                        </div>
+                        <div class="dash-admin-meta">Đã ghi nhận Folio đầy đủ chống thất thoát</div>
+                        <div class="dash-admin-bottom">
+                            <div class="dash-admin-foot dash-admin-foot--ok">
+                                <svg class="dash-ico" aria-hidden="true"><use href="#di-check"></use></svg>
+                                Hồ sơ Folio đầy đủ
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="dash-admin-card dash-admin-card--rose dash-spotlight dash-reveal" style="--d: 100ms">
+                    <span class="dash-admin-icon" aria-hidden="true">
+                        <svg class="dash-ico"><use href="#di-bell"></use></svg>
+                    </span>
+                    <div class="dash-admin-body">
+                        <div class="dash-admin-label">Cảnh báo đối soát đang mở</div>
+                        <div class="dash-admin-value">
+                            <span data-count="@Model.OpenAlertCount">@Model.OpenAlertCount</span>
+                            <span class="dash-admin-unit">cảnh báo</span>
+                        </div>
+                        <div class="dash-admin-meta">Cần Admin kiểm tra đột xuất</div>
+                        <div class="dash-admin-bottom">
+                            @if (Model.OpenAlertCount > 0)
+                            {
+                                <div class="dash-admin-foot dash-admin-foot--danger">
+                                    <span class="dash-alert-dot" aria-hidden="true"></span>
+                                    Cần xử lý ngay
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="dash-admin-foot dash-admin-foot--ok">
+                                    <svg class="dash-ico" aria-hidden="true"><use href="#di-check"></use></svg>
+                                    Không có cảnh báo mở
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+    }
+
+    <div class="dash-main-grid">
+        <section class="dash-panel dash-panel--rooms" aria-labelledby="dashRoomsTitle">
+            <div class="dash-panel-head">
+                <div class="dash-panel-title">
+                    <span class="dash-panel-icon" aria-hidden="true">
+                        <svg class="dash-ico"><use href="#di-grid"></use></svg>
+                    </span>
+                    <div>
+                        <div id="dashRoomsTitle">Sơ đồ phòng nhanh</div>
+                        <div class="dash-panel-sub">Trạng thái phòng theo thời gian thực</div>
+                    </div>
+                </div>
+                <a asp-controller="Phong" asp-action="Index" class="dash-btn">
+                    Mở sơ đồ đầy đủ
+                    <svg class="dash-ico" aria-hidden="true"><use href="#di-arrow-right"></use></svg>
+                </a>
+            </div>
+
+            @if (Model.PreviewRooms.Count == 0)
+            {
+                <div class="dash-empty dash-empty--rooms">
+                    <span class="dash-empty-icon" aria-hidden="true">
+                        <svg class="dash-ico"><use href="#di-door"></use></svg>
+                    </span>
+                    <div class="dash-empty-title">Chưa có phòng nào trong hệ thống</div>
+                    <div class="dash-empty-text">Khởi tạo loại phòng và phòng để bắt đầu theo dõi vận hành.</div>
+                    @if (Model.CanViewAdminWidgets)
+                    {
+                        <div class="dash-empty-actions">
+                            <a asp-controller="LoaiPhong" asp-action="Index" class="dash-btn">Tạo loại phòng trước</a>
+                            <a asp-controller="Phong" asp-action="Index" class="dash-btn dash-btn--primary">Thêm phòng mới</a>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="dash-room-grid" role="list">
+                    @for (var i = 0; i < Model.PreviewRooms.Count; i++)
+                    {
+                        var room = Model.PreviewRooms[i];
+                        <article class="dash-room-card dash-reveal @(RoomAccentClass(room.BorderCssClass))" style="--d: @(i * 45)ms" role="listitem">
+                            <div class="dash-room-top">
+                                <span class="dash-room-number"><small>P.</small>@room.RoomNumber</span>
+                                <span class="dash-room-floor">Tầng @room.Floor</span>
+                            </div>
+                            <div class="dash-room-type">@room.RoomTypeName</div>
+                            <div class="dash-room-status">
+                                <span class="dash-room-dot" aria-hidden="true"></span>
+                                <span class="badge @room.BadgeCssClass dash-room-badge">@room.DisplayStatus</span>
+                            </div>
+                            <p class="dash-room-note">@room.SubNote</p>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+
+        <div class="dash-side-stack">
+            <section class="dash-panel" aria-labelledby="dashActionsTitle">
+                <div class="dash-panel-head">
+                    <div class="dash-panel-title">
+                        <span class="dash-panel-icon" aria-hidden="true">
+                            <svg class="dash-ico"><use href="#di-bolt"></use></svg>
+                        </span>
+                        <div id="dashActionsTitle">Thao tác nhanh</div>
+                    </div>
+                </div>
+
+                @{
+                    var actionIndex = 0;
+                    var reportsAction = ActionClass("reports");
+                    var alertsAction = ActionClass("alerts");
+                    var usersAction = ActionClass("users");
+                    var cleaningAction = ActionClass("cleaning");
+                    var roomsAction = ActionClass("rooms");
+                    var guideAction = ActionClass("guide");
+                    var passwordAction = ActionClass("password");
+                }
+
+                <div class="dash-actions">
+                    @if (Model.CanViewAdminWidgets)
+                    {
+                        <a asp-controller="BaoCao" asp-action="Index" class="@reportsAction dash-reveal" style="--d: @(actionIndex++ * 40)ms">
+                            <span class="dash-action-icon" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-chart"></use></svg>
+                            </span>
+                            <span class="dash-action-text">
+                                <span class="dash-action-title">Kiểm tra đột xuất &amp; Báo cáo</span>
+                                <span class="dash-action-sub">Báo cáo quản trị &amp; đối soát</span>
+                            </span>
+                            <span class="dash-action-arrow" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-arrow-right"></use></svg>
+                            </span>
+                        </a>
+                        <a asp-controller="CanhBao" asp-action="Index" class="@alertsAction dash-reveal" style="--d: @(actionIndex++ * 40)ms">
+                            <span class="dash-action-icon" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-bell"></use></svg>
+                            </span>
+                            <span class="dash-action-text">
+                                <span class="dash-action-title">Trung tâm cảnh báo đối soát</span>
+                                <span class="dash-action-sub">Xem cảnh báo đang mở (@Model.OpenAlertCount)</span>
+                            </span>
+                            <span class="dash-action-arrow" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-arrow-right"></use></svg>
+                            </span>
+                        </a>
+                        <a asp-controller="AdminUsers" asp-action="Index" class="@usersAction dash-reveal" style="--d: @(actionIndex++ * 40)ms">
+                            <span class="dash-action-icon" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-shield"></use></svg>
+                            </span>
+                            <span class="dash-action-text">
+                                <span class="dash-action-title">Quản lý tài khoản &amp; Phân quyền</span>
+                                <span class="dash-action-sub">Tài khoản và vai trò hệ thống</span>
+                            </span>
+                            <span class="dash-action-arrow" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-arrow-right"></use></svg>
+                            </span>
+                        </a>
+                    }
+
+                    @if (Model.CanViewHousekeepingWidgets)
+                    {
+                        <a asp-controller="CanhBao" asp-action="VeSinh" class="@cleaningAction dash-reveal" style="--d: @(actionIndex++ * 40)ms">
+                            <span class="dash-action-icon" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-sparkles"></use></svg>
+                            </span>
+                            <span class="dash-action-text">
+                                <span class="dash-action-title">Vệ sinh &amp; Báo bất thường</span>
+                                <span class="dash-action-sub">Cập nhật trạng thái buồng phòng</span>
+                            </span>
+                            <span class="dash-action-arrow" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-arrow-right"></use></svg>
+                            </span>
+                        </a>
+                    }
+
+                    <a asp-controller="Phong" asp-action="Index" class="@roomsAction dash-reveal" style="--d: @(actionIndex++ * 40)ms">
+                        <span class="dash-action-icon" aria-hidden="true">
+                            <svg class="dash-ico"><use href="#di-grid"></use></svg>
+                        </span>
+                        <span class="dash-action-text">
+                            <span class="dash-action-title">Sơ đồ phòng &amp; Trạng thái</span>
+                            <span class="dash-action-sub">Theo dõi toàn bộ phòng</span>
+                        </span>
+                        <span class="dash-action-arrow" aria-hidden="true">
+                            <svg class="dash-ico"><use href="#di-arrow-right"></use></svg>
+                        </span>
+                    </a>
+
+                    <a asp-controller="HuongDan" asp-action="Index" class="@guideAction dash-reveal" style="--d: @(actionIndex++ * 40)ms">
+                        <span class="dash-action-icon" aria-hidden="true">
+                            <svg class="dash-ico"><use href="#di-book"></use></svg>
+                        </span>
+                        <span class="dash-action-text">
+                            <span class="dash-action-title">Sổ tay Hướng dẫn sử dụng</span>
+                            <span class="dash-action-sub">Hướng dẫn thao tác nhanh</span>
+                        </span>
+                        <span class="dash-action-arrow" aria-hidden="true">
+                            <svg class="dash-ico"><use href="#di-arrow-right"></use></svg>
+                        </span>
+                    </a>
+
+                    <a asp-controller="Account" asp-action="ChangePassword" class="@passwordAction dash-reveal" style="--d: @(actionIndex++ * 40)ms">
+                        <span class="dash-action-icon" aria-hidden="true">
+                            <svg class="dash-ico"><use href="#di-key"></use></svg>
+                        </span>
+                        <span class="dash-action-text">
+                            <span class="dash-action-title">Đổi mật khẩu cá nhân</span>
+                            <span class="dash-action-sub">Bảo mật tài khoản</span>
+                        </span>
+                        <span class="dash-action-arrow" aria-hidden="true">
+                            <svg class="dash-ico"><use href="#di-arrow-right"></use></svg>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
+            @if (Model.CanViewAdminWidgets)
+            {
+                <section class="dash-panel" aria-labelledby="dashAlertsTitle">
+                    <div class="dash-panel-head">
+                        <div class="dash-panel-title">
+                            <span class="dash-panel-icon dash-panel-icon--danger" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-bell"></use></svg>
+                            </span>
+                            <div>
+                                <div id="dashAlertsTitle">Cảnh báo đối soát</div>
+                                <div class="dash-panel-sub">Mới nhất</div>
+                            </div>
+                        </div>
+                        <a asp-controller="CanhBao" asp-action="Index" class="dash-link dash-link--danger">
+                            Xem tất cả
+                            <span class="dash-link-count">@Model.OpenAlertCount</span>
+                            <svg class="dash-ico" aria-hidden="true"><use href="#di-arrow-right"></use></svg>
+                        </a>
+                    </div>
+
                     @if (Model.PreviewAlerts.Count == 0)
                     {
-                        <div class="text-muted small">Không có cảnh báo đang mở.</div>
+                        <div class="dash-empty">
+                            <span class="dash-empty-icon" aria-hidden="true">
+                                <svg class="dash-ico"><use href="#di-check"></use></svg>
+                            </span>
+                            <div class="dash-empty-title">Không có cảnh báo đang mở</div>
+                            <div class="dash-empty-text">Hệ thống đối soát đang ổn định.</div>
+                        </div>
                     }
                     else
                     {
-                        @foreach (var alert in Model.PreviewAlerts)
-                        {
-                            <div class="border border-danger-subtle rounded-3 p-2 bg-danger-subtle bg-opacity-10">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <strong>Phòng @alert.RoomNumber</strong>
-                                    <span class="badge bg-danger">@alert.Severity</span>
+                        <div class="dash-alert-list">
+                            @for (var i = 0; i < Model.PreviewAlerts.Count; i++)
+                            {
+                                var alert = Model.PreviewAlerts[i];
+                                <div class="dash-alert-item dash-reveal" style="--d: @(i * 55)ms">
+                                    <span class="dash-alert-dot" aria-hidden="true"></span>
+                                    <div class="dash-alert-body">
+                                        <div class="dash-alert-top">
+                                            <span class="dash-alert-room">Phòng @alert.RoomNumber</span>
+                                            <span class="dash-severity">@alert.Severity</span>
+                                        </div>
+                                        <p class="dash-alert-desc">@alert.Description</p>
+                                        <div class="dash-alert-meta">
+                                            @alert.AlertType <span aria-hidden="true">•</span> @alert.ReportedBy <span aria-hidden="true">•</span> @alert.TimeDisplay
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="small mb-1">@alert.Description</div>
-                                <div class="text-muted" style="font-size: 0.78rem;">
-                                    Báo bởi: @alert.ReportedBy • @alert.TimeDisplay
-                                </div>
-                            </div>
-                        }
+                            }
+                        </div>
                     }
-                </div>
-            </div>
-        }
+                </section>
+            }
+        </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

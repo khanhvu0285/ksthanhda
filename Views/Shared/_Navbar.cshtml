@@ -6,7 +6,22 @@
         .Select(c => c.Value)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToList();
-    var roleText = userRoles.Count > 0 ? string.Join(", ", userRoles) : "Nhân viên";
+
+    string RoleLabel(string role) => role switch
+    {
+        Roles.Admin => "Quản trị viên",
+        Roles.Receptionist => "Lễ tân",
+        Roles.Housekeeping => "Buồng phòng",
+        _ => role
+    };
+
+    var roleLabels = userRoles.Count > 0
+        ? userRoles.Select(RoleLabel).ToList()
+        : new List<string> { "Nhân viên" };
+
+    var roleText = string.Join(" · ", roleLabels);
+    var displayName = string.IsNullOrWhiteSpace(userName) ? "Tài khoản" : userName;
+    var initial = string.IsNullOrWhiteSpace(userName) ? "?" : userName.Trim()[0].ToString().ToUpperInvariant();
 }
 
 <header class="app-navbar">
@@ -30,17 +45,76 @@
             ? Hướng dẫn
         </button>
 
-        <div class="text-end lh-sm d-none d-md-block">
-            <div class="fw-semibold small">@userName</div>
-            <div class="text-muted" style="font-size: 0.75rem;">@roleText</div>
+        <div class="dropdown">
+            <button type="button"
+                    class="account-menu-toggle"
+                    id="accountMenuToggle"
+                    data-bs-toggle="dropdown"
+                    data-bs-auto-close="true"
+                    aria-expanded="false"
+                    aria-haspopup="true"
+                    title="Menu tài khoản">
+                <span class="account-avatar" aria-hidden="true">@initial</span>
+                <span class="account-meta d-none d-md-flex">
+                    <span class="account-name">@displayName</span>
+                    <span class="account-role">@roleText</span>
+                </span>
+                <span class="account-chevron" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </span>
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end account-dropdown" aria-labelledby="accountMenuToggle">
+                <li class="account-dropdown-header">
+                    <span class="account-avatar account-avatar-lg" aria-hidden="true">@initial</span>
+                    <span class="account-header-text">
+                        <span class="account-name">@displayName</span>
+                        <span class="account-role">@roleText</span>
+                    </span>
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                    <a class="dropdown-item account-dropdown-item" asp-area="" asp-controller="HuongDan" asp-action="Index">
+                        <span class="account-item-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.3" />
+                                <path d="M6.3 6.1a1.8 1.8 0 1 1 2.6 1.6c-.55.3-.9.7-.9 1.3v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                                <circle cx="8" cy="11.4" r="0.75" fill="currentColor" />
+                            </svg>
+                        </span>
+                        <span>Hướng dẫn sử dụng</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item account-dropdown-item" asp-area="" asp-controller="Account" asp-action="ChangePassword">
+                        <span class="account-item-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="3.2" y="7" width="9.6" height="6.4" rx="1.4" stroke="currentColor" stroke-width="1.3" />
+                                <path d="M5.4 7V5.3a2.6 2.6 0 0 1 5.2 0V7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                                <circle cx="8" cy="10.2" r="0.9" fill="currentColor" />
+                            </svg>
+                        </span>
+                        <span>Đổi mật khẩu</span>
+                    </a>
+                </li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                        <button type="submit" class="dropdown-item account-dropdown-item account-dropdown-logout">
+                            <span class="account-item-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M6.4 3.2H3.8A1.2 1.2 0 0 0 2.6 4.4v7.2a1.2 1.2 0 0 0 1.2 1.2h2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                                    <path d="M10.2 5.4L12.8 8l-2.6 2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                                    <path d="M12.6 8H6.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                                </svg>
+                            </span>
+                            <span>Đăng xuất</span>
+                        </button>
+                    </form>
+                </li>
+            </ul>
         </div>
-
-        <a class="btn btn-sm btn-outline-primary" asp-area="" asp-controller="Account" asp-action="ChangePassword">
-            Đổi mật khẩu
-        </a>
-
-        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-            <button type="submit" class="btn btn-sm btn-outline-danger">Đăng xuất</button>
-        </form>
     </div>
 </header>

@@ -174,3 +174,171 @@
         });
     }
 })();
+
+// Phím tắt thao tác nhanh + chọn dòng bằng bàn phím
+(function () {
+    const bs = window.bootstrap;
+    const createModalEl = document.getElementById('createKhachHangModal');
+    const createForm = document.getElementById('createKhachHangForm');
+    const searchInput = document.querySelector('.kh-search input[name="tuKhoa"]');
+    const table = document.querySelector('.kh-table');
+    const hasDelete = !!document.getElementById('deleteKhachHangModal');
+
+    function isTyping(el) {
+        if (!el) return false;
+        const tag = (el.tagName || '').toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+    }
+
+    function modalOpen() {
+        return !!document.querySelector('.modal.show');
+    }
+
+    function openCreate() {
+        if (!createModalEl) return;
+        if (bs && bs.Modal) {
+            bs.Modal.getOrCreateInstance(createModalEl).show();
+        } else {
+            createModalEl.classList.add('show', 'd-block');
+        }
+    }
+
+    if (createModalEl) {
+        createModalEl.addEventListener('shown.bs.modal', function () {
+            const first = createModalEl.querySelector('input:not([type="hidden"]), textarea, select');
+            if (first) first.focus();
+        });
+    }
+
+    function submitForm(form) {
+        if (!form) return;
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            form.submit();
+        }
+    }
+
+    let rows = [];
+    let activeIndex = -1;
+
+    function refreshRows() {
+        rows = table
+            ? Array.prototype.slice.call(table.querySelectorAll('tbody tr[data-kh-id]'))
+            : [];
+        if (activeIndex > rows.length - 1) activeIndex = rows.length - 1;
+    }
+
+    function setActive(index) {
+        if (!rows.length) return;
+        if (index < 0) index = 0;
+        if (index > rows.length - 1) index = rows.length - 1;
+        rows.forEach(function (r) { r.classList.remove('kh-row-active'); });
+        activeIndex = index;
+        const row = rows[index];
+        row.classList.add('kh-row-active');
+        if (row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+    }
+
+    function clearActive() {
+        rows.forEach(function (r) { r.classList.remove('kh-row-active'); });
+        activeIndex = -1;
+    }
+
+    function activeRow() {
+        return activeIndex >= 0 && activeIndex < rows.length ? rows[activeIndex] : null;
+    }
+
+    if (table) {
+        table.addEventListener('click', function (e) {
+            if (e.target.closest('button, a, input, select, label')) return;
+            const tr = e.target.closest('tr[data-kh-id]');
+            if (!tr) return;
+            refreshRows();
+            setActive(rows.indexOf(tr));
+        });
+
+        table.addEventListener('dblclick', function (e) {
+            if (e.target.closest('button, a, input, select, label')) return;
+            const tr = e.target.closest('tr[data-kh-id]');
+            if (!tr) return;
+            const editBtn = tr.querySelector('.js-open-edit-khachhang');
+            if (editBtn) editBtn.click();
+        });
+    }
+
+    document.addEventListener('keydown', function (e) {
+        const key = e.key;
+
+        // Ctrl/Cmd + Enter: lưu form trong modal đang mở
+        if ((e.ctrlKey || e.metaKey) && key === 'Enter') {
+            const openModal = document.querySelector('.modal.show');
+            if (openModal) {
+                e.preventDefault();
+                submitForm(openModal.querySelector('form'));
+            }
+            return;
+        }
+
+        if (key === 'F2') {
+            e.preventDefault();
+            if (!modalOpen()) openCreate();
+            return;
+        }
+
+        if (key === 'F3') {
+            e.preventDefault();
+            if (searchInput) {
+                searchInput.focus();
+                searchInput.select();
+            }
+            return;
+        }
+
+        if (key === 'Escape' && e.target === searchInput) {
+            searchInput.blur();
+            return;
+        }
+
+        if (modalOpen() || isTyping(e.target)) return;
+
+        // Đang đứng trên nút/link: giữ nguyên hành vi mặc định (Enter/Space kích hoạt)
+        if (e.target.closest && e.target.closest('button, a') && key !== 'Escape') return;
+
+        refreshRows();
+
+        if (key === 'ArrowDown') {
+            e.preventDefault();
+            setActive(activeIndex + 1);
+            return;
+        }
+
+        if (key === 'ArrowUp') {
+            e.preventDefault();
+            setActive(activeIndex <= 0 ? 0 : activeIndex - 1);
+            return;
+        }
+
+        if (key === 'Escape') {
+            clearActive();
+            return;
+        }
+
+        if (key === 'Enter') {
+            const row = activeRow();
+            if (!row) return;
+            e.preventDefault();
+            const editBtn = row.querySelector('.js-open-edit-khachhang');
+            if (editBtn) editBtn.click();
+            return;
+        }
+
+        if (key === 'Delete' && hasDelete) {
+            const row = activeRow();
+            if (!row) return;
+            e.preventDefault();
+            const delBtn = row.querySelector('.js-open-delete-khachhang');
+            if (delBtn) delBtn.click();
+        }
+    });
+})();

@@ -140,8 +140,8 @@
             tip: 'Lễ tân chỉ mở/đóng ca của chính mình. Nếu ca trước quên đóng ca (ca treo), Admin có thể đóng hộ kèm ghi chú lý do.',
             sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
             tour: [
-                { selector: '.col-lg-4 .app-card', title: 'Trạng thái ca của bạn', text: 'Thực hiện Mở ca đầu giờ trực, xem số tiền mặt dự kiến hiện có trong két và Chốt ca khi hết giờ.' },
-                { selector: '.col-lg-8 .app-card', title: 'Lịch sử đối soát các ca', text: 'Theo dõi thời gian mở/đóng, tiền đầu ca, dự kiến, thực tế kiểm đếm và chênh lệch thừa/thiếu.' }
+                { selector: '.col-lg-4 .ops-panel', title: 'Trạng thái ca của bạn', text: 'Thực hiện Mở ca đầu giờ trực, xem số tiền mặt dự kiến hiện có trong két và Chốt ca khi hết giờ.' },
+                { selector: '.col-lg-8 .ops-panel', title: 'Lịch sử đối soát các ca', text: 'Theo dõi thời gian mở/đóng, tiền đầu ca, dự kiến, thực tế kiểm đếm và chênh lệch thừa/thiếu.' }
             ]
         },
         'khachhang:index': {
@@ -173,7 +173,7 @@
             tour: [
                 { selector: '.js-open-report-anomaly', title: 'Báo cáo phòng bất thường', text: 'Bấm ngay nút này nếu phát hiện phòng báo Trống trên phần mềm nhưng thực tế có người ở hoặc đồ đạc xáo trộn.' },
                 { selector: '#veSinhFilterForm', title: 'Lọc theo Tầng & Trạng thái', text: 'Chọn tầng bạn phụ trách hoặc lọc riêng các phòng "Chờ dọn phòng" để xử lý lần lượt.' },
-                { selector: '.col-lg-7 .app-card', title: 'Cập nhật vệ sinh 1 chạm', text: 'Bấm "Bắt đầu dọn" khi vào phòng và "Đã dọn xong" ngay khi phòng sẵn sàng đón khách mới.' }
+                { selector: '.col-lg-7 .ops-panel', title: 'Cập nhật vệ sinh 1 chạm', text: 'Bấm "Bắt đầu dọn" khi vào phòng và "Đã dọn xong" ngay khi phòng sẵn sàng đón khách mới.' }
             ]
         },
         'canhbao:index': {
@@ -222,7 +222,7 @@
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
                 { selector: '#createUserForm', title: 'Cấp tài khoản nhân sự mới', text: 'Tạo nhanh tài khoản với mật khẩu khởi tạo mặc định và gán đúng vai trò công việc.' },
-                { selector: '.col-lg-8 .app-card', title: 'Quản trị quyền & Trạng thái hoạt động', text: 'Theo dõi lần đăng nhập cuối, đổi quyền, đặt lại mật khẩu hoặc khóa nhân sự nghỉ việc chỉ với 1 cú nhấp.' }
+                { selector: '.col-lg-8 .ops-panel', title: 'Quản trị quyền & Trạng thái hoạt động', text: 'Theo dõi lần đăng nhập cuối, đổi quyền, đặt lại mật khẩu hoặc khóa nhân sự nghỉ việc chỉ với 1 cú nhấp.' }
             ]
         },
         'loaiphong:index': {
