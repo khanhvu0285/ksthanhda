@@ -1249,4 +1249,168 @@ public sealed class LuuTruService : ILuuTruService
         await tx.CommitAsync(cancellationToken);
         return delRes;
     }
+
+    public async Task<Result> DoiNguoiDaiDienAsync(
+        string currentUser,
+        DoiNguoiDaiDienViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (model is null)
+        {
+            return Result.Fail(400, "Dữ liệu đổi người đại diện không hợp lệ.");
+        }
+
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result.Fail(403, "Chỉ Admin hoặc Lễ tân mới được đổi người đại diện phòng.");
+        }
+
+        if ((model.KhachHangId is null || model.KhachHangId == Guid.Empty)
+            && string.IsNullOrWhiteSpace(model.TenKhachMoi))
+        {
+            return Result.Fail(400, "Vui lòng chọn khách hàng hoặc nhập tên khách mới.");
+        }
+
+        var frontBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatTruoc, "CCCD mặt trước", cancellationToken);
+        if (!frontBytesRes.Success)
+        {
+            return Result.Fail(frontBytesRes.Code, frontBytesRes.Message ?? "Ảnh CCCD mặt trước không hợp lệ.");
+        }
+
+        var backBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatSau, "CCCD mặt sau", cancellationToken);
+        if (!backBytesRes.Success)
+        {
+            return Result.Fail(backBytesRes.Code, backBytesRes.Message ?? "Ảnh CCCD mặt sau không hợp lệ.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var luuTru = await _luuTrus.GetItemLuuTruAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        if (luuTru is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
+        }
+
+        if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Phòng đã trả (Check-out), không thể đổi người đại diện.");
+        }
+
+        var guests = await _luuTrus.GetListLuuTruKhachAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
+        if (guests.Count == 0)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Phòng chưa có khách nào để đổi người đại diện.");
+        }
+
+        var khachHangId = model.KhachHangId ?? Guid.Empty;
+        string khachTen;
+
+        if (khachHangId == Guid.Empty)
+        {
+            var newKh = await _khachHangs.CreateItemKhachHangAsync(
+                new KhachHang
+                {
+                    HoTen = model.TenKhachMoi?.Trim(),
+                    SoDienThoai = model.SoDienThoaiMoi?.Trim(),
+                    SoGiayTo = model.SoGiayToMoi?.Trim(),
+                    CccdMatTruoc = frontBytesRes.Data,
+                    CccdMatSau = backBytesRes.Data,
+                    TrangThai = 1,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!newKh.Success || newKh.Data == Guid.Empty)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(newKh.Code, newKh.Message ?? "Không thể tạo khách hàng mới.");
+            }
+
+            khachHangId = newKh.Data;
+            khachTen = model.TenKhachMoi?.Trim() ?? string.Empty;
+        }
+        else
+        {
+            var existingKh = await _khachHangs.GetItemKhachHangAsync(khachHangId, tx.Transaction, tx.Connection, cancellationToken);
+            if (existingKh is null)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(404, "Không tìm thấy khách hàng được chọn.");
+            }
+
+            khachTen = existingKh.HoTen ?? string.Empty;
+        }
+
+        var daCoTrongPhong = guests.Any(g => g.KhachHangId == khachHangId);
+        if (!daCoTrongPhong)
+        {
+            if (luuTru.PhongId.HasValue)
+            {
+                var phong = await _phongs.GetItemPhongAsync(luuTru.PhongId.Value.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+                var loaiPhong = phong?.LoaiPhongId is not null
+                    ? await _loaiPhongs.GetItemLoaiPhongAsync(phong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken)
+                    : null;
+                var maxGuests = loaiPhong?.SoKhachToiDa is > 0 ? loaiPhong.SoKhachToiDa.Value : 2;
+                if (guests.Count >= maxGuests)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return Result.Fail(400, $"Phòng P.{phong?.SoPhong} ({loaiPhong?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuests} khách (hiện đã có {guests.Count} khách).");
+                }
+            }
+
+            var addRes = await _luuTrus.CreateItemLuuTruKhachAsync(
+                new LuuTruKhach
+                {
+                    LuuTruId = model.LuuTruId,
+                    KhachHangId = khachHangId,
+                    LaKhachChinh = false,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!addRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(addRes.Code, addRes.Message ?? "Không thể thêm khách vào phòng.");
+            }
+        }
+
+        var doiDaiDienRes = await _luuTrus.UpdateItemLuuTruDaiDienAsync(
+            new LuuTru
+            {
+                LuuTruId = model.LuuTruId,
+                KhachHangId = khachHangId,
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!doiDaiDienRes.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return doiDaiDienRes;
+        }
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "LuuTruKhach",
+            model.LuuTruId,
+            "DoiNguoiDaiDien",
+            $"Đổi người đại diện phòng P.{luuTru.SoPhong} sang {khachTen}.",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return Result.Ok($"Đã đổi người đại diện phòng P.{luuTru.SoPhong} sang {khachTen}.");
+    }
 }
