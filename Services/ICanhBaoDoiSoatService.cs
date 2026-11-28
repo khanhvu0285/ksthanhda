@@ -16,6 +16,11 @@ public interface ICanhBaoDoiSoatService
         BaoBatThuongViewModel model,
         CancellationToken cancellationToken = default);
 
+    Task<Result<Guid>> ThemDichVuBuongPhongAsync(
+        string currentUser,
+        ThemDichVuBuongPhongViewModel model,
+        CancellationToken cancellationToken = default);
+
     Task<Result<CanhBaoIndexViewModel>> GetCanhBaoIndexAsync(
         string currentUser,
         int? loaiFilter = null,

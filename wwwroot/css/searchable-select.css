@@ -181,6 +181,23 @@
     }
 }
 
+.dp-combo--up .dp-combo-pop {
+    top: auto;
+    bottom: calc(100% + 7px);
+    animation-name: dpComboPopUp;
+}
+
+@keyframes dpComboPopUp {
+    from {
+        opacity: 0;
+        transform: translateY(5px) scale(.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 .dp-combo-search {
     display: flex;
     align-items: center;
@@ -230,7 +247,7 @@
 }
 
 .dp-combo-list {
-    max-height: 232px;
+    max-height: 264px;
     margin: 6px 0 0;
     padding: 0;
     overflow: auto;

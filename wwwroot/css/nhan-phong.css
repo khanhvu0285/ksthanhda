@@ -499,6 +499,19 @@
         linear-gradient(120deg, #fbfdff, #f4faff);
 }
 
+.np-booked--booker {
+    margin-bottom: 10px;
+}
+
+.np-booked-kicker {
+    margin-bottom: 1px;
+    font-size: .6rem;
+    font-weight: 700;
+    letter-spacing: .3px;
+    text-transform: uppercase;
+    color: #7a8fa7;
+}
+
 .np-avatar {
     flex: 0 0 auto;
     display: grid;

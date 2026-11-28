@@ -22,6 +22,7 @@ public sealed class LuuTruService : ILuuTruService
     private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
     private readonly TransactionHelper _transactionHelper;
+    private readonly IRoomChargeService _roomCharges;
 
     public LuuTruService(
         ILuuTruRepository luuTrus,
@@ -37,7 +38,8 @@ public sealed class LuuTruService : ILuuTruService
         BusinessDateProvider businessDateProvider,
         CurrentUserRoleCache roleCache,
         RoleScopeResolver roleScopeResolver,
-        TransactionHelper transactionHelper)
+        TransactionHelper transactionHelper,
+        IRoomChargeService roomCharges)
     {
         _luuTrus = luuTrus;
         _phongs = phongs;
@@ -53,6 +55,7 @@ public sealed class LuuTruService : ILuuTruService
         _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
         _transactionHelper = transactionHelper;
+        _roomCharges = roomCharges;
     }
 
     public async Task<Result<LuuTruIndexViewModel>> GetIndexAsync(
@@ -491,13 +494,17 @@ public sealed class LuuTruService : ILuuTruService
         }
 
         var hinhThucText = EnumExtensions.GetHinhThucThueDescription(hinhThuc);
+        var endBanDau = model.GioTraDuKien.HasValue && model.GioTraDuKien.Value > nowLocal
+            ? model.GioTraDuKien.Value
+            : nowLocal;
+        var soLuongBanDau = RoomChargeService.ComputeQuantity(hinhThuc, nowLocal, endBanDau);
         var lineRes = await _folios.CreateItemChiTietFolioAsync(
             new ChiTietFolio
             {
                 FolioId = folioRes.Data,
                 LoaiDong = (int)LoaiDongFolioEnum.TienPhong,
                 DienGiai = $"Tiền phòng P.{phong.SoPhong} ({hinhThucText})",
-                SoLuong = 1m,
+                SoLuong = soLuongBanDau,
                 DonGia = donGiaApDung,
                 NgayNghiepVu = businessDate,
                 CurrentUser = currentUser
@@ -724,6 +731,32 @@ public sealed class LuuTruService : ILuuTruService
             };
         }
 
+        // Đổi phòng sang đơn giá khác: chốt dòng tiền phòng cũ và tạo dòng mới.
+        if (Math.Abs((luuTru.DonGiaApDung ?? 0m) - newPrice) >= 0.5m)
+        {
+            var folio = await _folios.GetItemFolioAsync(luuTru.LuuTruId!.Value, tx.Transaction, tx.Connection, cancellationToken);
+            if (folio?.FolioId is Guid folioId)
+            {
+                var chiTiet = await _folios.GetListChiTietFolioAsync(folioId, tx.Transaction, tx.Connection, cancellationToken);
+                var splitRes = await _roomCharges.SplitOnRoomChangeAsync(
+                    folio,
+                    luuTru,
+                    chiTiet,
+                    denPhong.SoPhong ?? string.Empty,
+                    newPrice,
+                    currentUser,
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+
+                if (!splitRes.Success)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return Result.Fail(splitRes.Code, splitRes.Message ?? "Không thể tách dòng tiền phòng khi đổi phòng.");
+                }
+            }
+        }
+
         var updLt = await _luuTrus.UpdateItemLuuTruAsync(
             new LuuTru
             {
@@ -841,6 +874,20 @@ public sealed class LuuTruService : ILuuTruService
             return Result.Fail(404, "Không tìm thấy Folio của lượt lưu trú này.");
         }
 
+        // Chốt lại SL tiền phòng theo thời gian lưu trú thực tế tại thời điểm trả phòng.
+        var chiTietTruoc = await _folios.GetListChiTietFolioAsync(folio.FolioId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        await _roomCharges.SyncAsync(
+            folio,
+            luuTru,
+            chiTietTruoc,
+            currentUser,
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken,
+            endOverride: DateTime.Now);
+
+        folio = await _folios.GetItemFolioAsync(folio.FolioId.Value, tx.Transaction, tx.Connection, cancellationToken) ?? folio;
+
         var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
 
         if (model.PhuThuQuaGio > 0)
@@ -870,22 +917,21 @@ public sealed class LuuTruService : ILuuTruService
         if (model.ThuThemTien > 0)
         {
             Guid? openCaId = null;
-            if (model.PhuongThucThanhToan == (int)PhuongThucThanhToanEnum.TienMat)
+            var openShifts = await _caThuNgans.GetListCaThuNganAsync(
+                currentUser,
+                (int)TrangThaiCaThuNganEnum.DangMo,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (openShifts.Count > 0 && openShifts[0].CaThuNganId is not null)
             {
-                var openShifts = await _caThuNgans.GetListCaThuNganAsync(
-                    currentUser,
-                    (int)TrangThaiCaThuNganEnum.DangMo,
-                    tx.Transaction,
-                    tx.Connection,
-                    cancellationToken);
-
-                if (openShifts.Count == 0 || openShifts[0].CaThuNganId is null)
-                {
-                    await tx.RollbackAsync(cancellationToken);
-                    return Result.Fail(400, "Thu tiền mặt khi Check-out yêu cầu bạn phải mở Ca thu ngân trước.");
-                }
-
                 openCaId = openShifts[0].CaThuNganId;
+            }
+            else if (model.PhuongThucThanhToan == (int)PhuongThucThanhToanEnum.TienMat)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(400, "Thu tiền mặt khi Check-out yêu cầu bạn phải mở Ca thu ngân trước.");
             }
 
             var payRes = await _folios.CreateItemThanhToanAsync(

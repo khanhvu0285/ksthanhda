@@ -9,6 +9,13 @@
     const submitBtn = document.getElementById('dongCaSubmitBtn');
     const modal = modalEl ? bs.Modal.getOrCreateInstance(modalEl) : null;
 
+    function formatMoney(value) {
+        const amount = Number(value || 0);
+        return Number.isFinite(amount)
+            ? amount.toLocaleString('en-US') + ' đ'
+            : '0 đ';
+    }
+
     document.querySelectorAll('.js-open-dongca-modal').forEach(function (btn) {
         btn.addEventListener('click', function () {
             if (errorBox) { errorBox.textContent = ''; errorBox.classList.add('d-none'); }
@@ -16,10 +23,14 @@
             const userEl = document.getElementById('dongCaUserLabel');
             const amtEl = document.getElementById('dongCaTienThucTe');
             const noteEl = document.getElementById('dongCaGhiChu');
+            const cashExpectedEl = document.getElementById('dongCaTienMatDuKien');
+            const transferEl = document.getElementById('dongCaChuyenKhoan');
             if (idEl) idEl.value = btn.dataset.id || '';
             if (userEl) userEl.textContent = btn.dataset.nguoidung || '';
             if (amtEl) amtEl.value = btn.dataset.dukien || '0';
             if (noteEl) noteEl.value = '';
+            if (cashExpectedEl) cashExpectedEl.textContent = formatMoney(btn.dataset.dukien);
+            if (transferEl) transferEl.textContent = formatMoney(btn.dataset.chuyenkhoan);
             if (modal) modal.show();
         });
     });

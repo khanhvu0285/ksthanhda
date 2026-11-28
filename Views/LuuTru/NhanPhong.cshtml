@@ -8,6 +8,11 @@
     var giaNgay = Model.LoaiPhong?.GiaNgay ?? 0m;
     var giaPhuThuQuaGio = Model.LoaiPhong?.GiaPhuThuQuaGio ?? 0m;
     var maxGuests = Model.LoaiPhong?.SoKhachToiDa is > 0 ? Model.LoaiPhong.SoKhachToiDa.Value : 2;
+
+    var bookingKhachId = isBooked ? Model.Booking?.KhachHangId?.ToString() : null;
+    var bookingKhachSelectable = !string.IsNullOrWhiteSpace(bookingKhachId)
+        && Model.KhachHangOptions.Any(k => k.Value == bookingKhachId);
+    var representativePreselected = bookingKhachSelectable;
 }
 
 @section Styles {
@@ -175,59 +180,68 @@
                             <span class="np-step">2</span>
                             <h2 class="np-card-title">Người đại diện (Khách #1)</h2>
                         </div>
+                        @if (isBooked && Model.Booking is not null)
+                        {
+                            <span class="np-count">Phiếu @Model.Booking.MaDatPhong</span>
+                        }
                     </div>
                     <div class="np-card-body">
                         @if (isBooked && Model.Booking is not null)
                         {
-                            <input type="hidden" name="KhachHangId" id="npBookingKhachId" value="@Model.Booking.KhachHangId" />
-                            <div class="np-booked">
+                            <div class="np-booked np-booked--booker">
                                 <span class="np-avatar" aria-hidden="true">@(string.IsNullOrWhiteSpace(Model.Booking.TenKhachHang) ? "?" : Model.Booking.TenKhachHang.Trim().Substring(0, 1))</span>
                                 <div>
+                                    <div class="np-booked-kicker">Người đặt phiếu</div>
                                     <div class="fw-bold text-dark np-booked-name">@Model.Booking.TenKhachHang</div>
-                                    <div class="np-booked-meta">SĐT: @(Model.Booking.SoDienThoai ?? "---") • Cố định theo phiếu đặt phòng</div>
+                                    <div class="np-booked-meta">SĐT: @(Model.Booking.SoDienThoai ?? "---") • Có thể đổi người đại diện khi khách đến</div>
                                 </div>
                             </div>
                         }
-                        else
-                        {
-                            <div class="mb-2">
-                                <label class="form-label" for="npKhachHangId">Chọn khách hàng có sẵn <span class="dp-label-tip">Gõ để tìm</span></label>
-                                <select name="KhachHangId" id="npKhachHangId" class="form-select form-select-sm" data-dp-combo data-placeholder="Chọn khách hàng có sẵn">
-                                    <option value="">-- Nhập nhanh khách mới bên dưới --</option>
-                                    @foreach (var kh in Model.KhachHangOptions)
-                                    {
-                                        <option value="@kh.Value">@kh.Text</option>
-                                    }
-                                </select>
-                            </div>
 
-                            <div id="npQuickGuestBox" class="np-quick-box">
-                                <div class="mb-2">
-                                    <label class="form-label" for="npTenKhachMoi">Họ và tên <span class="text-danger">*</span></label>
-                                    <input type="text" name="TenKhachMoi" id="npTenKhachMoi" class="form-control form-control-sm" maxlength="120" placeholder="Nguyễn Văn A..." />
+                        <div class="mb-2">
+                            <label class="form-label" for="npKhachHangId">
+                                @(isBooked ? "Người đại diện khi đến" : "Chọn khách hàng có sẵn")
+                                <span class="dp-label-tip">Gõ để tìm</span>
+                            </label>
+                            <select name="KhachHangId" id="npKhachHangId" class="form-select form-select-sm" data-dp-combo data-placeholder="Chọn người đại diện">
+                                <option value="">-- Nhập nhanh khách mới bên dưới --</option>
+                                @foreach (var kh in Model.KhachHangOptions)
+                                {
+                                    <option value="@kh.Value" selected="@(representativePreselected && kh.Value == bookingKhachId)">@kh.Text</option>
+                                }
+                            </select>
+                            @if (isBooked)
+                            {
+                                <span class="np-hint">Phiếu đặt vẫn giữ người đặt gốc; hồ sơ lưu trú ghi nhận người đại diện được chọn ở đây.</span>
+                            }
+                        </div>
+
+                        <div id="npQuickGuestBox" class="np-quick-box @(representativePreselected ? "d-none" : "")">
+                            <div class="mb-2">
+                                <label class="form-label" for="npTenKhachMoi">Họ và tên <span class="text-danger">*</span></label>
+                                <input type="text" name="TenKhachMoi" id="npTenKhachMoi" class="form-control form-control-sm" maxlength="120" placeholder="Nguyễn Văn A..." />
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label" for="npSdtMoi">Số điện thoại</label>
+                                    <input type="text" name="SoDienThoaiMoi" id="npSdtMoi" class="form-control form-control-sm" maxlength="20" />
                                 </div>
-                                <div class="row g-2 mb-2">
-                                    <div class="col-6">
-                                        <label class="form-label" for="npSdtMoi">Số điện thoại</label>
-                                        <input type="text" name="SoDienThoaiMoi" id="npSdtMoi" class="form-control form-control-sm" maxlength="20" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label" for="npCccdMoi">Số CCCD / Giấy tờ</label>
-                                        <input type="text" name="SoGiayToMoi" id="npCccdMoi" class="form-control form-control-sm" maxlength="30" />
-                                    </div>
-                                </div>
-                                <div class="row g-2">
-                                    <div class="col-6">
-                                        <label class="form-label" for="npFileCccdTruoc">Ảnh CCCD mặt trước</label>
-                                        <input type="file" id="npFileCccdTruoc" name="FileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                                    </div>
-                                    <div class="col-6">
-                                        <label class="form-label" for="npFileCccdSau">Ảnh CCCD mặt sau</label>
-                                        <input type="file" id="npFileCccdSau" name="FileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                                    </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="npCccdMoi">Số CCCD / Giấy tờ</label>
+                                    <input type="text" name="SoGiayToMoi" id="npCccdMoi" class="form-control form-control-sm" maxlength="30" />
                                 </div>
                             </div>
-                        }
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label" for="npFileCccdTruoc">Ảnh CCCD mặt trước</label>
+                                    <input type="file" id="npFileCccdTruoc" name="FileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="npFileCccdSau">Ảnh CCCD mặt sau</label>
+                                    <input type="file" id="npFileCccdSau" name="FileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

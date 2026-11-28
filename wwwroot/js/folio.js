@@ -369,6 +369,75 @@
         });
     });
 
+    // ---------- Hotkeys thao tác nhanh ----------
+    (function () {
+        const tabIds = ['foTabCt', 'foTabTt', 'foTabKhach', 'foTabDoiPhong'];
+
+        function activateTab(id) {
+            const btn = document.getElementById(id + 'Btn');
+            if (!btn || !bs || !bs.Tab) return;
+            bs.Tab.getOrCreateInstance(btn).show();
+        }
+
+        function focusEl(el) {
+            if (!el) return;
+            const tabPane = el.closest('.tab-pane');
+            if (tabPane && !tabPane.classList.contains('active')) {
+                const btn = document.querySelector('.fo-tabs [data-bs-target="#' + tabPane.id + '"]');
+                if (btn && bs && bs.Tab) bs.Tab.getOrCreateInstance(btn).show();
+            }
+            el.focus();
+            if (typeof el.select === 'function' && el.tagName === 'INPUT') el.select();
+        }
+
+        function submitActiveForm() {
+            const active = document.activeElement;
+            let form = (active && active.closest) ? active.closest('form') : null;
+            if (!form) form = themDongForm || ttForm;
+            if (!form) return;
+            if (typeof form.requestSubmit === 'function') {
+                form.requestSubmit();
+            } else {
+                form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            }
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                submitActiveForm();
+                return;
+            }
+
+            if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+
+            if (e.code === 'KeyN') {
+                e.preventDefault();
+                focusEl(document.getElementById('folioDichVuId') || document.getElementById('folioDienGiai'));
+                return;
+            }
+
+            if (e.code === 'KeyT') {
+                e.preventDefault();
+                focusEl(document.querySelector('#thanhToanFolioForm input[name="SoTien"]'));
+                return;
+            }
+
+            if (e.code === 'KeyC') {
+                const coBtn = document.querySelector('.js-open-folio-checkout');
+                if (!coBtn) return;
+                e.preventDefault();
+                coBtn.click();
+                return;
+            }
+
+            if (e.code === 'Digit1' || e.code === 'Numpad1') { e.preventDefault(); activateTab(tabIds[0]); return; }
+            if (e.code === 'Digit2' || e.code === 'Numpad2') { e.preventDefault(); activateTab(tabIds[1]); return; }
+            if (e.code === 'Digit3' || e.code === 'Numpad3') { e.preventDefault(); activateTab(tabIds[2]); return; }
+            if (e.code === 'Digit4' || e.code === 'Numpad4') { e.preventDefault(); activateTab(tabIds[3]); return; }
+        });
+    })();
+
     document.querySelectorAll('.js-remove-folio-guest').forEach(function (btn) {
         btn.addEventListener('click', async function () {
             const url = btn.dataset.url || '/LuuTru/XoaKhach';

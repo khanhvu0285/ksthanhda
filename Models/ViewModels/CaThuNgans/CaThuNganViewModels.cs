@@ -32,6 +32,9 @@ public class CaThuNganIndexViewModel
 {
     public CaThuNgan? CaDangMoCuaToi { get; set; }
     public decimal TienMatPhatSinhTrongCa { get; set; }
+    public decimal ChuyenKhoanPhatSinhTrongCa { get; set; }
+    public IReadOnlyDictionary<Guid, decimal> TienMatTheoCa { get; set; } = new Dictionary<Guid, decimal>();
+    public IReadOnlyDictionary<Guid, decimal> ChuyenKhoanTheoCa { get; set; } = new Dictionary<Guid, decimal>();
     public IReadOnlyList<CaThuNgan> DanhSachCa { get; set; } = [];
     public bool CoQuyenXemTatCa { get; set; }
     public MoCaViewModel MoCaForm { get; set; } = new();

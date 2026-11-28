@@ -37,6 +37,8 @@ public class VeSinhIndexViewModel
     public IReadOnlyList<CanhBaoDoiSoat> Alerts { get; set; } = [];
     public IReadOnlyList<LichSuTrangThaiPhong> Histories { get; set; } = [];
     public IReadOnlyList<SelectOptionItem> RoomOptions { get; set; } = [];
+    public IReadOnlyList<DichVu> DichVuList { get; set; } = [];
+    public IReadOnlyCollection<Guid> PhongCoLuuTru { get; set; } = [];
     public int? TangFilter { get; set; }
     public int? TrangThaiFilter { get; set; }
     public int ChoDonCount { get; set; }
@@ -45,6 +47,21 @@ public class VeSinhIndexViewModel
     public int BaoTriCount { get; set; }
     public int OpenAlertCount { get; set; }
     public bool CoQuyenQuanTri { get; set; }
+}
+
+public class ThemDichVuBuongPhongViewModel
+{
+    [Required(ErrorMessage = "Vui lòng chọn phòng.")]
+    public Guid PhongId { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng chọn dịch vụ.")]
+    public Guid DichVuId { get; set; }
+
+    [Range(0.01, 999, ErrorMessage = "Số lượng phải lớn hơn 0.")]
+    public decimal SoLuong { get; set; } = 1;
+
+    [StringLength(200, ErrorMessage = "Ghi chú tối đa 200 ký tự.")]
+    public string? GhiChu { get; set; }
 }
 
 public class CanhBaoIndexViewModel

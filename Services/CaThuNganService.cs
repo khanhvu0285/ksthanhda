@@ -53,19 +53,35 @@ public sealed class CaThuNganService : ICaThuNganService
             cancellationToken: cancellationToken);
         var myOpenShift = openShifts.FirstOrDefault();
 
+        var payments = await _folios.GetListThanhToanAsync(cancellationToken: cancellationToken);
+
         decimal tienMatPhatSinh = 0m;
+        decimal chuyenKhoanPhatSinh = 0m;
         if (myOpenShift?.CaThuNganId is not null)
         {
-            var payments = await _folios.GetListThanhToanAsync(
-                caThuNganId: myOpenShift.CaThuNganId.Value,
-                cancellationToken: cancellationToken);
+            var shiftPayments = payments
+                .Where(p => p.CaThuNganId == myOpenShift.CaThuNganId.Value)
+                .ToList();
 
-            tienMatPhatSinh = payments
-                .Where(p => p.PhuongThuc == (int)PhuongThucThanhToanEnum.TienMat)
-                .Sum(p => p.LoaiGiaoDich == (int)LoaiGiaoDichEnum.HoanTien
-                    ? -(p.SoTien ?? 0m)
-                    : (p.SoTien ?? 0m));
+            tienMatPhatSinh = SumPhatSinh(shiftPayments, PhuongThucThanhToanEnum.TienMat);
+            chuyenKhoanPhatSinh = SumPhatSinh(shiftPayments, PhuongThucThanhToanEnum.ChuyenKhoan);
         }
+
+        var chuyenKhoanTheoCa = payments
+            .Where(p => p.CaThuNganId.HasValue
+                && p.PhuongThuc == (int)PhuongThucThanhToanEnum.ChuyenKhoan)
+            .GroupBy(p => p.CaThuNganId!.Value)
+            .ToDictionary(
+                g => g.Key,
+                g => SumPhatSinh(g, PhuongThucThanhToanEnum.ChuyenKhoan));
+
+        var tienMatTheoCa = payments
+            .Where(p => p.CaThuNganId.HasValue
+                && p.PhuongThuc == (int)PhuongThucThanhToanEnum.TienMat)
+            .GroupBy(p => p.CaThuNganId!.Value)
+            .ToDictionary(
+                g => g.Key,
+                g => SumPhatSinh(g, PhuongThucThanhToanEnum.TienMat));
 
         var list = await _caThuNgans.GetListCaThuNganAsync(
             isAdmin ? null : currentUser,
@@ -76,6 +92,9 @@ public sealed class CaThuNganService : ICaThuNganService
         {
             CaDangMoCuaToi = myOpenShift,
             TienMatPhatSinhTrongCa = tienMatPhatSinh,
+            ChuyenKhoanPhatSinhTrongCa = chuyenKhoanPhatSinh,
+            TienMatTheoCa = tienMatTheoCa,
+            ChuyenKhoanTheoCa = chuyenKhoanTheoCa,
             DanhSachCa = list,
             CoQuyenXemTatCa = isAdmin,
             MoCaForm = new MoCaViewModel()
@@ -191,5 +210,16 @@ public sealed class CaThuNganService : ICaThuNganService
 
         await tx.CommitAsync(cancellationToken);
         return res;
+    }
+
+    private static decimal SumPhatSinh(
+        IEnumerable<ThanhToan> payments,
+        PhuongThucThanhToanEnum phuongThuc)
+    {
+        return payments
+            .Where(p => p.PhuongThuc == (int)phuongThuc)
+            .Sum(p => p.LoaiGiaoDich == (int)LoaiGiaoDichEnum.HoanTien
+                ? -(p.SoTien ?? 0m)
+                : (p.SoTien ?? 0m));
     }
 }

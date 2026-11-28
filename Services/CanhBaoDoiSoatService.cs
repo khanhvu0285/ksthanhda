@@ -12,35 +12,41 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
     private readonly IPhongRepository _phongs;
     private readonly ILuuTruRepository _luuTrus;
     private readonly IFolioRepository _folios;
+    private readonly IDichVuRepository _dichVus;
     private readonly ILichSuTrangThaiPhongRepository _lichSuTrangThaiPhongs;
     private readonly IUserAccountRepository _userAccounts;
     private readonly INhatKyService _nhatKy;
     private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
     private readonly TransactionHelper _transactionHelper;
+    private readonly BusinessDateProvider _businessDateProvider;
 
     public CanhBaoDoiSoatService(
         ICanhBaoDoiSoatRepository canhBaos,
         IPhongRepository phongs,
         ILuuTruRepository luuTrus,
         IFolioRepository folios,
+        IDichVuRepository dichVus,
         ILichSuTrangThaiPhongRepository lichSuTrangThaiPhongs,
         IUserAccountRepository userAccounts,
         INhatKyService nhatKy,
         CurrentUserRoleCache roleCache,
         RoleScopeResolver roleScopeResolver,
-        TransactionHelper transactionHelper)
+        TransactionHelper transactionHelper,
+        BusinessDateProvider businessDateProvider)
     {
         _canhBaos = canhBaos;
         _phongs = phongs;
         _luuTrus = luuTrus;
         _folios = folios;
+        _dichVus = dichVus;
         _lichSuTrangThaiPhongs = lichSuTrangThaiPhongs;
         _userAccounts = userAccounts;
         _nhatKy = nhatKy;
         _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
         _transactionHelper = transactionHelper;
+        _businessDateProvider = businessDateProvider;
     }
 
     public async Task<Result<VeSinhIndexViewModel>> GetVeSinhIndexAsync(
@@ -118,12 +124,27 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
                 $"P.{r.SoPhong} (Tầng {r.Tang ?? 0}) — {EnumExtensions.GetTrangThaiPhongDescription(r.TrangThaiPhong)}"))
             .ToList();
 
+        var activeStays = await _luuTrus.GetListLuuTruAsync(
+            trangThai: (int)TrangThaiLuuTruEnum.DangO,
+            cancellationToken: cancellationToken);
+        var phongCoLuuTru = activeStays
+            .Where(s => s.PhongId.HasValue)
+            .Select(s => s.PhongId!.Value)
+            .Distinct()
+            .ToList();
+
+        var dichVuList = (await _dichVus.GetListDichVuAsync(trangThai: 1, cancellationToken: cancellationToken))
+            .Where(d => d.DichVuId.HasValue)
+            .ToList();
+
         return Result<VeSinhIndexViewModel>.Ok(new VeSinhIndexViewModel
         {
             Rooms = filteredRooms,
             Alerts = alerts,
             Histories = histories,
             RoomOptions = roomOptions,
+            DichVuList = dichVuList,
+            PhongCoLuuTru = phongCoLuuTru,
             TangFilter = tangFilter,
             TrangThaiFilter = trangThaiFilter,
             ChoDonCount = activeRooms.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.ChoDonPhong),
@@ -458,5 +479,120 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
 
         await tx.CommitAsync(cancellationToken);
         return upd;
+    }
+
+    public async Task<Result<Guid>> ThemDichVuBuongPhongAsync(
+        string currentUser,
+        ThemDichVuBuongPhongViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);
+        if (!isAdmin && !isHousekeeping)
+        {
+            return Result<Guid>.Fail(403, "Chỉ Buồng phòng hoặc Quản trị viên được ghi dịch vụ.");
+        }
+
+        if (model.PhongId == Guid.Empty || model.DichVuId == Guid.Empty)
+        {
+            return Result<Guid>.Fail(400, "Vui lòng chọn phòng và dịch vụ.");
+        }
+
+        var luuTrus = await _luuTrus.GetListLuuTruAsync(
+            phongId: model.PhongId,
+            trangThai: (int)TrangThaiLuuTruEnum.DangO,
+            cancellationToken: cancellationToken);
+        var luuTru = luuTrus.FirstOrDefault();
+        if (luuTru?.LuuTruId is null)
+        {
+            return Result<Guid>.Fail(400, "Phòng chưa có khách đang lưu trú, không thể ghi dịch vụ vào phiếu.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var folios = await _folios.GetListFolioAsync(transaction: tx.Transaction, connection: tx.Connection, cancellationToken: cancellationToken);
+        var folio = folios.FirstOrDefault(f => f.LuuTruId == luuTru.LuuTruId && f.TrangThai == (int)TrangThaiFolioEnum.DangMo)
+            ?? folios.FirstOrDefault(f => f.LuuTruId == luuTru.LuuTruId);
+        if (folio?.FolioId is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(404, "Không tìm thấy phiếu tính tiền của phòng.");
+        }
+
+        var dichVu = await _dichVus.GetItemDichVuAsync(model.DichVuId, tx.Transaction, tx.Connection, cancellationToken);
+        if (dichVu is null || dichVu.TrangThai != 1)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(404, "Dịch vụ không tồn tại hoặc đã ngừng sử dụng.");
+        }
+
+        var soLuong = Math.Round(model.SoLuong, 2, MidpointRounding.AwayFromZero);
+        if (soLuong <= 0m)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(400, "Số lượng phải lớn hơn 0.");
+        }
+
+        var donGia = dichVu.DonGia ?? 0m;
+        var dienGiai = dichVu.TenDichVu ?? "Dịch vụ";
+        if (!string.IsNullOrWhiteSpace(model.GhiChu))
+        {
+            var note = model.GhiChu.Trim();
+            var merged = $"{dienGiai} — {note}";
+            dienGiai = merged.Length > 200 ? merged[..200] : merged;
+        }
+
+        var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
+        var createLine = await _folios.CreateItemChiTietFolioAsync(
+            new ChiTietFolio
+            {
+                FolioId = folio.FolioId.Value,
+                LoaiDong = (int)LoaiDongFolioEnum.DichVu,
+                DichVuId = dichVu.DichVuId,
+                DienGiai = dienGiai,
+                SoLuong = soLuong,
+                DonGia = donGia,
+                NgayNghiepVu = businessDate,
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!createLine.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return createLine;
+        }
+
+        var refreshed = await _folios.GetItemFolioAsync(folio.FolioId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        if (refreshed is not null && refreshed.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan && refreshed.ConNo > 0m)
+        {
+            await _folios.UpdateItemFolioAsync(
+                new Folio
+                {
+                    FolioId = folio.FolioId.Value,
+                    TrangThai = (int)TrangThaiFolioEnum.DangMo,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+        }
+
+        var thanhTien = Math.Round(soLuong * donGia, 0, MidpointRounding.AwayFromZero);
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "ChiTietFolio",
+            createLine.Data,
+            "ThemDichVuBuongPhong",
+            $"Buồng phòng ghi dịch vụ P.{luuTru.SoPhong} ({luuTru.TenKhachHang}): {dienGiai} x{soLuong:0.##} = {thanhTien:#,##0}đ",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        await tx.CommitAsync(cancellationToken);
+        return Result<Guid>.Ok(createLine.Data, $"Đã ghi {dichVu.TenDichVu} vào phiếu P.{luuTru.SoPhong}.");
     }
 }

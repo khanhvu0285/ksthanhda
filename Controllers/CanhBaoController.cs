@@ -65,6 +65,35 @@ public class CanhBaoController : BaseMvcController
         return Json(result);
     }
 
+    [Authorize(Policy = Policies.HousekeepingDesk)]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ThemDichVu(
+        ThemDichVuBuongPhongViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            var errors = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .ToList();
+
+            var fail = Result.Fail(400, errors.FirstOrDefault() ?? "Dữ liệu dịch vụ không hợp lệ.", errors);
+            return StatusCode(fail.Code, fail);
+        }
+
+        var result = await _canhBaoService.ThemDichVuBuongPhongAsync(CurrentUserName, model, cancellationToken);
+        if (!result.Success)
+        {
+            return StatusCode(result.Code, result);
+        }
+
+        TempData["Success"] = result.Message ?? "Đã ghi dịch vụ vào phiếu tính tiền.";
+        return Json(result);
+    }
+
     [Authorize(Policy = Policies.FrontDesk)]
     [HttpGet]
     public async Task<IActionResult> Index(

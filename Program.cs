@@ -67,6 +67,7 @@ builder.Services.AddScoped<ICaThuNganService, CaThuNganService>();
 builder.Services.AddScoped<IDatPhongService, DatPhongService>();
 builder.Services.AddScoped<ILuuTruService, LuuTruService>();
 builder.Services.AddScoped<IFolioService, FolioService>();
+builder.Services.AddScoped<IRoomChargeService, RoomChargeService>();
 builder.Services.AddScoped<ICanhBaoDoiSoatService, CanhBaoDoiSoatService>();
 builder.Services.AddScoped<IBaoCaoService, BaoCaoService>();
 builder.Services.AddScoped<IHuongDanService, HuongDanService>();

@@ -209,7 +209,7 @@ public sealed class DatPhongService : IDatPhongService
         }
 
         Guid? openCaId = null;
-        if (model.TienCoc > 0 && model.PhuongThucCoc == (int)PhuongThucThanhToanEnum.TienMat)
+        if (model.TienCoc > 0)
         {
             var openShifts = await _caThuNgans.GetListCaThuNganAsync(
                 currentUser,
@@ -217,12 +217,16 @@ public sealed class DatPhongService : IDatPhongService
                 tx.Transaction,
                 tx.Connection,
                 cancellationToken);
-            if (openShifts.Count == 0 || openShifts[0].CaThuNganId is null)
+
+            if (openShifts.Count > 0 && openShifts[0].CaThuNganId is not null)
+            {
+                openCaId = openShifts[0].CaThuNganId;
+            }
+            else if (model.PhuongThucCoc == (int)PhuongThucThanhToanEnum.TienMat)
             {
                 await tx.RollbackAsync(cancellationToken);
                 return Result<Guid>.Fail(400, "Thu tiền cọc bằng Tiền mặt yêu cầu phải mở Ca thu ngân trước.");
             }
-            openCaId = openShifts[0].CaThuNganId;
         }
 
         var maDatPhong = await _datPhongs.GetNewMaDatPhongAsync(tx.Transaction, tx.Connection, cancellationToken);

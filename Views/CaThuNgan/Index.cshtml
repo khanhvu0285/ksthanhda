@@ -30,8 +30,8 @@
             </span>
             <div>
                 <div class="ops-eyebrow">Thu ngân</div>
-                <h1 class="ops-title">Quản lý ca thu ngân &amp; đối soát tiền mặt</h1>
-                <p class="ops-sub">Thu/chi tiền mặt bắt buộc gắn vào ca đang mở của nhân viên trực.</p>
+                <h1 class="ops-title">Quản lý ca thu ngân &amp; đối soát dòng tiền</h1>
+                <p class="ops-sub">Tách riêng tiền mặt và chuyển khoản trong ca; thu/chi tiền mặt bắt buộc gắn với ca đang mở.</p>
             </div>
         </div>
         <div class="ops-banner-side">
@@ -40,7 +40,7 @@
         </div>
     </div>
 
-    <div class="ops-stats ops-stats--4">
+    <div class="ops-stats ops-stats--5">
         <div class="ops-stat ops-stat--green" style="--d: 0ms">
             <div class="ops-stat-top">
                 <span class="ops-stat-icon" aria-hidden="true">
@@ -66,12 +66,22 @@
                 <span class="ops-stat-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M3 12c0-4.97 4.03-9 9-9s9 4.03 9 9" /><path d="M6 12a6 6 0 0 1 12 0" /><circle cx="12" cy="12" r="2" /></svg>
                 </span>
-                <span class="ops-stat-label">Thu/chi trong ca</span>
+                <span class="ops-stat-label">Tiền mặt trong ca</span>
             </div>
             <div class="ops-stat-value">@Model.TienMatPhatSinhTrongCa.ToString("#,##0") <small>đ</small></div>
-            <div class="ops-stat-note">Ca đang mở của bạn</div>
+            <div class="ops-stat-note">Thu/chi tiền mặt của ca đang mở</div>
         </div>
-        <div class="ops-stat ops-stat--amber" style="--d: 135ms">
+        <div class="ops-stat ops-stat--cyan" style="--d: 135ms">
+            <div class="ops-stat-top">
+                <span class="ops-stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3" /><path d="M20 16H7l3 3" /></svg>
+                </span>
+                <span class="ops-stat-label">Chuyển khoản trong ca</span>
+            </div>
+            <div class="ops-stat-value">@Model.ChuyenKhoanPhatSinhTrongCa.ToString("#,##0") <small>đ</small></div>
+            <div class="ops-stat-note">Không tính vào két tiền mặt</div>
+        </div>
+        <div class="ops-stat ops-stat--amber" style="--d: 180ms">
             <div class="ops-stat-top">
                 <span class="ops-stat-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2" /><path d="M7 7V5.5A1.5 1.5 0 0 1 8.5 4h7A1.5 1.5 0 0 1 17 5.5V7" /><path d="M15 13h2" /></svg>
@@ -79,7 +89,7 @@
                 <span class="ops-stat-label">Dự kiến trong két</span>
             </div>
             <div class="ops-stat-value">@duKienTrongKet.ToString("#,##0") <small>đ</small></div>
-            <div class="ops-stat-note">Đầu ca + phát sinh</div>
+            <div class="ops-stat-note">Đầu ca + tiền mặt phát sinh</div>
         </div>
     </div>
 
@@ -102,7 +112,7 @@
                     @if (openShift is null)
                     {
                         <div class="ops-hint mb-3">
-                            Bạn <strong>chưa mở ca thu ngân</strong>. Mở ca để ghi nhận thu/chi tiền mặt khi Check-in, Đặt cọc hoặc Check-out.
+                            Bạn <strong>chưa mở ca thu ngân</strong>. Mở ca để ghi nhận thu/chi tiền mặt và chuyển khoản khi Check-in, Đặt cọc hoặc Check-out.
                         </div>
                         <form asp-action="MoCa" method="post" class="ops-form-grid">
                             <div>
@@ -134,17 +144,23 @@
                             <span>Thu/chi tiền mặt trong ca</span>
                             <strong>@Model.TienMatPhatSinhTrongCa.ToString("#,##0") đ</strong>
                         </div>
+                        <div class="ops-kv">
+                            <span>Chuyển khoản trong ca</span>
+                            <strong>@Model.ChuyenKhoanPhatSinhTrongCa.ToString("#,##0") đ</strong>
+                        </div>
 
                         <div class="ops-cash">
                             <div class="ops-cash-label">Tiền mặt dự kiến trong két</div>
                             <div class="ops-cash-value">@duKienTrongKet.ToString("#,##0") đ</div>
                         </div>
+                        <div class="small text-muted mt-1">Chuyển khoản đối soát riêng, không tính vào két tiền mặt.</div>
 
                         <button type="button"
                                 class="btn btn-danger w-100 fw-semibold mt-3 js-open-dongca-modal"
                                 data-id="@openShift.CaThuNganId"
                                 data-nguoidung="@openShift.NguoiDung"
-                                data-dukien="@duKienTrongKet">
+                                data-dukien="@duKienTrongKet"
+                                data-chuyenkhoan="@Model.ChuyenKhoanPhatSinhTrongCa">
                             Chốt ca &amp; bàn giao quỹ
                         </button>
                     }
@@ -168,10 +184,11 @@
                             <tr>
                                 <th>Nhân viên</th>
                                 <th>Mở / đóng ca</th>
-                                <th class="text-end">Đầu ca</th>
-                                <th class="text-end">Dự kiến</th>
-                                <th class="text-end">Thực tế</th>
-                                <th class="text-end">Chênh lệch</th>
+                                <th class="text-end">Đầu ca (TM)</th>
+                                <th class="text-end">TM dự kiến</th>
+                                <th class="text-end">TM thực tế</th>
+                                <th class="text-end">Lệch TM</th>
+                                <th class="text-end">Chuyển khoản</th>
                                 <th>Trạng thái</th>
                                 <th class="text-end">Thao tác</th>
                             </tr>
@@ -180,7 +197,7 @@
                             @if (Model.DanhSachCa.Count == 0)
                             {
                                 <tr>
-                                    <td colspan="8" class="ops-empty">
+                                    <td colspan="9" class="ops-empty">
                                         <svg class="ops-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                                             <rect x="3" y="7" width="18" height="12" rx="2" />
                                             <path d="M3 11h18" />
@@ -196,6 +213,14 @@
                                     var ca = Model.DanhSachCa[i];
                                     var dangMo = ca.TrangThai == (int)TrangThaiCaThuNganEnum.DangMo;
                                     var diff = ca.ChenhLech ?? 0m;
+                                    var chuyenKhoanCa = 0m;
+                                    var tienMatPhatSinhCa = 0m;
+                                    if (ca.CaThuNganId.HasValue)
+                                    {
+                                        Model.ChuyenKhoanTheoCa.TryGetValue(ca.CaThuNganId.Value, out chuyenKhoanCa);
+                                        Model.TienMatTheoCa.TryGetValue(ca.CaThuNganId.Value, out tienMatPhatSinhCa);
+                                    }
+                                    var tienMatDuKienCa = (ca.TienDauCa ?? 0m) + tienMatPhatSinhCa;
                                     <tr class="ops-row" style="--d: @(Math.Min(i, 12) * 28)ms">
                                         <td>
                                             <span class="ops-user">
@@ -208,11 +233,12 @@
                                             <div class="text-muted">@(ca.ThoiGianDong.HasValue ? ca.ThoiGianDong.Value.ToString("HH:mm dd/MM") : "Chưa đóng")</div>
                                         </td>
                                         <td class="text-end ops-num">@((ca.TienDauCa ?? 0m).ToString("#,##0"))</td>
-                                        <td class="text-end ops-num">@((ca.TienMatDuKien ?? 0m).ToString("#,##0"))</td>
+                                        <td class="text-end ops-num">@tienMatDuKienCa.ToString("#,##0")</td>
                                         <td class="text-end ops-num">@(ca.TienMatThucTe.HasValue ? ca.TienMatThucTe.Value.ToString("#,##0") : "---")</td>
                                         <td class="text-end ops-num fw-semibold @(diff < 0 ? "text-danger" : (diff > 0 ? "text-success" : "text-muted"))">
                                             @(ca.ChenhLech.HasValue ? diff.ToString("#,##0") : "---")
                                         </td>
+                                        <td class="text-end ops-num">@chuyenKhoanCa.ToString("#,##0")</td>
                                         <td>
                                             @if (dangMo)
                                             {
@@ -230,7 +256,8 @@
                                                         class="btn ops-btn-xs btn-action-lock js-open-dongca-modal"
                                                         data-id="@ca.CaThuNganId"
                                                         data-nguoidung="@ca.NguoiDung"
-                                                        data-dukien="@(ca.TienMatDuKien ?? 0)">
+                                                        data-dukien="@tienMatDuKienCa"
+                                                        data-chuyenkhoan="@chuyenKhoanCa">
                                                     Chốt ca
                                                 </button>
                                             }
@@ -259,9 +286,19 @@
                     <div id="dongCaError" class="alert alert-danger d-none py-2 small"></div>
                     <input type="hidden" name="CaThuNganId" id="dongCaId" />
 
+                    <div class="ops-kv mb-2">
+                        <span>Tiền mặt dự kiến trong két</span>
+                        <strong id="dongCaTienMatDuKien">—</strong>
+                    </div>
+                    <div class="ops-kv mb-3">
+                        <span>Chuyển khoản trong ca</span>
+                        <strong id="dongCaChuyenKhoan">—</strong>
+                    </div>
+
                     <div class="mb-3">
                         <label class="ops-label">Tiền mặt kiểm đếm thực tế (đ) <span class="text-danger">*</span></label>
                         <input type="number" name="TienMatThucTe" id="dongCaTienThucTe" class="form-control" min="0" step="1" required />
+                        <div class="small text-muted mt-1">Chỉ kiểm đếm tiền mặt. Chuyển khoản đối soát theo sao kê ngân hàng.</div>
                     </div>
                     <div class="mb-0">
                         <label class="ops-label">Ghi chú bàn giao</label>

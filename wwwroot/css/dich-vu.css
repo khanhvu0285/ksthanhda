@@ -19,7 +19,7 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    animation: dvFadeUp .42s ease both;
+    animation: dvFadeUp .42s ease backwards;
 }
 
 /* ---------- Keyframes ---------- */
