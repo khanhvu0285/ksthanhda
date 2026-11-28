@@ -20,6 +20,9 @@ out/
 *.userosscache
 *.sln.docstates
 *.rsuser
+*.pubxml
+*.pubxml.user
+[Pp]ublish[Pp]rofiles/
 
 # MSBuild / NuGet
 *.binlog
