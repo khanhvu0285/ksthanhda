@@ -55,7 +55,7 @@
             .trim();
     }
 
-    function getUnitUnitSuffix(ht) {
+    function getUnitSuffix(ht) {
         if (ht === '1') return '/giờ';
         if (ht === '2') return '/đêm';
         return '/ngày';
@@ -69,7 +69,7 @@
 
     function refreshRoomCardPrices() {
         const ht = dpHinhThuc ? dpHinhThuc.value : '3';
-        const suffix = getUnitUnitSuffix(ht);
+        const suffix = getUnitSuffix(ht);
         dpRoomCards.forEach(function (card) {
             const check = card.querySelector('.dp-pick-check');
             const priceEl = card.querySelector('[data-role="room-price"]');
@@ -167,9 +167,19 @@
         dpSummary.appendChild(chipsWrap);
 
         const detailLine = document.createElement('div');
-        detailLine.innerHTML = 'Tiêu chuẩn tối đa: <strong>' + info.maxGuests + ' khách</strong> • Tổng đơn giá ('
-            + htLabel + '): <strong>' + info.totalUnitPrice.toLocaleString('vi-VN') + ' đ' + getUnitUnitSuffix(ht) + '</strong>'
-            + (over ? ' — <strong>Vượt sức chứa tiêu chuẩn!</strong>' : '');
+        const appendStrong = function (text) {
+            const el = document.createElement('strong');
+            el.textContent = text;
+            detailLine.appendChild(el);
+        };
+        detailLine.appendChild(document.createTextNode('Tiêu chuẩn tối đa: '));
+        appendStrong(info.maxGuests + ' khách');
+        detailLine.appendChild(document.createTextNode(' • Tổng đơn giá (' + htLabel + '): '));
+        appendStrong(info.totalUnitPrice.toLocaleString('vi-VN') + ' đ' + getUnitSuffix(ht));
+        if (over) {
+            detailLine.appendChild(document.createTextNode(' — '));
+            appendStrong('Vượt sức chứa tiêu chuẩn!');
+        }
         dpSummary.appendChild(detailLine);
     }
 

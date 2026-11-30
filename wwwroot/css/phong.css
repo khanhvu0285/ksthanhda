@@ -1811,6 +1811,68 @@
     white-space: nowrap;
 }
 
+.phong-stay-timer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 7px;
+    padding: 5px 8px;
+    border-radius: 9px;
+    border: 1px solid #dbeafe;
+    background: rgba(255, 255, 255, 0.88);
+    font-size: 0.72rem;
+    line-height: 1.2;
+}
+
+.phong-stay-timer.is-hourly {
+    border-color: #bae6fd;
+    background: #f0f9ff;
+}
+
+.phong-stay-timer.is-overtime {
+    border-color: #fecaca;
+    background: #fff5f5;
+}
+
+.phong-stay-timer-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
+.phong-stay-timer-left .phong-ico {
+    width: 13px;
+    height: 13px;
+    color: #2563eb;
+    flex-shrink: 0;
+}
+
+.phong-stay-clock {
+    font-weight: 800;
+    color: #1d4ed8;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.25px;
+    white-space: nowrap;
+}
+
+.phong-stay-unit {
+    font-size: 0.67rem;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.phong-stay-timer.is-overtime .phong-stay-timer-left .phong-ico,
+.phong-stay-timer.is-overtime .phong-stay-clock {
+    color: #dc2626;
+}
+
+.phong-stay-timer.is-overtime .phong-stay-unit {
+    color: #b91c1c;
+}
+
 .psd-left-box {
     border: 1px solid #e2e8f0;
     border-radius: 14px;

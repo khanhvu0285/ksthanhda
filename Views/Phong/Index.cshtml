@@ -551,6 +551,19 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        @if (activeStay.GioNhanPhong.HasValue)
+                                        {
+                                            <div class="phong-stay-timer js-stay-timer"
+                                                 data-gionhan="@activeStay.GioNhanPhong.Value.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)"
+                                                 data-giotra="@(activeStay.GioTraDuKien?.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                                                 data-hinhthuc="@(activeStay.HinhThucThue ?? (int)HinhThucThueEnum.TheoNgay)">
+                                                <span class="phong-stay-timer-left">
+                                                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-clock" /></svg>
+                                                    <span class="phong-stay-clock js-stay-clock">--:--:--</span>
+                                                </span>
+                                                <span class="phong-stay-unit js-stay-unit">---</span>
+                                            </div>
+                                        }
                                         <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                                             <span class="phong-guest-tag @(activeStay.CoXuatHoaDon ? "is-good" : "")">
                                                 @(activeStay.CoXuatHoaDon ? "Xuất hóa đơn" : "Không xuất HĐ")

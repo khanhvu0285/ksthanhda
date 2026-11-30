@@ -48,6 +48,65 @@
             };
         }
 
+        function captureCoGuestSnapshot(g) {
+            return {
+                khachHangId: g.khachHangId || '',
+                hoTen: g.hoTen || '',
+                gioiTinh: g.gioiTinh || '',
+                namSinh: g.namSinh || '',
+                ngaySinh: g.ngaySinh || '',
+                soDienThoai: g.soDienThoai || '',
+                soGiayTo: g.soGiayTo || '',
+                fileTruoc: g.fileTruoc || null,
+                fileSau: g.fileSau || null
+            };
+        }
+
+        function enableOptionValue(selectEl, val) {
+            if (!selectEl || !val) return;
+            const target = val.toLowerCase();
+            Array.from(selectEl.options).forEach(function (opt) {
+                if (opt.value && opt.value.toLowerCase() === target) {
+                    opt.disabled = false;
+                    opt.hidden = false;
+                }
+            });
+        }
+
+        function applySnapshotToPrimary(snap, updateSelect) {
+            const id = snap ? (snap.khachHangId || '') : '';
+            if (updateSelect && primarySelectEl) {
+                enableOptionValue(primarySelectEl, id);
+                primarySelectEl.value = id;
+            }
+            const clearManual = !snap || !!id;
+            if (primaryNameInputEl) primaryNameInputEl.value = clearManual ? '' : (snap.hoTen || '');
+            if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.value = clearManual ? '' : (snap.gioiTinh || '');
+            if (primaryNamSinhInputEl) primaryNamSinhInputEl.value = clearManual ? '' : (snap.namSinh || '');
+            if (primaryNgaySinhInputEl) primaryNgaySinhInputEl.value = clearManual ? '' : (snap.ngaySinh || '');
+            if (primarySdtInputEl) primarySdtInputEl.value = clearManual ? '' : (snap.soDienThoai || '');
+            if (primaryCccdInputEl) primaryCccdInputEl.value = clearManual ? '' : (snap.soGiayTo || '');
+            setInputFile(primaryFileTruocInputEl, clearManual ? null : (snap.fileTruoc || null));
+            setInputFile(primaryFileSauInputEl, clearManual ? null : (snap.fileSau || null));
+        }
+
+        function applySnapshotToCoGuest(g, snap) {
+            const id = snap ? (snap.khachHangId || '') : '';
+            if (g.selectEl) {
+                enableOptionValue(g.selectEl, id);
+                g.selectEl.value = id;
+            }
+            const clearManual = !snap || !!id;
+            if (g.hoTenEl) g.hoTenEl.value = clearManual ? '' : (snap.hoTen || '');
+            if (g.gioiTinhEl) g.gioiTinhEl.value = clearManual ? '' : (snap.gioiTinh || '');
+            if (g.namSinhEl) g.namSinhEl.value = clearManual ? '' : (snap.namSinh || '');
+            if (g.ngaySinhEl) g.ngaySinhEl.value = clearManual ? '' : (snap.ngaySinh || '');
+            if (g.sdtEl) g.sdtEl.value = clearManual ? '' : (snap.soDienThoai || '');
+            if (g.cccdEl) g.cccdEl.value = clearManual ? '' : (snap.soGiayTo || '');
+            setInputFile(g.fileTruocEl, clearManual ? null : (snap.fileTruoc || null));
+            setInputFile(g.fileSauEl, clearManual ? null : (snap.fileSau || null));
+        }
+
         function formatGioiTinhLabel(val) {
             if (val === '1') return 'Nam';
             if (val === '2') return 'Nữ';
@@ -500,64 +559,13 @@
         function promoteCoGuestToPrimary(idx) {
             if (idx < 0 || idx >= coGuests.length) return;
             const g = coGuests[idx];
-
-            const oldPrimaryId = primarySelectEl ? (primarySelectEl.value || '') : '';
-            const oldName = primaryNameInputEl ? primaryNameInputEl.value : '';
-            const oldGioiTinh = primaryGioiTinhInputEl ? primaryGioiTinhInputEl.value : '';
-            const oldNamSinh = primaryNamSinhInputEl ? primaryNamSinhInputEl.value : '';
-            const oldNgaySinh = primaryNgaySinhInputEl ? primaryNgaySinhInputEl.value : '';
-            const oldSdt = primarySdtInputEl ? primarySdtInputEl.value : '';
-            const oldCccd = primaryCccdInputEl ? primaryCccdInputEl.value : '';
-            const oldFileTruoc = (primaryFileTruocInputEl && primaryFileTruocInputEl.files && primaryFileTruocInputEl.files[0]) || null;
-            const oldFileSau = (primaryFileSauInputEl && primaryFileSauInputEl.files && primaryFileSauInputEl.files[0]) || null;
-
-            const newPrimaryId = g.khachHangId || '';
-            const newName = g.hoTen || '';
-            const newGioiTinh = g.gioiTinh || '';
-            const newNamSinh = g.namSinh || '';
-            const newNgaySinh = g.ngaySinh || '';
-            const newSdt = g.soDienThoai || '';
-            const newCccd = g.soGiayTo || '';
-            const newFileTruoc = g.fileTruoc || null;
-            const newFileSau = g.fileSau || null;
+            const oldPrimarySnap = capturePrimarySnapshot();
+            const newPrimarySnap = captureCoGuestSnapshot(g);
 
             isSwappingPrimary = true;
             try {
-                if (primarySelectEl) {
-                    Array.from(primarySelectEl.options).forEach(function (opt) {
-                        if (newPrimaryId && opt.value === newPrimaryId) {
-                            opt.disabled = false;
-                            opt.hidden = false;
-                        }
-                    });
-                    primarySelectEl.value = newPrimaryId;
-                }
-                if (primaryNameInputEl) primaryNameInputEl.value = newPrimaryId ? '' : newName;
-                if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.value = newPrimaryId ? '' : newGioiTinh;
-                if (primaryNamSinhInputEl) primaryNamSinhInputEl.value = newPrimaryId ? '' : newNamSinh;
-                if (primaryNgaySinhInputEl) primaryNgaySinhInputEl.value = newPrimaryId ? '' : newNgaySinh;
-                if (primarySdtInputEl) primarySdtInputEl.value = newPrimaryId ? '' : newSdt;
-                if (primaryCccdInputEl) primaryCccdInputEl.value = newPrimaryId ? '' : newCccd;
-                setInputFile(primaryFileTruocInputEl, newPrimaryId ? null : newFileTruoc);
-                setInputFile(primaryFileSauInputEl, newPrimaryId ? null : newFileSau);
-
-                if (g.selectEl) {
-                    Array.from(g.selectEl.options).forEach(function (opt) {
-                        if (oldPrimaryId && opt.value === oldPrimaryId) {
-                            opt.disabled = false;
-                            opt.hidden = false;
-                        }
-                    });
-                    g.selectEl.value = oldPrimaryId;
-                }
-                if (g.hoTenEl) g.hoTenEl.value = oldPrimaryId ? '' : oldName;
-                if (g.gioiTinhEl) g.gioiTinhEl.value = oldPrimaryId ? '' : oldGioiTinh;
-                if (g.namSinhEl) g.namSinhEl.value = oldPrimaryId ? '' : oldNamSinh;
-                if (g.ngaySinhEl) g.ngaySinhEl.value = oldPrimaryId ? '' : oldNgaySinh;
-                if (g.sdtEl) g.sdtEl.value = oldPrimaryId ? '' : oldSdt;
-                if (g.cccdEl) g.cccdEl.value = oldPrimaryId ? '' : oldCccd;
-                setInputFile(g.fileTruocEl, oldPrimaryId ? null : oldFileTruoc);
-                setInputFile(g.fileSauEl, oldPrimaryId ? null : oldFileSau);
+                applySnapshotToPrimary(newPrimarySnap, true);
+                applySnapshotToCoGuest(g, oldPrimarySnap);
 
                 if (primarySelectEl) {
                     primarySelectEl.dispatchEvent(new Event('change', { bubbles: true }));
@@ -793,43 +801,8 @@
 
                     isSwappingPrimary = true;
                     try {
-                        if (primaryNameInputEl) primaryNameInputEl.value = '';
-                        if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.value = '';
-                        if (primaryNamSinhInputEl) primaryNamSinhInputEl.value = '';
-                        if (primaryNgaySinhInputEl) primaryNgaySinhInputEl.value = '';
-                        if (primarySdtInputEl) primarySdtInputEl.value = '';
-                        if (primaryCccdInputEl) primaryCccdInputEl.value = '';
-                        setInputFile(primaryFileTruocInputEl, null);
-                        setInputFile(primaryFileSauInputEl, null);
-
-                        if (g.selectEl) {
-                            Array.from(g.selectEl.options).forEach(function (opt) {
-                                if (canMovePrevToCo && prevId && opt.value.toLowerCase() === prevId.toLowerCase()) {
-                                    opt.disabled = false;
-                                    opt.hidden = false;
-                                }
-                            });
-                            g.selectEl.value = canMovePrevToCo ? prevId : '';
-                        }
-                        if (canMovePrevToCo && !prevId) {
-                            if (g.hoTenEl) g.hoTenEl.value = prev.hoTen || '';
-                            if (g.gioiTinhEl) g.gioiTinhEl.value = prev.gioiTinh || '';
-                            if (g.namSinhEl) g.namSinhEl.value = prev.namSinh || '';
-                            if (g.ngaySinhEl) g.ngaySinhEl.value = prev.ngaySinh || '';
-                            if (g.sdtEl) g.sdtEl.value = prev.soDienThoai || '';
-                            if (g.cccdEl) g.cccdEl.value = prev.soGiayTo || '';
-                            setInputFile(g.fileTruocEl, prev.fileTruoc || null);
-                            setInputFile(g.fileSauEl, prev.fileSau || null);
-                        } else {
-                            if (g.hoTenEl) g.hoTenEl.value = '';
-                            if (g.gioiTinhEl) g.gioiTinhEl.value = '';
-                            if (g.namSinhEl) g.namSinhEl.value = '';
-                            if (g.ngaySinhEl) g.ngaySinhEl.value = '';
-                            if (g.sdtEl) g.sdtEl.value = '';
-                            if (g.cccdEl) g.cccdEl.value = '';
-                            setInputFile(g.fileTruocEl, null);
-                            setInputFile(g.fileSauEl, null);
-                        }
+                        applySnapshotToPrimary(null, false);
+                        applySnapshotToCoGuest(g, canMovePrevToCo ? prev : null);
 
                         if (g.selectEl) {
                             g.selectEl.dispatchEvent(new Event('change', { bubbles: true }));

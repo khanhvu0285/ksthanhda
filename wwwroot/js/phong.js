@@ -667,4 +667,81 @@
             }
         });
     });
+
+    (function initStayTimers() {
+        const timerEls = Array.from(document.querySelectorAll('.js-stay-timer'));
+        if (timerEls.length === 0) return;
+
+        function parseLocalIso(str) {
+            if (!str) return null;
+            const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/.exec(String(str));
+            if (!m) return null;
+            return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]), 0);
+        }
+
+        function pad2(n) {
+            return String(n).padStart(2, '0');
+        }
+
+        function formatClock(totalSec) {
+            const sec = Math.max(0, totalSec);
+            const days = Math.floor(sec / 86400);
+            const hrs = Math.floor((sec % 86400) / 3600);
+            const mins = Math.floor((sec % 3600) / 60);
+            const s = sec % 60;
+            const hms = pad2(hrs) + ':' + pad2(mins) + ':' + pad2(s);
+            return days > 0 ? (days + ' ngày ' + hms) : hms;
+        }
+
+        function computeBusinessNights(start, end) {
+            const toBizDay = function (d) {
+                const base = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                if (d.getHours() < 6) base.setDate(base.getDate() - 1);
+                return base;
+            };
+            const diffDays = Math.round((toBizDay(end) - toBizDay(start)) / 86400000);
+            return Math.max(1, diffDays);
+        }
+
+        function updateAllTimers() {
+            const now = new Date();
+            timerEls.forEach(function (el) {
+                const start = parseLocalIso(el.dataset.gionhan);
+                if (!start) return;
+                const expectedEnd = parseLocalIso(el.dataset.giotra);
+                const ht = el.dataset.hinhthuc || '3';
+
+                const elapsedSec = Math.max(0, Math.floor((now.getTime() - start.getTime()) / 1000));
+                const clockEl = el.querySelector('.js-stay-clock');
+                const unitEl = el.querySelector('.js-stay-unit');
+
+                if (clockEl) {
+                    clockEl.textContent = formatClock(elapsedSec);
+                }
+
+                const isOvertime = !!(expectedEnd && now.getTime() > expectedEnd.getTime());
+                el.classList.toggle('is-hourly', ht === '1' && !isOvertime);
+                el.classList.toggle('is-overtime', isOvertime);
+
+                let unitText = '';
+                if (ht === '1') {
+                    const hours = Math.max(1, Math.ceil(elapsedSec / 3600));
+                    unitText = 'Tính ' + hours + ' giờ' + (isOvertime ? ' • Quá giờ' : '');
+                } else if (ht === '2') {
+                    const nights = computeBusinessNights(start, now);
+                    unitText = 'Tính ' + nights + ' đêm' + (isOvertime ? ' • Quá giờ' : '');
+                } else {
+                    const days = Math.max(1, Math.ceil(elapsedSec / 86400));
+                    unitText = 'Tính ' + days + ' ngày' + (isOvertime ? ' • Quá giờ' : '');
+                }
+
+                if (unitEl) {
+                    unitEl.textContent = unitText;
+                }
+            });
+        }
+
+        updateAllTimers();
+        window.setInterval(updateAllTimers, 1000);
+    })();
 })();
