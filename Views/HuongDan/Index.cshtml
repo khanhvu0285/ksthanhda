@@ -42,7 +42,7 @@
                     <input type="text"
                            id="guideSearchInput"
                            class="form-control"
-                           placeholder="Nhập từ khóa: mở ca, đặt cọc, nhận phòng, CCCD, quá giờ, đổi phòng, hóa đơn..." />
+                           placeholder="Nhập từ khóa: mở ca, đặt cọc, QR CCCD, quá giờ, đổi phòng, biên lai, hóa đơn..." />
                     <button type="button" class="btn btn-outline-secondary d-none" id="guideClearSearchBtn">Xóa</button>
                 </div>
             </div>
@@ -123,7 +123,7 @@
             </div>
             <div class="p-3">
                 <p class="small text-muted mb-3">
-                    Thực hiện đúng thứ tự 6 bước dưới đây giúp số liệu phòng, tiền mặt trong két và công nợ Folio luôn khớp 100% giữa Lễ tân — Buồng phòng — Chủ khách sạn:
+                    Thực hiện đúng thứ tự 6 bước dưới đây giúp số liệu phòng, tiền mặt trong két, Biên lai và công nợ Phiếu tính tiền luôn khớp 100% giữa Lễ tân — Buồng phòng — Chủ khách sạn:
                 </p>
                 <div class="row g-3">
                     <div class="col-12 col-md-6 col-lg-4 guide-searchable-item" data-roles="letan admin">
@@ -152,7 +152,7 @@
                                     <span class="fw-bold text-dark">Đặt phòng / Nhận phòng</span>
                                 </div>
                                 <div class="small text-muted mb-2">
-                                    Tạo Booking giữ phòng (nếu khách đặt trước) hoặc bấm <strong>Nhận phòng</strong> ngay trên Sơ đồ phòng, nhập CCCD &amp; hình thức thuê (Giờ / Đêm / Ngày).
+                                    Tạo Booking giữ phòng (nếu khách đặt trước) hoặc bấm <strong>Nhận phòng</strong> ngay trên Sơ đồ phòng, quét QR CCCD (hoặc nhập tay) &amp; chọn hình thức thuê (Giờ / Đêm / Ngày).
                                 </div>
                             </div>
                             @if (Model.CanAccessFrontDesk)
@@ -170,7 +170,7 @@
                                     <span class="fw-bold text-dark">Cập nhật Dịch vụ &amp; Đổi phòng</span>
                                 </div>
                                 <div class="small text-muted mb-2">
-                                    Khách dùng nước uống, giặt ủi, trả trễ hoặc đổi phòng → ghi ngay vào <strong>Phiếu tính tiền (Folio)</strong> của lượt lưu trú đó.
+                                    Khách dùng nước uống, giặt ủi, trả trễ hoặc đổi phòng → ghi ngay vào <strong>Phiếu tính tiền</strong> của lượt lưu trú đó.
                                 </div>
                             </div>
                             @if (Model.CanAccessFrontDesk)
@@ -188,7 +188,7 @@
                                     <span class="fw-bold text-dark">Quyết toán &amp; Trả phòng</span>
                                 </div>
                                 <div class="small text-muted mb-2">
-                                    Thu đủ số tiền <strong>Còn phải thu</strong> trên Folio rồi bấm <strong>Trả phòng (Check-out)</strong>. Phòng tự động chuyển sang <em>Chờ dọn phòng</em>.
+                                    Thu đủ số tiền <strong>Còn thiếu</strong> trên Phiếu tính tiền (nhập 4 thông tin công ty nếu khách lấy hóa đơn) rồi bấm <strong>Trả phòng (Check-out)</strong>. Phòng tự động chuyển sang <em>Chờ dọn phòng</em>.
                                 </div>
                             </div>
                             @if (Model.CanAccessFrontDesk)
@@ -274,8 +274,8 @@
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
                             <td><span class="badge bg-primary-subtle text-primary-emphasis border">Đang có khách</span></td>
-                            <td class="small">Đang có hồ sơ Lưu trú (Stay) hoạt động trong phòng.</td>
-                            <td class="small">Lễ tân thêm dịch vụ vào <strong>Folio</strong>, <strong>Đổi phòng</strong> hoặc <strong>Trả phòng</strong>. (Buồng phòng bị ẩn PII khách).</td>
+                            <td class="small">Đang có hồ sơ Lưu trú hoạt động trong phòng.</td>
+                            <td class="small">Lễ tân bấm vào thẻ phòng để xem khách/dịch vụ &amp; thời gian ở, hoặc bấm <strong>Thu tiền / Trả phòng</strong> để mở <strong>Phiếu tính tiền</strong>. (Buồng phòng bị ẩn PII khách).</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
                             <td><span class="badge bg-danger-subtle text-danger-emphasis border">Chờ dọn phòng</span></td>
@@ -358,7 +358,7 @@
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">4</span>
-                                    <div>Khi khách đến nhận phòng: ngay tại dòng phiếu đặt (hoặc trên Sơ đồ phòng), bấm nút xanh <strong>Nhận phòng</strong> tương ứng từng phòng. <strong>Tiền cọc sẽ tự động khấu trừ vào Folio</strong>.</div>
+                                    <div>Khi khách đến nhận phòng: ngay tại dòng phiếu đặt (hoặc trên Sơ đồ phòng), bấm nút xanh <strong>Nhận phòng</strong> tương ứng từng phòng. <strong>Tiền cọc sẽ tự động khấu trừ vào Phiếu tính tiền</strong>.</div>
                                 </div>
                             </div>
                         </div>
@@ -379,45 +379,50 @@
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">2</span>
-                                    <div><strong>Mục 1 (Thông tin thuê phòng):</strong> Chọn Hình thức thuê (<em>Theo giờ / Qua đêm / Theo ngày</em>) — đơn giá tự nhảy theo bảng giá niêm yết (có thể điều chỉnh nếu được phép). Chọn số người ở (không vượt quá sức chứa tối đa của loại phòng) và tích <em>Khách yêu cầu xuất hóa đơn</em> nếu khách cần hóa đơn.</div>
+                                    <div><strong>Mục 1 (Thông tin thuê phòng):</strong> Chọn Hình thức thuê (<em>Theo giờ / Qua đêm / Theo ngày</em>) — đơn giá tự nhảy theo bảng giá niêm yết. Chọn số người ở và tích <em>Khách yêu cầu xuất hóa đơn</em> nếu khách cần xuất hóa đơn sau (có thể điền sẵn thông tin công ty hoặc bổ sung lúc thanh toán/trả phòng).</div>
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">3</span>
-                                    <div><strong>Mục 2 &amp; Cột phải (Người đại diện &amp; Khách ở cùng):</strong> Chọn khách quen hoặc nhập Họ tên, SĐT, số CCCD/Hộ chiếu và đính kèm ảnh chụp CCCD 2 mặt (JPG/PNG/WEBP ≤ 5MB). Nếu đi từ 2 người trở lên, thêm thông tin khách ở cùng ở khung bên phải rồi bấm hoàn tất Check-in.</div>
+                                    <div><strong>Mục 2 &amp; Cột phải (Quét QR CCCD, Người đại diện &amp; Khách ở cùng):</strong> Chọn khách quen hoặc bấm <strong>Quét QR CCCD</strong> (bằng camera hoặc tải ảnh QR thẻ CCCD) để tự điền Họ tên, Số CCCD, Giới tính, Năm sinh và ảnh 2 mặt (JPG/PNG/WEBP ≤ 5MB). Nếu đi từ 2 người trở lên, thêm khách ở cùng ở cột phải rồi bấm hoàn tất Check-in.</div>
                                 </div>
                                 <div class="info-callout mt-2 py-2">
-                                    <strong>Quy tắc chống thất thoát:</strong> Mọi lượt khách vào ở (dù thuê giờ ngắn hạn hay không lấy hóa đơn) đều <strong>bắt buộc bấm Nhận phòng</strong> để hệ thống tự sinh Phiếu tính tiền (Folio).
+                                    <strong>Quy tắc chống thất thoát:</strong> Mọi lượt khách vào ở (dù thuê giờ ngắn hạn hay không lấy hóa đơn) đều <strong>bắt buộc bấm Nhận phòng</strong> để hệ thống tự sinh Phiếu tính tiền.
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- 3.4 Folio, Dịch vụ, Phụ thu, Điều chỉnh -->
+                    <!-- 3.4 Phiếu tính tiền, Thời gian ở, Dịch vụ, Phụ thu, Điều chỉnh -->
                     <div class="accordion-item guide-searchable-item" data-roles="letan admin">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdFolio">
-                                3.4. Phiếu tính tiền (Folio): Thêm nước uống/giặt ủi, Phụ thu quá giờ &amp; Giảm giá
+                                3.4. Phiếu tính tiền: Tính giờ/đêm/ngày thực tế, Dịch vụ, Phụ thu &amp; Giảm giá
                             </button>
                         </h2>
                         <div id="fdFolio" class="accordion-collapse collapse">
                             <div class="accordion-body small">
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">1</span>
-                                    <div>Mở Folio từ nút <strong>Phiếu tiền</strong> tại trang <em>Lưu trú</em> hoặc thẻ phòng trên <em>Sơ đồ phòng</em>. Ba ô trên cùng thể hiện rõ: <strong>Tổng chi phí phát sinh</strong> — <strong>Tổng tiền đã thu</strong> — <strong>Còn phải thu (Công nợ)</strong>.</div>
+                                    <div>Mở phiếu từ nút <strong>Thu tiền / Trả phòng</strong> trên <em>Sơ đồ phòng</em> hoặc nút <strong>Phiếu tính tiền</strong> tại trang <em>Lưu trú</em>. Phần đầu hiển thị rõ <strong>Thời gian đã ở</strong> và <strong>Đơn vị đang tính</strong> (VD: 3 giờ, 1 đêm, 2 ngày); 3 thẻ KPI phía dưới cho biết <strong>Tổng chi phí</strong> — <strong>Đã thu</strong> — <strong>Còn thiếu</strong>.</div>
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">2</span>
-                                    <div><strong>Thêm dịch vụ / Phụ thu:</strong> Ở cột trái, chọn <em>Loại dòng</em>:
+                                    <div><strong>Quy tắc tính tiền phòng &amp; phụ thu quá giờ:</strong>
                                         <ul class="mb-0 mt-1">
-                                            <li><strong>Dịch vụ theo nhóm:</strong> Chọn mặt hàng (Nước suối, Mì, Giặt ủi...) → đơn giá tự điền, nhập số lượng rồi bấm <strong>Ghi vào Folio</strong>.</li>
-                                            <li><strong>Phụ thu quá giờ:</strong> Đơn giá giờ phụ thu của hạng phòng tự động điền sẵn, chỉ cần nhập số giờ quá hạn.</li>
-                                            <li><strong>Giảm giá / Điều chỉnh doanh thu:</strong> Bắt buộc nhập <strong>Lý do điều chỉnh</strong>. Lưu ý: Lễ tân chỉ được điều chỉnh trong phạm vi <strong>≤ 200.000đ</strong>; khoản lớn hơn 200.000đ bắt buộc tài khoản <strong>Admin</strong> thực hiện.</li>
+                                            <li><strong>Theo giờ:</strong> Làm tròn lên từng giờ thực tế đã ở.</li>
+                                            <li><strong>Qua đêm:</strong> Tính theo mốc ngày nghiệp vụ (<code>06:00</code> sáng).</li>
+                                            <li><strong>Theo ngày:</strong> Làm tròn lên từng chu kỳ 24 giờ thực tế từ lúc nhận phòng.</li>
+                                            <li><strong>Không tính trùng quá giờ:</strong> Với gói <em>Qua đêm / Theo ngày</em>, nếu trễ từ <code>&gt; 0</code> đến <code>≤ 6 giờ</code> sau giờ trả dự kiến (và loại phòng có cấu hình giá phụ thu quá giờ), tiền phòng giữ nguyên ở mốc dự kiến và hệ thống tự gợi ý khoản <strong>Phụ thu quá giờ</strong>; trễ <code>&gt; 6 giờ</code> mới nhảy sang đêm/ngày tiếp theo.</li>
                                         </ul>
                                     </div>
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">3</span>
-                                    <div><strong>Thu tiền / Hoàn tiền:</strong> Chọn loại giao dịch, phương thức (Tiền mặt / Chuyển khoản / Thẻ), kiểm tra số tiền và bấm xác nhận.</div>
+                                    <div><strong>Thêm dịch vụ / Phụ thu / Giảm giá:</strong> Ở cột trái, chọn <em>Loại dòng</em> (Dịch vụ, Phụ thu quá giờ, Phụ thu khác, Giảm giá, Điều chỉnh). Với <em>Giảm giá / Điều chỉnh</em> bắt buộc nhập <strong>Lý do</strong>; Lễ tân chỉ điều chỉnh trong mức <strong>≤ 200.000đ</strong>, lớn hơn cần <strong>Admin</strong>. Các dòng trên phiếu đang mở đều có nút <strong>Sửa / Xóa</strong> để chỉnh khi cần.</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">4</span>
+                                    <div><strong>Thu tiền / Hoàn tiền:</strong> Chọn loại giao dịch, phương thức (Tiền mặt / Chuyển khoản / Thẻ), kiểm tra số tiền và bấm xác nhận. Nếu tích <strong>Khách yêu cầu xuất hóa đơn</strong>, bắt buộc nhập đủ 4 thông tin công ty (Tên công ty, MST, Địa chỉ, Email) để hệ thống lưu Biên lai &amp; thông tin xuất HĐĐT.</div>
                                 </div>
                             </div>
                         </div>
@@ -434,11 +439,32 @@
                             <div class="accordion-body small">
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">1</span>
-                                    <div><strong>Đổi phòng:</strong> Tại trang <em>Lưu trú &amp; Check-in/Out</em>, bấm <strong>Đổi phòng</strong> trên dòng khách đang ở → chọn phòng mới đang trống/sẵn sàng và nhập lý do đổi (ví dụ: khách nâng hạng phòng, máy lạnh hỏng). Phòng cũ tự chuyển sang <em>Chờ dọn phòng</em>, toàn bộ Folio đi theo khách sang phòng mới.</div>
+                                    <div><strong>Đổi phòng:</strong> Tại trang <em>Lưu trú &amp; Check-in/Out</em>, bấm <strong>Đổi phòng</strong> trên dòng khách đang ở → chọn phòng mới đang trống/sẵn sàng và nhập lý do đổi. Phòng cũ chuyển sang <em>Chờ dọn phòng</em>, phần tiền phòng ở phòng cũ được tự động chốt và tách dòng mới nếu đổi sang hạng phòng khác giá.</div>
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">2</span>
-                                    <div><strong>Trả phòng (Check-out):</strong> Kiểm tra cột <em>Công nợ Folio</em> bằng <strong>0 đ</strong> (nếu còn thiếu, vào <em>Phiếu tiền</em> thu nốt trước). Bấm nút đỏ <strong>Trả phòng</strong> để đóng hồ sơ lưu trú; Folio sẽ khóa chỉnh sửa và phòng chuyển sang <em>Chờ dọn phòng</em> cho bộ phận Buồng phòng.</div>
+                                    <div><strong>Trả phòng (Check-out):</strong> Bấm <strong>Trả phòng (Check-out)</strong> ngay trên Phiếu tính tiền (hoặc tại trang <em>Lưu trú</em>). Hộp thoại tự đồng bộ thời gian thực, gợi ý phụ thu quá giờ (nếu trễ ≤ 6h), cộng vào số tiền thu thêm, đồng thời bắt buộc nhập đủ 4 thông tin công ty nếu khách có xuất hóa đơn. Khi hoàn tất và Còn thiếu = 0đ, Phiếu tính tiền sẽ khóa chỉ xem và phòng chuyển sang <em>Chờ dọn phòng</em>.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3.6 Biên lai thanh toán & Thông tin xuất HĐĐT -->
+                    <div class="accordion-item guide-searchable-item" data-roles="letan admin">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdBienLai">
+                                3.6. Biên lai thanh toán &amp; Lưu thông tin công ty xuất Hóa đơn điện tử
+                            </button>
+                        </h2>
+                        <div id="fdBienLai" class="accordion-collapse collapse">
+                            <div class="accordion-body small">
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">1</span>
+                                    <div>Khi khách yêu cầu xuất hóa đơn lúc <strong>Thu tiền / Trả phòng</strong>, lễ tân tick <em>Khách yêu cầu xuất hóa đơn</em> và nhập đủ <strong>Tên công ty, Mã số thuế, Địa chỉ công ty, Email nhận HĐĐT</strong>. Hệ thống tự tạo mã biên lai <code>BLyyMMddxxx</code> gắn với Phiếu tính tiền (không tách thuế VAT/trước thuế).</div>
+                                </div>
+                                <div class="guide-inline-step">
+                                    <span class="guide-step-num">2</span>
+                                    <div>Vào menu <strong>Biên lai &amp; Xuất HĐ</strong> ở thanh bên (hoặc bấm nút <strong>Biên lai</strong> trên Phiếu tính tiền) để xem danh sách biên lai, kiểm tra các lượt đã tick xuất hóa đơn nhưng còn thiếu thông tin công ty, sửa thông tin, hủy biên lai (có lý do) hoặc bấm <strong>In biên lai</strong> khổ A4 cho khách.</div>
                                 </div>
                             </div>
                         </div>
@@ -496,7 +522,7 @@
                             <div class="fw-bold text-primary mb-2">A. Thứ tự khởi tạo hệ thống lần đầu</div>
                             <ol class="ps-3 mb-0 d-flex flex-column gap-2">
                                 <li><strong>Danh mục loại phòng:</strong> Tạo các hạng phòng (Standard, Deluxe, VIP...) kèm 4 mức giá: <em>Giá giờ, Giá qua đêm, Giá ngày, Phụ thu quá giờ</em> và số khách tối đa.</li>
-                                <li><strong>Quản lý danh mục phòng:</strong> Thêm từng số phòng (101, 102, 201...), chọn tầng và gắn vào Loại phòng đã tạo.</li>
+                                <li><strong>Quản lý danh mục phòng:</strong> Vào menu <em>Quản lý danh mục phòng</em> (tách riêng với <em>Sơ đồ phòng</em>) để thêm/sửa/xóa từng số phòng (101, 102, 201...), chọn tầng và gắn vào Loại phòng đã tạo.</li>
                                 <li><strong>Danh mục dịch vụ:</strong> Khai báo nước uống, đồ ăn nhẹ, giặt ủi, phụ thu để Lễ tân chọn nhanh không sai giá.</li>
                                 <li><strong>Tài khoản &amp; Phân quyền:</strong> Cấp tài khoản cho Lễ tân &amp; Buồng phòng (mật khẩu mặc định khởi tạo: <code>@AccountDefaults.InitialPassword</code>).</li>
                             </ol>
@@ -506,7 +532,7 @@
                         <div class="border rounded-3 p-3 h-100">
                             <div class="fw-bold text-danger mb-2">B. Bộ 3 công cụ kiểm tra đột xuất &amp; chống thất thoát</div>
                             <ul class="ps-3 mb-0 d-flex flex-column gap-2">
-                                <li><strong>Trung tâm Cảnh báo đối soát:</strong> Bấm <em>"Quét đối soát hệ thống ngay"</em> bất cứ lúc nào để phát hiện phòng có khách nhưng thiếu Stay, quá giờ trả dự kiến, lệch công nợ Folio hoặc cảnh báo từ Buồng phòng.</li>
+                                <li><strong>Trung tâm Cảnh báo đối soát:</strong> Bấm <em>"Quét đối soát hệ thống ngay"</em> bất cứ lúc nào để phát hiện phòng có khách nhưng thiếu Lưu trú, quá giờ trả dự kiến, lệch công nợ Phiếu tính tiền hoặc cảnh báo từ Buồng phòng.</li>
                                 <li><strong>Kiểm tra đột xuất &amp; Báo cáo:</strong> Gồm 3 tab đối chiếu hiện trạng phòng tức thời, doanh thu theo ca thu ngân, danh sách lượt lưu trú <em>Không xuất hóa đơn</em> và mọi dòng điều chỉnh giảm giá, hỗ trợ nút <strong>In biên bản kiểm tra</strong>.</li>
                                 <li><strong>Nhật ký hoạt động:</strong> Lưu vết bất biến thời gian, tài khoản thực hiện hủy đặt phòng, đổi phòng, hoàn tiền, điều chỉnh doanh thu và xem CCCD gốc.</li>
                             </ul>
@@ -558,7 +584,7 @@
                             <td class="text-center text-muted">—</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan admin">
-                            <td>Giảm giá / Điều chỉnh doanh thu trên Folio</td>
+                            <td>Giảm giá / Điều chỉnh doanh thu trên Phiếu tính tiền</td>
                             <td class="text-center text-success fw-semibold">Không giới hạn (kèm lý do)</td>
                             <td class="text-center text-warning-emphasis fw-semibold">Tối đa 200.000đ (kèm lý do)</td>
                             <td class="text-center text-muted">—</td>
@@ -593,7 +619,7 @@
                         </h2>
                         <div id="faq1" class="accordion-collapse collapse">
                             <div class="accordion-body small text-muted">
-                                Do tài khoản của bạn <strong>chưa mở Ca thu ngân</strong>. Hãy bấm sang menu <strong>Ca thu ngân</strong> → nhập tiền đầu ca → bấm <strong>Mở ca thu ngân</strong>, sau đó quay lại Folio để thu tiền mặt bình thường.
+                                Do tài khoản của bạn <strong>chưa mở Ca thu ngân</strong>. Hãy bấm sang menu <strong>Ca thu ngân</strong> → nhập tiền đầu ca → bấm <strong>Mở ca thu ngân</strong>, sau đó quay lại Phiếu tính tiền để thu tiền mặt bình thường. (Chuyển khoản và Thẻ vẫn thao tác được khi chưa mở ca).
                             </div>
                         </div>
                     </div>
@@ -606,7 +632,7 @@
                         </h2>
                         <div id="faq2" class="accordion-collapse collapse">
                             <div class="accordion-body small text-muted">
-                                Vẫn thực hiện <strong>Nhận phòng (Check-in)</strong> bình thường, chọn hình thức thuê <strong>Theo giờ</strong> và <strong>để trống (không tích)</strong> ô <em>"Khách yêu cầu xuất hóa đơn"</em>. Tuyệt đối không giao chìa khóa phòng mà bỏ qua bước Check-in vì hệ thống đối soát và Buồng phòng sẽ phát hiện cảnh báo lệch trạng thái phòng.
+                                Vẫn thực hiện <strong>Nhận phòng (Check-in)</strong> bình thường, chọn hình thức thuê <strong>Theo giờ</strong> và <strong>để trống (không tích)</strong> ô <em>"Khách yêu cầu xuất hóa đơn"</em>. Tuyệt đối không giao chìa khóa phòng mà bỏ qua bước Check-in vì hệ thống đối soát và Buồng phòng sẽ phát hiện cảnh báo lệch trạng thái phòng. Còn nếu khách <strong>có lấy hóa đơn</strong>, khi thu tiền/trả phòng hệ thống sẽ yêu cầu nhập đủ 4 thông tin công ty để lưu sang mục <em>Biên lai &amp; Xuất HĐ</em>.
                             </div>
                         </div>
                     </div>

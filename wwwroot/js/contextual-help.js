@@ -7,36 +7,53 @@
             summary: 'Theo dõi nhanh công suất phòng, số lượt nhận/trả trong ngày, doanh thu thực thu và cảnh báo đối soát theo đúng quyền của tài khoản đang đăng nhập.',
             steps: [
                 'Quan sát hàng thẻ KPI phía trên để nắm ngay số phòng Trống/Sẵn sàng, Đang có khách, Chờ dọn và Bảo trì.',
-                'Xem khung "Sơ đồ phòng nhanh" ở giữa để kiểm tra nhanh tình trạng các phòng tiêu biểu hoặc bấm "Mở sơ đồ phòng đầy đủ".',
-                'Sử dụng cột "Thao tác nhanh" bên phải để đi thẳng tới nghiệp vụ chính trong ca trực của bạn.'
+                'Xem khung "Sơ đồ phòng nhanh" để kiểm tra nhanh tình trạng các phòng tiêu biểu hoặc bấm "Mở sơ đồ phòng đầy đủ".',
+                'Sử dụng khu vực "Thao tác nhanh" để đi thẳng tới nghiệp vụ chính trong ca trực của bạn.'
             ],
-            tip: 'Ngày nghiệp vụ (BusinessDate) tính từ 06:00 sáng hôm nay đến 05:59 sáng hôm sau để phù hợp khách lưu trú qua đêm.',
+            tip: 'Ngày nghiệp vụ (BusinessDate) tính từ 06:00 sáng hôm nay đến 05:59 sáng hôm sau để khớp đặc thù lưu trú qua đêm.',
             sectionUrl: '/HuongDan#sec-quy-trinh-ca',
             tour: [
-                { selector: '.page-banner', title: 'Thông tin ca & Ngày nghiệp vụ', text: 'Hiển thị ngày nghiệp vụ hiện tại (tính từ 06:00 sáng) và vai trò của tài khoản đang đăng nhập.' },
-                { selector: '.app-content .row.g-3.mb-3', title: 'Chỉ số vận hành thời gian thực', text: 'Tổng hợp tức thời số lượng phòng theo từng trạng thái, doanh thu và cảnh báo đang mở.' },
-                { selector: '.app-content .col-xl-8 .app-card', title: 'Sơ đồ phòng rút gọn', text: 'Xem nhanh hiện trạng các phòng. Bấm "Mở sơ đồ phòng đầy đủ" để thực hiện Nhận phòng hoặc đổi trạng thái.' },
-                { selector: '.app-content .col-xl-4 .app-card', title: 'Lối tắt thao tác nhanh', text: 'Truy cập ngay các chức năng thường dùng nhất theo vai trò của bạn.' },
+                { selector: '.dash-hero', title: 'Thông tin ca & Ngày nghiệp vụ', text: 'Hiển thị ngày nghiệp vụ hiện tại (tính từ 06:00 sáng), giờ hệ thống và vai trò tài khoản.' },
+                { selector: '.dash-kpi-grid', title: 'Chỉ số vận hành thời gian thực', text: 'Tổng hợp tức thời số lượng phòng theo trạng thái, lượt nhận/trả và công suất phòng.' },
+                { selector: '.dash-panel--rooms', title: 'Sơ đồ phòng rút gọn', text: 'Xem nhanh hiện trạng từng phòng. Bấm "Mở sơ đồ phòng đầy đủ" để Check-in hoặc thu tiền.' },
+                { selector: '.dash-actions', title: 'Lối tắt thao tác nhanh', text: 'Truy cập ngay các chức năng thường dùng nhất theo vai trò của bạn.' },
                 { selector: '.app-sidebar', title: 'Menu điều hướng phân hệ', text: 'Thanh menu tự động hiển thị đúng các chức năng mà tài khoản của bạn được cấp quyền.' }
             ]
         },
         'phong:index': {
             title: 'Sơ Đồ Phòng & Trạng Thái',
             role: 'Lễ tân • Buồng phòng • Admin',
-            summary: 'Trung tâm điều phối phòng theo tầng: tìm phòng trống, nhận phòng nhanh (Check-in), xem phiếu tiền khách đang ở và cập nhật vệ sinh/bảo trì.',
+            summary: 'Trung tâm điều phối phòng theo tầng: lọc theo trạng thái, nhận phòng nhanh (Check-in), bấm vào thẻ phòng xem khách & thời gian ở, hoặc bấm "Thu tiền / Trả phòng" để mở Phiếu tính tiền.',
             steps: [
-                'Dùng thanh lọc phía trên để lọc nhanh theo Số phòng, Loại phòng hoặc Trạng thái (VD: Sẵn sàng đón khách, Chờ dọn phòng).',
+                'Dùng thanh lọc phía trên hoặc các chip trạng thái để lọc nhanh theo Số phòng, Loại phòng, Trạng thái và chọn tab từng Tầng.',
                 'Với phòng Trống / Sẵn sàng / Đã đặt: Lễ tân bấm nút "Nhận phòng" ngay trên thẻ phòng để làm thủ tục Check-in.',
-                'Với phòng Chờ dọn / Đang vệ sinh: bấm đổi trạng thái sang "Sẵn sàng đón khách" ngay sau khi dọn xong.',
-                'Bấm "Lịch sử đổi trạng thái" ở góc phải tiêu đề nếu cần tra cứu ai vừa cập nhật trạng thái phòng.'
+                'Với phòng Đang có khách: bấm trực tiếp vào thẻ phòng để xem khách, ảnh CCCD, dịch vụ & thời gian đã ở; bấm "Thu tiền / Trả phòng" để vào Phiếu tính tiền.',
+                'Với phòng Chờ dọn / Đang vệ sinh: bấm nút "Trạng thái" để chuyển sang "Sẵn sàng đón khách" ngay sau khi dọn xong.'
             ],
-            tip: 'Nhân viên Buồng phòng chỉ thấy trạng thái phòng để dọn dẹp, toàn bộ họ tên và thông tin khách lưu trú được ẩn bảo mật.',
+            tip: 'Quản lý danh mục thêm/sửa/xóa phòng của Admin nằm ở menu riêng "Quản lý danh mục phòng"; Buồng phòng không nhìn thấy thông tin khách lưu trú.',
             sectionUrl: '/HuongDan#sec-trang-thai-phong',
             tour: [
-                { selector: '.page-banner', title: 'Thanh công cụ Sơ đồ phòng', text: 'Xem lịch sử đổi trạng thái của toàn bộ phòng hoặc thêm phòng mới (dành cho Admin).' },
-                { selector: '#phongFilterForm', title: 'Bộ lọc phòng tức thời', text: 'Tìm nhanh phòng theo số phòng, hạng phòng hoặc lọc riêng các phòng Sẵn sàng đón khách / Chờ dọn.' },
-                { selector: '.app-card .border-top', title: 'Thống kê nhanh 8 trạng thái', text: 'Đếm số lượng phòng hiện tại ở từng trạng thái màu sắc để nắm công suất ngay lập tức.' },
-                { selector: '.row.g-3 .app-card.border-start', title: 'Thẻ phòng trực quan', text: 'Mỗi thẻ hiển thị số phòng, bảng giá, trạng thái màu sắc và các nút Nhận phòng / Phiếu tiền / Đổi trạng thái.' }
+                { selector: '.phong-hero', title: 'Tổng quan Sơ đồ phòng', text: 'Hiển thị tổng số phòng, số tầng, công suất và nút xem Lịch sử đổi trạng thái toàn bộ phòng.' },
+                { selector: '#phongFilterForm', title: 'Bộ lọc phòng tức thời', text: 'Tìm nhanh theo số phòng, loại phòng hoặc trạng thái.' },
+                { selector: '.phong-status-strip', title: 'Thống kê nhanh 8 trạng thái', text: 'Bấm trực tiếp vào từng chip màu sắc để lọc nhanh phòng Trống, Đang có khách, Chờ dọn...' },
+                { selector: '.phong-room-card', title: 'Thẻ phòng trực quan', text: 'Phòng đang có khách cho phép bấm thẳng vào thẻ để xem chi tiết khách & dịch vụ, hoặc bấm "Thu tiền / Trả phòng" để mở Phiếu tính tiền.' }
+            ]
+        },
+        'phong:quanly': {
+            title: 'Quản Lý Danh Mục Phòng',
+            role: 'Chỉ Admin',
+            summary: 'Quản trị danh sách phòng vật lý của khách sạn (Số phòng, Tầng, Loại phòng, Giá áp dụng, Ghi chú) tách riêng khỏi Sơ đồ vận hành.',
+            steps: [
+                'Bấm "+ Thêm phòng mới" ở góc phải trên để khai báo phòng mới (chọn Số phòng, Tầng, Loại phòng và trạng thái ban đầu).',
+                'Dùng nút Sửa / Trạng thái / Xóa trên từng dòng để điều chỉnh cấu hình danh mục phòng.',
+                'Bấm "Xem Sơ đồ phòng" để quay về giao diện điều phối trực quan theo tầng.'
+            ],
+            tip: 'Cần tạo ít nhất 1 Loại phòng ở mục "Danh mục loại phòng" trước khi thêm phòng mới; phòng đã phát sinh lưu trú hoặc lịch sử trạng thái không thể xóa.',
+            sectionUrl: '/HuongDan#sec-quan-tri',
+            tour: [
+                { selector: '.phong-hero', title: 'Quản trị danh mục phòng', text: 'Thêm phòng mới, xem lịch sử trạng thái hoặc chuyển nhanh sang Sơ đồ phòng.' },
+                { selector: '#phongFilterForm', title: 'Lọc danh sách phòng', text: 'Tra cứu nhanh theo số phòng, loại phòng và trạng thái hiện tại.' },
+                { selector: '.table-responsive', title: 'Bảng danh mục phòng', text: 'Hiển thị giá giờ / qua đêm / theo ngày theo từng phòng cùng các nút Trạng thái, Sửa, Xóa.' }
             ]
         },
         'datphong:index': {
@@ -44,14 +61,15 @@
             role: 'Lễ tân & Admin',
             summary: 'Quản lý khách đặt trước 1 hoặc nhiều phòng qua điện thoại, Zalo, OTA hoặc trực tiếp; ghi nhận tiền cọc và chuyển sang Nhận phòng.',
             steps: [
-                'Bấm nút "+ Tạo phiếu đặt phòng" ở góc phải trên cùng, chọn khách hàng hoặc nhập tên + SĐT khách mới.',
+                'Bấm nút "+ Tạo phiếu đặt phòng", chọn khách hàng có sẵn hoặc nhập tên + SĐT khách mới.',
                 'Chọn giờ nhận - trả dự kiến, tích chọn 1 hoặc nhiều phòng muốn giữ và nhập Tiền cọc (nếu có).',
                 'Khi khách đến quầy: tìm phiếu đặt trong bảng và bấm nút xanh "Nhận phòng" cạnh số phòng tương ứng.',
                 'Nếu khách báo hủy khi chưa nhận phòng: bấm "Hủy phiếu" và nhập lý do hủy rõ ràng.'
             ],
-            tip: 'Nếu thu tiền cọc bằng Tiền mặt, bạn cần mở Ca thu ngân trước. Tiền cọc sẽ tự động khấu trừ vào Folio khi khách Check-in.',
+            tip: 'Nếu thu tiền cọc bằng Tiền mặt, bạn cần mở Ca thu ngân trước. Tiền cọc sẽ tự động khấu trừ vào Phiếu tính tiền khi khách Check-in.',
             sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
             tour: [
+                { selector: '.dp-hero', title: 'Quản lý đặt phòng (Booking)', text: 'Theo dõi tổng quan các phiếu đặt phòng đang chờ nhận, đã nhận hoặc đã hủy.' },
                 { selector: '.js-open-create-datphong', title: 'Tạo phiếu đặt phòng mới', text: 'Bấm vào đây để giữ trước 1 hoặc nhiều phòng cho khách và ghi nhận tiền đặt cọc.' },
                 { selector: '#datPhongFilterForm', title: 'Tra cứu Booking', text: 'Tìm nhanh theo mã đặt phòng, tên khách, số điện thoại hoặc lọc các phiếu đang "Chờ nhận phòng".' },
                 { selector: '.table-responsive', title: 'Danh sách & Nhận phòng từ Booking', text: 'Tại cột "Các phòng đặt", bấm nút xanh "Nhận phòng" ngay khi khách tới quầy để chuyển sang lưu trú.' }
@@ -60,72 +78,107 @@
         'luutru:index': {
             title: 'Quản Lý Lưu Trú & Check-in/Out',
             role: 'Lễ tân & Admin',
-            summary: 'Theo dõi toàn bộ lượt khách đang ở và đã trả phòng, kiểm tra công nợ Folio, thực hiện Đổi phòng hoặc Trả phòng (Check-out).',
+            summary: 'Theo dõi thời gian đã ở thực tế, đơn vị đang tính tiền (giờ/đêm/ngày), công nợ Phiếu tính tiền, thực hiện Đổi phòng hoặc Trả phòng.',
             steps: [
-                'Dùng bộ lọc để xem riêng các phòng "Đang lưu trú" hoặc lọc theo tiêu chí Có/Không xuất hóa đơn.',
-                'Bấm "Phiếu tiền" trên dòng khách để thêm nước uống, phụ thu quá giờ hoặc thu tiền thanh toán.',
-                'Nếu khách muốn chuyển phòng khác: bấm "Đổi phòng", chọn phòng mới và ghi rõ lý do.',
-                'Khi khách trả chìa khóa: kiểm tra cột Công nợ Folio = 0đ rồi bấm nút đỏ "Trả phòng".'
+                'Dùng bộ lọc để xem riêng các phòng "Đang lưu trú" hoặc lọc theo Có/Không xuất hóa đơn.',
+                'Cột Thời gian tự động đồng bộ và hiển thị "Đã ở..." cùng số giờ/đêm/ngày đang tính tiền và cảnh báo quá giờ.',
+                'Bấm "Phiếu tính tiền" để thêm nước uống/dịch vụ, phụ thu hoặc thu tiền. Nếu khách chuyển phòng khác, bấm "Đổi phòng".',
+                'Khi khách trả chìa khóa: bấm "Trả phòng" — hộp thoại sẽ tự đồng bộ tiền phòng thực tế, gợi ý phụ thu quá giờ và yêu cầu 4 thông tin công ty nếu có xuất hóa đơn.'
             ],
             tip: 'Mọi lượt khách vào ở (kể cả thuê theo giờ không lấy hóa đơn) đều bắt buộc tạo Lưu trú để tránh cảnh báo đối soát.',
             sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
             tour: [
-                { selector: '.page-banner a.btn-warning', title: 'Check-in nhanh từ Sơ đồ phòng', text: 'Chuyển nhanh sang Sơ đồ phòng để chọn phòng trống và làm thủ tục nhận phòng cho khách mới.' },
-                { selector: '#luuTruFilterForm', title: 'Lọc hồ sơ lưu trú', text: 'Tra cứu theo số phòng, tên khách, trạng thái đang ở/đã trả hoặc trạng thái xuất hóa đơn.' },
-                { selector: '.table-responsive', title: 'Thao tác Phiếu tiền • Đổi phòng • Trả phòng', text: 'Theo dõi công nợ ngay trên bảng và bấm Phiếu tiền, Đổi phòng hoặc Trả phòng trên từng lượt lưu trú.' }
+                { selector: '.lt-hero', title: 'Quản lý lưu trú & Check-in/Out', text: 'Tổng quan lượt lưu trú đang ở và đã trả phòng; mọi số liệu tiền phòng được đồng bộ tự động.' },
+                { selector: '#luuTruFilterForm', title: 'Lọc hồ sơ lưu trú', text: 'Tra cứu theo số phòng, tên khách, trạng thái đang ở/đã trả hoặc yêu cầu xuất hóa đơn.' },
+                { selector: '.table-responsive', title: 'Thời gian ở & Thao tác trực tiếp', text: 'Theo dõi thời gian đã ở, công nợ thực tế và bấm Phiếu tính tiền, Đổi phòng hoặc Trả phòng.' }
             ]
         },
         'luutru:nhanphong': {
             title: 'Thủ Tục Nhận Phòng (Check-in)',
             role: 'Lễ tân & Admin',
-            summary: 'Đăng ký thông tin thuê phòng, người đại diện, ảnh chụp CCCD 2 mặt và danh sách khách ở cùng trước khi giao phòng.',
+            summary: 'Đăng ký thông tin thuê phòng, người đại diện (hỗ trợ Quét QR CCCD), ảnh chụp CCCD 2 mặt và danh sách khách ở cùng.',
             steps: [
-                'Ở khung "1. Thông Tin Thuê Phòng": chọn Hình thức thuê (Theo giờ / Qua đêm / Theo ngày), số người ở và giờ trả dự kiến.',
-                'Tích chọn "Khách yêu cầu xuất hóa đơn" nếu khách cần xuất hóa đơn.',
-                'Ở khung "2. Người Đại Diện": chọn khách quen có sẵn hoặc nhập mới Họ tên, SĐT, số CCCD kèm ảnh CCCD mặt trước/mặt sau.',
-                'Nếu phòng có từ 2 khách trở lên: điền thêm thông tin khách ở cùng ở cột bên phải rồi bấm Xác nhận Check-in.'
+                'Mục 1 (Thông tin thuê phòng): chọn Hình thức thuê (Theo giờ / Qua đêm / Theo ngày), số người ở, giờ trả dự kiến và tích "Khách yêu cầu xuất hóa đơn" nếu cần (có thể điền sẵn 4 thông tin công ty hoặc bổ sung lúc thanh toán).',
+                'Mục 2 (Người đại diện): chọn khách quen có sẵn, hoặc bấm "Quét QR CCCD" (camera / chọn ảnh) để tự điền Họ tên, CCCD, Giới tính, Năm sinh và đính kèm ảnh 2 mặt.',
+                'Nếu phòng có từ 2 khách trở lên: điền thông tin khách ở cùng ở cột bên phải (cũng hỗ trợ Quét QR CCCD) rồi bấm "Xác nhận nhận phòng".'
             ],
-            tip: 'Hệ thống cảnh báo khi số người ở vượt sức chứa tiêu chuẩn của loại phòng (hỗ trợ xác nhận cho trẻ em/người đi cùng) và tự khởi tạo Folio ngay khi lưu.',
+            tip: 'Tiền phòng ban đầu bắt đầu từ 1 đơn vị (1 giờ / 1 đêm / 1 ngày) và sẽ tự động tăng theo thời gian lưu trú thực tế.',
             sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
             tour: [
-                { selector: '.page-banner', title: 'Bảng giá niêm yết của phòng', text: 'Đối chiếu nhanh giá Giờ, Qua đêm, Theo ngày và Phụ thu quá giờ của phòng đang làm thủ tục.' },
-                { selector: '#nhanPhongForm .col-lg-5 .app-card:first-child', title: 'Bước 1: Chọn hình thức thuê', text: 'Chọn thuê Theo giờ, Qua đêm hoặc Theo ngày; đơn giá sẽ tự động điền theo bảng giá chuẩn.' },
-                { selector: '#nhanPhongForm .col-lg-5 .app-card:nth-child(2)', title: 'Bước 2: Khách đại diện & CCCD', text: 'Chọn khách cũ hoặc nhập thông tin khách mới kèm ảnh chụp CCCD 2 mặt.' },
-                { selector: '#nhanPhongForm .col-lg-7', title: 'Bước 3: Khách ở cùng & Hoàn tất', text: 'Khai báo khách đi cùng (nếu có) và bấm nút xác nhận Nhận phòng ở cuối biểu mẫu.' }
+                { selector: '.np-hero', title: 'Bảng giá niêm yết của phòng', text: 'Đối chiếu nhanh giá Giờ, Qua đêm, Theo ngày, Phụ thu quá giờ và sức chứa chuẩn của phòng.' },
+                { selector: '#nhanPhongForm .np-card:first-of-type', title: 'Bước 1: Hình thức thuê & Xuất hóa đơn', text: 'Chọn thuê Theo giờ, Qua đêm hoặc Theo ngày; có thể tick yêu cầu xuất hóa đơn ngay từ đầu.' },
+                { selector: '#npPrimaryQrScanBtn', title: 'Quét QR CCCD nhanh', text: 'Quét mã QR trên thẻ CCCD bằng camera hoặc tải ảnh QR để điền thông tin khách tức thì.' },
+                { selector: '#nhanPhongForm .col-lg-7', title: 'Bước 3: Khách ở cùng & Hoàn tất', text: 'Khai báo danh sách khách ở cùng (nếu có) và bấm xác nhận Nhận phòng.' }
             ]
         },
         'phieutinhtien:index': {
             title: 'Danh Sách Phiếu Tính Tiền',
             role: 'Lễ tân & Admin',
-            summary: 'Tra cứu toàn bộ phiếu tính tiền của khách đang lưu trú và lịch sử các phiếu đã quyết toán, kiểm soát các phiếu còn công nợ.',
+            summary: 'Tra cứu toàn bộ phiếu tính tiền đã được đồng bộ thời gian ở thực tế, kiểm soát công nợ phòng và truy cập nhanh Biên lai (với phiếu Có HĐ).',
             steps: [
-                'Lọc theo trạng thái Folio (Đang mở / Đã quyết toán) hoặc tìm theo số phòng, tên khách.',
-                'Quan sát cột "Còn nợ" màu đỏ để nhận biết các phòng chưa thanh toán đủ.',
-                'Bấm "Chi tiết / Thu tiền" để mở màn hình cập nhật dịch vụ, phụ thu và ghi nhận thanh toán.'
+                'Lọc theo Ngày nghiệp vụ hoặc trạng thái (Đang mở / Đã quyết toán).',
+                'Quan sát cột "Còn thiếu" màu đỏ để nhận biết các phòng chưa thanh toán đủ.',
+                'Bấm "Mở chi tiết" để thêm dịch vụ, thu tiền hoặc trả phòng; bấm "Biên lai" để xem/in biên lai và thông tin công ty (với phiếu Có HĐ).'
             ],
-            tip: 'Sau khi khách Check-out và công nợ bằng 0đ, Folio sẽ tự động khóa chỉnh sửa để bảo toàn dữ liệu kế toán.',
+            tip: 'Khi khách đã trả phòng và Còn thiếu = 0đ, Phiếu tính tiền sẽ khóa chỉnh sửa để bảo toàn dữ liệu kế toán.',
             sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
             tour: [
-                { selector: '.page-banner', title: 'Quản lý tập trung Folio', text: 'Mỗi lượt lưu trú có duy nhất 1 Phiếu tính tiền (Folio) theo dõi mọi khoản thu chi.' },
-                { selector: '.app-card', title: 'Bảng đối chiếu chi phí & công nợ', text: 'Kiểm tra Tổng chi phí, Đã thu, Còn nợ và mở chi tiết từng phòng để thao tác thu ngân.' }
+                { selector: '.fo-hero', title: 'Phiếu tính tiền & Công nợ phòng', text: 'Mỗi lượt lưu trú có 1 Phiếu tính tiền theo dõi toàn bộ chi phí phòng, dịch vụ và lịch sử thanh toán.' },
+                { selector: '.fo-stats', title: 'Thống kê nhanh phiếu & công nợ', text: 'Xem ngay tổng số phiếu đang mở, đã quyết toán và tổng tiền còn thiếu.' },
+                { selector: '.fo-card', title: 'Bảng đối chiếu chi phí & công nợ', text: 'Bấm "Mở chi tiết" để thao tác tính tiền từng phòng hoặc bấm "Biên lai" để xem thông tin xuất HĐĐT.' }
             ]
         },
         'phieutinhtien:chitiet': {
             title: 'Chi Tiết Phiếu Tính Tiền',
             role: 'Lễ tân & Admin',
-            summary: 'Ghi nhận dịch vụ phát sinh (nước uống, giặt ủi), phụ thu quá giờ, giảm giá/điều chỉnh và thu tiền thanh toán cho phòng.',
+            summary: 'Xem thời gian đã ở & số giờ/đêm/ngày đang tính, thêm dịch vụ/phụ thu, thu tiền (kèm lưu 4 thông tin công ty nếu xuất hóa đơn), quản lý khách ở cùng và Trả phòng.',
             steps: [
-                'Kiểm tra 3 thẻ tổng kết trên cùng: Tổng chi phí phát sinh — Tổng tiền đã thu — Còn phải thu (Công nợ).',
-                'Khung trái trên: chọn Loại dòng (Dịch vụ / Phụ thu quá giờ / Giảm giá...), nhập số lượng và bấm "Ghi vào Folio".',
-                'Khung trái dưới: nhập số tiền khách thanh toán, chọn Tiền mặt / Chuyển khoản / Thẻ để ghi nhận thu tiền.',
-                'Khi khách rời đi và Còn phải thu = 0đ: bấm nút đỏ "Trả phòng (Check-out)" ở góc phải trên cùng.'
+                'Phần đầu hiển thị rõ Thời gian đã ở, Đơn vị đang tính và cảnh báo quá giờ (với gói Đêm/Ngày trễ ≤ 6h sẽ gợi ý Phụ thu quá giờ thay vì cộng trùng thêm 1 đêm/ngày).',
+                'Khung trái trên: thêm Dịch vụ (Nước uống, Giặt ủi...), Phụ thu quá giờ hoặc Giảm giá/Điều chỉnh (nhập lý do; > 200.000đ cần Admin).',
+                'Khung trái dưới: ghi nhận Thu tiền / Hoàn tiền. Nếu tích "Khách yêu cầu xuất hóa đơn", bắt buộc nhập Tên công ty, MST, Địa chỉ và Email để lưu vào Biên lai.',
+                'Khi khách rời đi: bấm "Trả phòng (Check-out)" ở góc phải trên để xem lại tạm tính thời gian thực, gợi ý phụ thu và hoàn tất.'
             ],
-            tip: 'Giảm giá hoặc Điều chỉnh doanh thu bắt buộc nhập Lý do. Khoản điều chỉnh > 200.000đ chỉ tài khoản Admin mới được phép duyệt.',
+            tip: 'Dùng nút "Xuất biên lai" / "Biên lai..." ở thanh tiêu đề để xem, sửa thông tin công ty nhận HĐĐT hoặc in Biên lai thanh toán cho khách.',
             sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
             tour: [
-                { selector: '.row.g-3.mb-3', title: '3 chỉ số tài chính của phòng', text: 'Theo dõi tức thời Tổng chi phí, Tổng đã thu và Số tiền còn phải thu trước khi cho khách trả phòng.' },
-                { selector: '#themDongFolioForm', title: 'Thêm Dịch vụ / Phụ thu / Giảm giá', text: 'Chọn nước uống, phụ thu quá giờ hoặc giảm giá để cộng/trừ trực tiếp vào hóa đơn phòng.' },
-                { selector: '.col-lg-7, .col-12:last-child', title: 'Chi tiết các dòng phí & Lịch sử thu tiền', text: 'Mọi khoản phí phát sinh và từng lần thu/hoàn tiền đều được liệt kê minh bạch theo thời gian.' }
+                { selector: '.fo-hero', title: 'Thời gian lưu trú & Biên lai', text: 'Hiển thị rõ khách đã ở bao lâu, đang tính mấy giờ/đêm/ngày và lối tắt mở Biên lai / Trả phòng.' },
+                { selector: '.row.g-3.mb-3', title: '3 chỉ số tài chính của phòng', text: 'Theo dõi Tổng chi phí, Đã thu và Số tiền còn thiếu trước khi cho khách trả phòng.' },
+                { selector: '#themDongFolioForm', title: 'Thêm Dịch vụ / Phụ thu / Giảm giá', text: 'Ghi nhận nước uống, dịch vụ phòng, phụ thu hoặc điều chỉnh giá trực tiếp vào phiếu.' },
+                { selector: '#thanhToanFolioForm', title: 'Thu tiền & Lưu thông tin xuất HĐĐT', text: 'Ghi nhận thanh toán Tiền mặt/Chuyển khoản/Thẻ và nhập 4 thông tin công ty nếu khách lấy hóa đơn.' },
+                { selector: '.col-lg-7, .col-12:last-child', title: 'Chi tiết chi phí, Thanh toán & Khách ở cùng', text: 'Kiểm tra từng dòng chi phí (có thể Sửa/Xóa khi đang ở), lịch sử thu tiền và danh sách khách trong phòng.' }
+            ]
+        },
+        'hoadontaichinh:index': {
+            title: 'Biên Lai & Thông Tin Xuất Hóa Đơn',
+            role: 'Lễ tân & Admin',
+            summary: 'Quản lý danh sách Biên lai thanh toán (BLyyMMddxxx) và thông tin công ty (Tên công ty, MST, Địa chỉ, Email) để bộ phận hóa đơn điện tử xuất & gửi mail sau.',
+            steps: [
+                'Kiểm tra khung cảnh báo màu vàng (nếu có) để bổ sung thông tin công ty cho các phiếu đã tick xuất hóa đơn nhưng chưa nhập đủ.',
+                'Dùng thanh lọc theo Từ ngày, Đến ngày, Trạng thái (Đã phát hành / Đã hủy) hoặc tìm theo Số biên lai, Tên công ty, MST, Phòng.',
+                'Bấm "Xem / In biên lai" ở cuối dòng để xem bản in A4, sửa thông tin công ty hoặc hủy biên lai.'
+            ],
+            tip: 'Biên lai chỉ ghi nhận tổng số tiền thanh toán và 4 thông tin pháp nhân công ty (không tách VAT/trước thuế), tách biệt hoàn toàn với hệ thống HĐĐT sau này.',
+            sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
+            tour: [
+                { selector: '.fo-hero', title: 'Quản lý Biên lai & Xuất HĐ', text: 'Tổng hợp mọi biên lai thanh toán và thông tin công ty nhận hóa đơn điện tử.' },
+                { selector: '.fo-stats', title: 'Thống kê biên lai', text: 'Theo dõi tổng biên lai đang hiệu lực và số lượt còn chờ bổ sung thông tin công ty.' },
+                { selector: '.fo-card', title: 'Danh sách biên lai đã lưu', text: 'Hiển thị Số biên lai, Tên công ty, MST, Địa chỉ, Email và tổng thanh toán; bấm "Xem / In biên lai" để in.' }
+            ]
+        },
+        'hoadontaichinh:chitiet': {
+            title: 'Chi Tiết & In Biên Lai Thanh Toán',
+            role: 'Lễ tân & Admin',
+            summary: 'Xem và in Biên lai thanh toán khổ A4 kèm đầy đủ chi tiết tiền phòng/dịch vụ, số tiền bằng chữ và 4 thông tin công ty nhận HĐĐT.',
+            steps: [
+                'Nếu chưa lập biên lai: nhập đầy đủ Tên công ty, MST, Địa chỉ, Email công ty và bấm "Lưu thông tin & Xuất biên lai".',
+                'Bấm "In biên lai" ở thanh tác vụ trên cùng để in sạch đẹp khổ A4 (tự động ẩn menu và các nút thao tác).',
+                'Nếu khách báo sai MST/tên công ty: bấm "Sửa thông tin công ty" để cập nhật hoặc "Hủy biên lai" (kèm lý do) rồi lập lại.'
+            ],
+            tip: 'Dòng "Số tiền viết bằng chữ" được hệ thống tự động đọc chuẩn tiếng Việt theo tổng tiền thanh toán của phiếu.',
+            sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
+            tour: [
+                { selector: '.fo-hero', title: 'Tác vụ Biên lai', text: 'In biên lai, sửa thông tin công ty, hủy biên lai hoặc quay lại Phiếu tính tiền.' },
+                { selector: '.inv-sheet', title: 'Mẫu Biên lai thanh toán', text: 'Thể hiện đầy đủ thông tin khách hàng/công ty, bảng kê dịch vụ và chữ ký thu ngân — sẵn sàng in A4.' }
             ]
         },
         'cathungan:index': {
@@ -137,26 +190,28 @@
                 'Trong ca: hệ thống tự động tính "Tiền mặt dự kiến trong két" sau mỗi lần thu tiền mặt hoặc hoàn tiền mặt.',
                 'Cuối ca: bấm "Chốt ca & Bàn giao quỹ", đếm tiền mặt thực tế trong ngăn kéo và nhập số tiền kiểm đếm để khóa ca.'
             ],
-            tip: 'Lễ tân chỉ mở/đóng ca của chính mình. Nếu ca trước quên đóng ca (ca treo), Admin có thể đóng hộ kèm ghi chú lý do.',
+            tip: 'Lễ tân chỉ mở/đóng ca của chính mình; Chuyển khoản và Thẻ vẫn thao tác bình thường dù chưa mở ca tiền mặt.',
             sectionUrl: '/HuongDan#sec-nghiep-vu-le-tan',
             tour: [
-                { selector: '.col-lg-4 .ops-panel', title: 'Trạng thái ca của bạn', text: 'Thực hiện Mở ca đầu giờ trực, xem số tiền mặt dự kiến hiện có trong két và Chốt ca khi hết giờ.' },
+                { selector: '.ops-banner', title: 'Tổng quan Ca thu ngân', text: 'Theo dõi quỹ tiền mặt theo ca và lưu vết kiểm đếm bàn giao cuối ca.' },
+                { selector: '.col-lg-4 .ops-panel', title: 'Trạng thái ca của bạn', text: 'Thực hiện Mở ca đầu giờ trực, xem số tiền mặt dự kiến và Chốt ca khi hết giờ.' },
                 { selector: '.col-lg-8 .ops-panel', title: 'Lịch sử đối soát các ca', text: 'Theo dõi thời gian mở/đóng, tiền đầu ca, dự kiến, thực tế kiểm đếm và chênh lệch thừa/thiếu.' }
             ]
         },
         'khachhang:index': {
             title: 'Hồ Sơ Khách Hàng & CCCD',
             role: 'Lễ tân & Admin',
-            summary: 'Lưu trữ danh sách khách lưu trú và ảnh giấy tờ tùy thân 2 mặt, đồng thời bảo vệ thông tin nhạy cảm (PII) theo quy định.',
+            summary: 'Lưu trữ danh sách khách lưu trú, hỗ trợ Quét QR CCCD và ảnh giấy tờ tùy thân 2 mặt, đồng thời che thông tin nhạy cảm sau Check-out.',
             steps: [
-                'Cột trái: nhập Họ tên, SĐT, số CCCD/Hộ chiếu và tải ảnh chụp 2 mặt để tạo trước hồ sơ khách.',
-                'Cột phải: tìm kiếm khách quen theo tên/SĐT, cập nhật thông tin hoặc xem chi tiết giấy tờ khi được phép.'
+                'Bấm "+ Thêm khách hàng mới", dùng nút "Quét QR CCCD" (camera hoặc chọn ảnh QR) hoặc nhập tay Họ tên, SĐT, CCCD và tải ảnh 2 mặt.',
+                'Dùng thanh lọc để tìm nhanh khách quen theo tên/SĐT/CCCD, bấm Sửa hoặc Xem ảnh CCCD khi cần.'
             ],
-            tip: 'Sau khi khách đã Check-out, số CCCD đầy đủ sẽ tự động được che (mask) đối với Lễ tân; mọi lượt mở xem CCCD gốc đều lưu nhật ký.',
+            tip: 'Sau khi khách đã Check-out, số CCCD đầy đủ sẽ tự động được che (mask) đối với Lễ tân; mọi lượt mở xem CCCD gốc đều ghi nhật ký.',
             sectionUrl: '/HuongDan#sec-phan-quyen-bao-mat',
             tour: [
-                { selector: '#createKhachHangForm', title: 'Tiếp nhận hồ sơ khách mới', text: 'Nhập thông tin khách và tải ảnh CCCD mặt trước/mặt sau (hỗ trợ JPG, PNG, WEBP tối đa 5MB).' },
-                { selector: '.col-lg-8 .app-card', title: 'Danh sách & Bảo mật CCCD', text: 'Tra cứu nhanh khách hàng. Dữ liệu số giấy tờ được tự động che bảo mật theo trạng thái lưu trú.' }
+                { selector: '[data-bs-target="#createKhachHangModal"]', title: 'Thêm hồ sơ khách hàng mới', text: 'Mở form tạo nhanh hồ sơ khách, hỗ trợ Quét QR CCCD và tải ảnh CCCD 2 mặt (tối đa 5MB).' },
+                { selector: '#khachHangFilterForm', title: 'Tìm kiếm khách hàng', text: 'Tra cứu nhanh theo họ tên, số điện thoại hoặc số CCCD.' },
+                { selector: '.kh-table-wrap', title: 'Danh sách & Bảo mật CCCD', text: 'Số giấy tờ được tự động che bảo mật theo trạng thái lưu trú và phân quyền tài khoản.' }
             ]
         },
         'canhbao:vesinh': {
@@ -164,7 +219,7 @@
             role: 'Buồng phòng & Admin',
             summary: 'Giao diện 1 chạm giúp nhân viên Buồng phòng cập nhật tiến độ dọn phòng và gửi cảnh báo khi phát hiện phòng có dấu hiệu bất thường.',
             steps: [
-                'Xem thẻ đỏ "Chờ dọn phòng" hoặc lọc theo Tầng đang phụ trách để ưu tiên dọn các phòng khách vừa trả.',
+                'Xem danh sách "Chờ dọn phòng" hoặc lọc theo Tầng đang phụ trách để ưu tiên dọn các phòng khách vừa trả.',
                 'Khi vào dọn: bấm "Bắt đầu dọn". Khi hoàn tất sạch sẽ: bấm "Đã dọn xong" để mở bán phòng cho Lễ tân.',
                 'Nếu phòng báo Trống nhưng thấy có người ở hoặc dấu hiệu đã sử dụng: bấm ngay "+ Báo phòng bất thường".'
             ],
@@ -173,15 +228,15 @@
             tour: [
                 { selector: '.js-open-report-anomaly', title: 'Báo cáo phòng bất thường', text: 'Bấm ngay nút này nếu phát hiện phòng báo Trống trên phần mềm nhưng thực tế có người ở hoặc đồ đạc xáo trộn.' },
                 { selector: '#veSinhFilterForm', title: 'Lọc theo Tầng & Trạng thái', text: 'Chọn tầng bạn phụ trách hoặc lọc riêng các phòng "Chờ dọn phòng" để xử lý lần lượt.' },
-                { selector: '.col-lg-7 .ops-panel', title: 'Cập nhật vệ sinh 1 chạm', text: 'Bấm "Bắt đầu dọn" khi vào phòng và "Đã dọn xong" ngay khi phòng sẵn sàng đón khách mới.' }
+                { selector: '.vs-table--rooms', title: 'Cập nhật vệ sinh 1 chạm', text: 'Bấm "Bắt đầu dọn" khi vào phòng và "Đã dọn xong" ngay khi phòng sẵn sàng đón khách mới.' }
             ]
         },
         'canhbao:index': {
             title: 'Trung Tâm Cảnh Báo Đối Soát',
             role: 'Admin (Xử lý) & Lễ tân (Xem)',
-            summary: 'Phát hiện tự động và tập trung mọi sai lệch giữa trạng thái phòng vật lý, hồ sơ lưu trú (Stay) và công nợ Folio.',
+            summary: 'Phát hiện tự động và tập trung mọi sai lệch giữa trạng thái phòng vật lý, hồ sơ lưu trú và công nợ Phiếu tính tiền.',
             steps: [
-                'Admin có thể bấm "Quét đối soát hệ thống ngay" để rà soát toàn bộ phòng, thời hạn trả phòng và số dư Folio tức thời.',
+                'Admin bấm "Quét đối soát hệ thống ngay" để rà soát toàn bộ phòng, thời hạn trả phòng và số dư phiếu tức thời.',
                 'Lọc danh sách cảnh báo theo Loại cảnh báo hoặc trạng thái "Đang mở" để ưu tiên xử lý mức độ Cao trước.',
                 'Sau khi kiểm tra thực tế, Admin bấm xử lý / đóng cảnh báo kèm ghi chú xác minh.'
             ],
@@ -205,6 +260,7 @@
             tip: 'Các dòng tô đỏ/vàng ở Tab 1 chỉ ra ngay phòng đang lệch đối soát hoặc đã quá giờ trả dự kiến cần kiểm tra ngay.',
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
+                { selector: '.bc-hero', title: 'Báo cáo kiểm tra đột xuất', text: 'Tổng hợp dữ liệu chống thất thoát theo kỳ thời gian thực.' },
                 { selector: '#btnPrintBaoCao', title: 'In biên bản kiểm tra đột xuất', text: 'Xuất bản in sạch đẹp để đối chiếu trực tiếp hiện trạng các tầng phòng với dữ liệu trên máy.' },
                 { selector: '#baoCaoTabs', title: '3 góc nhìn kiểm soát chuyên sâu', text: 'Chuyển đổi giữa Kiểm tra đột xuất phòng, Doanh thu & Ca thu ngân, và Kiểm soát chống thất thoát.' },
                 { selector: '.tab-content', title: 'Bảng dữ liệu đối soát chi tiết', text: 'Làm nổi bật bằng màu sắc các phòng bất thường, quá giờ trả hoặc các giao dịch điều chỉnh nhạy cảm.' }
@@ -221,6 +277,7 @@
             tip: 'Ngay khi Admin đổi vai trò hoặc khóa tài khoản, phiên đăng nhập hiện tại của nhân viên đó sẽ bị đăng xuất tức thì nhờ SecurityStamp.',
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
+                { selector: '.ops-banner', title: 'Quản trị tài khoản', text: 'Theo dõi tổng số tài khoản và phân quyền theo đúng vai trò vận hành.' },
                 { selector: '#createUserForm', title: 'Cấp tài khoản nhân sự mới', text: 'Tạo nhanh tài khoản với mật khẩu khởi tạo mặc định và gán đúng vai trò công việc.' },
                 { selector: '.col-lg-8 .ops-panel', title: 'Quản trị quyền & Trạng thái hoạt động', text: 'Theo dõi lần đăng nhập cuối, đổi quyền, đặt lại mật khẩu hoặc khóa nhân sự nghỉ việc chỉ với 1 cú nhấp.' }
             ]
@@ -230,44 +287,44 @@
             role: 'Admin (Quản lý) & Lễ tân (Tra cứu)',
             summary: 'Thiết lập các hạng phòng cùng 4 đơn giá tiêu chuẩn (Giá giờ, Qua đêm, Theo ngày, Phụ thu quá giờ) và sức chứa tối đa.',
             steps: [
-                'Admin điền thông tin hạng phòng mới ở khung bên trái và bấm "Tạo loại phòng".',
+                'Admin điền thông tin hạng phòng mới và bấm lưu để tạo/cập nhật bảng giá chuẩn.',
                 'Lễ tân tra cứu nhanh đơn giá niêm yết và số khách tối đa của từng hạng phòng ở bảng danh sách.'
             ],
             tip: 'Cần tạo ít nhất 1 Loại phòng trước khi thêm các số phòng cụ thể trong mục Quản lý danh mục phòng.',
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
-                { selector: '.page-banner', title: 'Bảng giá niêm yết theo hạng phòng', text: 'Đơn giá cấu hình tại đây sẽ tự động áp dụng khi Lễ tân làm thủ tục Đặt phòng và Nhận phòng.' },
+                { selector: '.lp-hero', title: 'Bảng giá niêm yết theo hạng phòng', text: 'Đơn giá cấu hình tại đây sẽ tự động áp dụng khi Lễ tân làm thủ tục Đặt phòng và Nhận phòng.' },
                 { selector: '.table-responsive', title: 'Danh sách hạng phòng & 4 khung giá', text: 'Hiển thị rõ Giá giờ, Giá qua đêm, Giá ngày, Phụ thu quá giờ và số khách tối đa.' }
             ]
         },
         'dichvu:index': {
             title: 'Danh Mục Dịch Vụ & Phụ Thu',
             role: 'Admin (Quản lý) & Lễ tân (Tra cứu)',
-            summary: 'Quản lý bảng giá đồ uống, ăn nhẹ, giặt ủi và phụ thu để Lễ tân chọn nhanh chính xác khi ghi vào Folio.',
+            summary: 'Quản lý bảng giá đồ uống, ăn nhẹ, giặt ủi và phụ thu để Lễ tân chọn nhanh chính xác khi ghi vào Phiếu tính tiền.',
             steps: [
                 'Admin thêm mặt hàng/dịch vụ mới theo nhóm, đơn vị tính và đơn giá niêm yết.',
                 'Khi mặt hàng tạm hết hoặc ngừng bán, chuyển trạng thái sang "Ngưng hoạt động".'
             ],
-            tip: 'Chuẩn hóa danh mục dịch vụ giúp Lễ tân thao tác nhanh và tránh nhập nhầm đơn giá trên Folio.',
+            tip: 'Chuẩn hóa danh mục dịch vụ giúp Lễ tân thao tác nhanh và tránh nhập nhầm đơn giá trên Phiếu tính tiền.',
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
-                { selector: '.page-banner', title: 'Danh mục hàng hóa & dịch vụ phòng', text: 'Cung cấp dữ liệu chọn nhanh trong màn hình Phiếu tính tiền (Folio).' },
+                { selector: '.dv-hero', title: 'Danh mục hàng hóa & dịch vụ phòng', text: 'Cung cấp dữ liệu chọn nhanh trong màn hình Phiếu tính tiền.' },
                 { selector: '.table-responsive', title: 'Bảng giá dịch vụ niêm yết', text: 'Tra cứu hoặc cập nhật đơn giá theo nhóm Đồ uống & Ăn nhẹ, Giặt ủi và Phụ thu.' }
             ]
         },
         'nhatky:index': {
             title: 'Nhật Ký Hoạt Động Hệ Thống',
             role: 'Chỉ Admin',
-            summary: 'Lưu vết kiểm toán (Audit Log) bất biến cho mọi thao tác nhạy cảm về đặt phòng, lưu trú, thu hoàn tiền và điều chỉnh doanh thu.',
+            summary: 'Lưu vết kiểm toán (Audit Log) bất biến cho mọi thao tác nhạy cảm về đặt phòng, lưu trú, thu hoàn tiền, biên lai và điều chỉnh doanh thu.',
             steps: [
-                'Chọn khoảng ngày, Phân hệ (Đặt phòng, Lưu trú, Chi phí & Điều chỉnh, Thu/Hoàn tiền, Ca thu ngân) hoặc tên nhân viên.',
-                'Kiểm tra các dòng nhãn đỏ (HuyDatPhong, HoanTien, DieuChinhDoanhThu) để rà soát các giao dịch nhạy cảm.'
+                'Chọn khoảng ngày, Phân hệ (Đặt phòng, Lưu trú, Chi phí & Điều chỉnh, Thu/Hoàn tiền, Ca thu ngân...) hoặc tên nhân viên.',
+                'Kiểm tra các dòng nhãn đỏ (HuyDatPhong, HoanTien, DieuChinhDoanhThu, HuyHoaDonTaiChinh) để rà soát các giao dịch nhạy cảm.'
             ],
             tip: 'Dữ liệu nhật ký chỉ cho phép tra cứu, không ai có quyền chỉnh sửa hay xóa bỏ lịch sử đã ghi.',
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
                 { selector: 'form.row.g-2', title: 'Bộ lọc truy vết đa chiều', text: 'Lọc chính xác theo thời gian, phân hệ nghiệp vụ, tài khoản nhân viên thực hiện và từ khóa nội dung.' },
-                { selector: '.table-responsive', title: 'Dòng thời gian hành động bất biến', text: 'Các thao tác nhạy cảm như Hoàn tiền, Hủy đặt phòng, Điều chỉnh doanh thu được tô nổi bật màu đỏ.' }
+                { selector: '.table-responsive', title: 'Dòng thời gian hành động bất biến', text: 'Các thao tác nhạy cảm như Hoàn tiền, Hủy đặt phòng, Điều chỉnh doanh thu được tô nổi bật.' }
             ]
         },
         'account:changepassword': {
@@ -310,8 +367,8 @@
         role: 'Nhân viên hệ thống',
         summary: 'Sử dụng thanh menu bên trái để chuyển phân hệ, thanh lọc phía trên bảng để tra cứu dữ liệu và các nút màu nổi bật để thực hiện thao tác chính.',
         steps: [
-            'Kiểm tra tiêu đề trang (khung xanh dương trên cùng) để xác nhận phân hệ và các nút tạo mới nhanh.',
-            'Sử dụng các ô tìm kiếm / bộ lọc ngay đầu bảng để thu hẹp dữ liệu cần xử lý.',
+            'Kiểm tra tiêu đề trang để xác nhận phân hệ và các nút thao tác chính.',
+            'Sử dụng các ô tìm kiếm / bộ lọc ngay đầu trang để thu hẹp dữ liệu cần xử lý.',
             'Mở Sổ tay Hướng dẫn đầy đủ nếu cần tra cứu quy trình phối hợp liên bộ phận.'
         ],
         tip: 'Mọi thông báo kết quả thành công hoặc cảnh báo lỗi đều hiển thị ở góc trên bên phải màn hình.',
@@ -319,7 +376,7 @@
         tour: [
             { selector: '.app-sidebar', title: 'Menu điều hướng chính', text: 'Chọn các phân hệ chức năng phù hợp với vai trò được phân quyền của bạn.' },
             { selector: '.app-navbar', title: 'Thanh tác vụ trên cùng', text: 'Thu gọn menu, mở Trợ giúp nhanh (Alt + H), đổi mật khẩu hoặc đăng xuất ca làm việc.' },
-            { selector: '.page-banner, .app-content', title: 'Khu vực làm việc chính', text: 'Thực hiện tra cứu, cập nhật trạng thái và xử lý nghiệp vụ trên dữ liệu thời gian thực.' }
+            { selector: '.app-content', title: 'Khu vực làm việc chính', text: 'Thực hiện tra cứu, cập nhật trạng thái và xử lý nghiệp vụ trên dữ liệu thời gian thực.' }
         ]
     };
 
