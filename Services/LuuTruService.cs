@@ -970,7 +970,7 @@ public sealed class LuuTruService : ILuuTruService
         var tienPhong = roomLines.Sum(x => x.ThanhTien ?? ((x.SoLuong ?? 1m) * (x.DonGia ?? 0m)));
         var donGiaPhong = roomLines.LastOrDefault()?.DonGia ?? luuTru.DonGiaApDung ?? 0m;
         var tienDichVuKhac = phieu.TongChiPhi - tienPhong;
-        var hoaDon = await _hoaDons.GetItemAsync(phieuId, cancellationToken: cancellationToken);
+        var hoaDon = await _hoaDons.GetItemHoaDonTaiChinhAsync(phieuId, cancellationToken: cancellationToken);
 
         return Result<CheckOutPreviewViewModel>.Ok(new CheckOutPreviewViewModel(
             LuuTruId: luuTru.LuuTruId.Value,

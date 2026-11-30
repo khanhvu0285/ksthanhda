@@ -49,7 +49,44 @@ public sealed class PhieuTinhTienRepository : SharedFunctions, IPhieuTinhTienRep
             if (!await reader.ReadAsync(cancellationToken))
                 return null;
 
-            return ReadPhieuTinhTien(reader);
+            return new PhieuTinhTien
+            {
+                PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
+                    ? (reader["PhieuTinhTienId"] is Guid g ? g : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
+                    : null,
+                LuuTruId = HasColumn(reader, "LuuTruId") && reader["LuuTruId"] != DBNull.Value
+                    ? (reader["LuuTruId"] is Guid lt ? lt : Guid.Parse(reader["LuuTruId"].ToString()!))
+                    : null,
+                PhongId = HasColumn(reader, "PhongId") && reader["PhongId"] != DBNull.Value
+                    ? (reader["PhongId"] is Guid p ? p : Guid.Parse(reader["PhongId"].ToString()!))
+                    : null,
+                SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
+                    ? reader["SoPhong"].ToString()
+                    : null,
+                Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                    ? Convert.ToInt32(reader["Tang"])
+                    : null,
+                TenKhachHang = HasColumn(reader, "TenKhachHang") && reader["TenKhachHang"] != DBNull.Value
+                    ? reader["TenKhachHang"].ToString()
+                    : null,
+                CoXuatHoaDon = HasColumn(reader, "CoXuatHoaDon") && reader["CoXuatHoaDon"] != DBNull.Value
+                    && Convert.ToBoolean(reader["CoXuatHoaDon"]),
+                NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
+                    ? Convert.ToDateTime(reader["NgayNghiepVu"])
+                    : null,
+                TrangThai = HasColumn(reader, "TrangThai") && reader["TrangThai"] != DBNull.Value
+                    ? Convert.ToInt32(reader["TrangThai"])
+                    : null,
+                GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
+                    ? reader["GhiChu"].ToString()
+                    : null,
+                TongChiPhi = HasColumn(reader, "TongChiPhi") && reader["TongChiPhi"] != DBNull.Value
+                    ? Convert.ToDecimal(reader["TongChiPhi"])
+                    : 0m,
+                TongDaThu = HasColumn(reader, "TongDaThu") && reader["TongDaThu"] != DBNull.Value
+                    ? Convert.ToDecimal(reader["TongDaThu"])
+                    : 0m
+            };
         }
         finally
         {
@@ -87,7 +124,44 @@ public sealed class PhieuTinhTienRepository : SharedFunctions, IPhieuTinhTienRep
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
-                list.Add(ReadPhieuTinhTien(reader));
+                list.Add(new PhieuTinhTien
+                {
+                    PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
+                        ? (reader["PhieuTinhTienId"] is Guid g ? g : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
+                        : null,
+                    LuuTruId = HasColumn(reader, "LuuTruId") && reader["LuuTruId"] != DBNull.Value
+                        ? (reader["LuuTruId"] is Guid lt ? lt : Guid.Parse(reader["LuuTruId"].ToString()!))
+                        : null,
+                    PhongId = HasColumn(reader, "PhongId") && reader["PhongId"] != DBNull.Value
+                        ? (reader["PhongId"] is Guid p ? p : Guid.Parse(reader["PhongId"].ToString()!))
+                        : null,
+                    SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
+                        ? reader["SoPhong"].ToString()
+                        : null,
+                    Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+                        ? Convert.ToInt32(reader["Tang"])
+                        : null,
+                    TenKhachHang = HasColumn(reader, "TenKhachHang") && reader["TenKhachHang"] != DBNull.Value
+                        ? reader["TenKhachHang"].ToString()
+                        : null,
+                    CoXuatHoaDon = HasColumn(reader, "CoXuatHoaDon") && reader["CoXuatHoaDon"] != DBNull.Value
+                        && Convert.ToBoolean(reader["CoXuatHoaDon"]),
+                    NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
+                        ? Convert.ToDateTime(reader["NgayNghiepVu"])
+                        : null,
+                    TrangThai = HasColumn(reader, "TrangThai") && reader["TrangThai"] != DBNull.Value
+                        ? Convert.ToInt32(reader["TrangThai"])
+                        : null,
+                    GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
+                        ? reader["GhiChu"].ToString()
+                        : null,
+                    TongChiPhi = HasColumn(reader, "TongChiPhi") && reader["TongChiPhi"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["TongChiPhi"])
+                        : 0m,
+                    TongDaThu = HasColumn(reader, "TongDaThu") && reader["TongDaThu"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["TongDaThu"])
+                        : 0m
+                });
             }
 
             return list;
@@ -157,45 +231,6 @@ public sealed class PhieuTinhTienRepository : SharedFunctions, IPhieuTinhTienRep
             cancellationToken: cancellationToken);
     }
 
-    private static PhieuTinhTien ReadPhieuTinhTien(SqlDataReader reader) => new()
-    {
-        PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
-            ? (reader["PhieuTinhTienId"] is Guid g ? g : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
-            : null,
-        LuuTruId = HasColumn(reader, "LuuTruId") && reader["LuuTruId"] != DBNull.Value
-            ? (reader["LuuTruId"] is Guid lt ? lt : Guid.Parse(reader["LuuTruId"].ToString()!))
-            : null,
-        PhongId = HasColumn(reader, "PhongId") && reader["PhongId"] != DBNull.Value
-            ? (reader["PhongId"] is Guid p ? p : Guid.Parse(reader["PhongId"].ToString()!))
-            : null,
-        SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
-            ? reader["SoPhong"].ToString()
-            : null,
-        Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
-            ? Convert.ToInt32(reader["Tang"])
-            : null,
-        TenKhachHang = HasColumn(reader, "TenKhachHang") && reader["TenKhachHang"] != DBNull.Value
-            ? reader["TenKhachHang"].ToString()
-            : null,
-        CoXuatHoaDon = HasColumn(reader, "CoXuatHoaDon") && reader["CoXuatHoaDon"] != DBNull.Value
-            && Convert.ToBoolean(reader["CoXuatHoaDon"]),
-        NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
-            ? Convert.ToDateTime(reader["NgayNghiepVu"])
-            : null,
-        TrangThai = HasColumn(reader, "TrangThai") && reader["TrangThai"] != DBNull.Value
-            ? Convert.ToInt32(reader["TrangThai"])
-            : null,
-        GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
-            ? reader["GhiChu"].ToString()
-            : null,
-        TongChiPhi = HasColumn(reader, "TongChiPhi") && reader["TongChiPhi"] != DBNull.Value
-            ? Convert.ToDecimal(reader["TongChiPhi"])
-            : 0m,
-        TongDaThu = HasColumn(reader, "TongDaThu") && reader["TongDaThu"] != DBNull.Value
-            ? Convert.ToDecimal(reader["TongDaThu"])
-            : 0m
-    };
-
     #endregion
 
     #region ChiTietPhieuTinhTien
@@ -229,7 +264,54 @@ public sealed class PhieuTinhTienRepository : SharedFunctions, IPhieuTinhTienRep
             if (!await reader.ReadAsync(cancellationToken))
                 return null;
 
-            return ReadChiTietPhieuTinhTien(reader);
+            return new ChiTietPhieuTinhTien
+            {
+                ChiTietPhieuTinhTienId = HasColumn(reader, "ChiTietPhieuTinhTienId") && reader["ChiTietPhieuTinhTienId"] != DBNull.Value
+                    ? (reader["ChiTietPhieuTinhTienId"] is Guid g ? g : Guid.Parse(reader["ChiTietPhieuTinhTienId"].ToString()!))
+                    : null,
+                PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
+                    ? (reader["PhieuTinhTienId"] is Guid p ? p : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
+                    : null,
+                LoaiDong = HasColumn(reader, "LoaiDong") && reader["LoaiDong"] != DBNull.Value
+                    ? Convert.ToInt32(reader["LoaiDong"])
+                    : null,
+                DichVuId = HasColumn(reader, "DichVuId") && reader["DichVuId"] != DBNull.Value
+                    ? (reader["DichVuId"] is Guid dv ? dv : Guid.Parse(reader["DichVuId"].ToString()!))
+                    : null,
+                TenDichVu = HasColumn(reader, "TenDichVu") && reader["TenDichVu"] != DBNull.Value
+                    ? reader["TenDichVu"].ToString()
+                    : null,
+                DonViTinh = HasColumn(reader, "DonViTinh") && reader["DonViTinh"] != DBNull.Value
+                    ? reader["DonViTinh"].ToString()
+                    : null,
+                NhomDichVu = HasColumn(reader, "NhomDichVu") && reader["NhomDichVu"] != DBNull.Value
+                    ? Convert.ToInt32(reader["NhomDichVu"])
+                    : null,
+                DienGiai = HasColumn(reader, "DienGiai") && reader["DienGiai"] != DBNull.Value
+                    ? reader["DienGiai"].ToString()
+                    : null,
+                SoLuong = HasColumn(reader, "SoLuong") && reader["SoLuong"] != DBNull.Value
+                    ? Convert.ToDecimal(reader["SoLuong"])
+                    : null,
+                DonGia = HasColumn(reader, "DonGia") && reader["DonGia"] != DBNull.Value
+                    ? Convert.ToDecimal(reader["DonGia"])
+                    : null,
+                ThanhTien = HasColumn(reader, "ThanhTien") && reader["ThanhTien"] != DBNull.Value
+                    ? Convert.ToDecimal(reader["ThanhTien"])
+                    : null,
+                LyDoDieuChinh = HasColumn(reader, "LyDoDieuChinh") && reader["LyDoDieuChinh"] != DBNull.Value
+                    ? reader["LyDoDieuChinh"].ToString()
+                    : null,
+                NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
+                    ? Convert.ToDateTime(reader["NgayNghiepVu"])
+                    : null,
+                CreateBy = HasColumn(reader, "CreateBy") && reader["CreateBy"] != DBNull.Value
+                    ? reader["CreateBy"].ToString()
+                    : null,
+                CreateDate = HasColumn(reader, "CreateDate") && reader["CreateDate"] != DBNull.Value
+                    ? Convert.ToDateTime(reader["CreateDate"])
+                    : null
+            };
         }
         finally
         {
@@ -265,7 +347,54 @@ public sealed class PhieuTinhTienRepository : SharedFunctions, IPhieuTinhTienRep
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
-                list.Add(ReadChiTietPhieuTinhTien(reader));
+                list.Add(new ChiTietPhieuTinhTien
+                {
+                    ChiTietPhieuTinhTienId = HasColumn(reader, "ChiTietPhieuTinhTienId") && reader["ChiTietPhieuTinhTienId"] != DBNull.Value
+                        ? (reader["ChiTietPhieuTinhTienId"] is Guid g ? g : Guid.Parse(reader["ChiTietPhieuTinhTienId"].ToString()!))
+                        : null,
+                    PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
+                        ? (reader["PhieuTinhTienId"] is Guid p ? p : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
+                        : null,
+                    LoaiDong = HasColumn(reader, "LoaiDong") && reader["LoaiDong"] != DBNull.Value
+                        ? Convert.ToInt32(reader["LoaiDong"])
+                        : null,
+                    DichVuId = HasColumn(reader, "DichVuId") && reader["DichVuId"] != DBNull.Value
+                        ? (reader["DichVuId"] is Guid dv ? dv : Guid.Parse(reader["DichVuId"].ToString()!))
+                        : null,
+                    TenDichVu = HasColumn(reader, "TenDichVu") && reader["TenDichVu"] != DBNull.Value
+                        ? reader["TenDichVu"].ToString()
+                        : null,
+                    DonViTinh = HasColumn(reader, "DonViTinh") && reader["DonViTinh"] != DBNull.Value
+                        ? reader["DonViTinh"].ToString()
+                        : null,
+                    NhomDichVu = HasColumn(reader, "NhomDichVu") && reader["NhomDichVu"] != DBNull.Value
+                        ? Convert.ToInt32(reader["NhomDichVu"])
+                        : null,
+                    DienGiai = HasColumn(reader, "DienGiai") && reader["DienGiai"] != DBNull.Value
+                        ? reader["DienGiai"].ToString()
+                        : null,
+                    SoLuong = HasColumn(reader, "SoLuong") && reader["SoLuong"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["SoLuong"])
+                        : null,
+                    DonGia = HasColumn(reader, "DonGia") && reader["DonGia"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["DonGia"])
+                        : null,
+                    ThanhTien = HasColumn(reader, "ThanhTien") && reader["ThanhTien"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["ThanhTien"])
+                        : null,
+                    LyDoDieuChinh = HasColumn(reader, "LyDoDieuChinh") && reader["LyDoDieuChinh"] != DBNull.Value
+                        ? reader["LyDoDieuChinh"].ToString()
+                        : null,
+                    NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
+                        ? Convert.ToDateTime(reader["NgayNghiepVu"])
+                        : null,
+                    CreateBy = HasColumn(reader, "CreateBy") && reader["CreateBy"] != DBNull.Value
+                        ? reader["CreateBy"].ToString()
+                        : null,
+                    CreateDate = HasColumn(reader, "CreateDate") && reader["CreateDate"] != DBNull.Value
+                        ? Convert.ToDateTime(reader["CreateDate"])
+                        : null
+                });
             }
 
             return list;
@@ -370,55 +499,6 @@ public sealed class PhieuTinhTienRepository : SharedFunctions, IPhieuTinhTienRep
             defaultErrorMessage: "Lỗi cơ sở dữ liệu khi xóa chi tiết phiếu tính tiền.",
             cancellationToken: cancellationToken);
     }
-
-    private static ChiTietPhieuTinhTien ReadChiTietPhieuTinhTien(SqlDataReader reader) => new()
-    {
-        ChiTietPhieuTinhTienId = HasColumn(reader, "ChiTietPhieuTinhTienId") && reader["ChiTietPhieuTinhTienId"] != DBNull.Value
-            ? (reader["ChiTietPhieuTinhTienId"] is Guid g ? g : Guid.Parse(reader["ChiTietPhieuTinhTienId"].ToString()!))
-            : null,
-        PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
-            ? (reader["PhieuTinhTienId"] is Guid p ? p : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
-            : null,
-        LoaiDong = HasColumn(reader, "LoaiDong") && reader["LoaiDong"] != DBNull.Value
-            ? Convert.ToInt32(reader["LoaiDong"])
-            : null,
-        DichVuId = HasColumn(reader, "DichVuId") && reader["DichVuId"] != DBNull.Value
-            ? (reader["DichVuId"] is Guid dv ? dv : Guid.Parse(reader["DichVuId"].ToString()!))
-            : null,
-        TenDichVu = HasColumn(reader, "TenDichVu") && reader["TenDichVu"] != DBNull.Value
-            ? reader["TenDichVu"].ToString()
-            : null,
-        DonViTinh = HasColumn(reader, "DonViTinh") && reader["DonViTinh"] != DBNull.Value
-            ? reader["DonViTinh"].ToString()
-            : null,
-        NhomDichVu = HasColumn(reader, "NhomDichVu") && reader["NhomDichVu"] != DBNull.Value
-            ? Convert.ToInt32(reader["NhomDichVu"])
-            : null,
-        DienGiai = HasColumn(reader, "DienGiai") && reader["DienGiai"] != DBNull.Value
-            ? reader["DienGiai"].ToString()
-            : null,
-        SoLuong = HasColumn(reader, "SoLuong") && reader["SoLuong"] != DBNull.Value
-            ? Convert.ToDecimal(reader["SoLuong"])
-            : null,
-        DonGia = HasColumn(reader, "DonGia") && reader["DonGia"] != DBNull.Value
-            ? Convert.ToDecimal(reader["DonGia"])
-            : null,
-        ThanhTien = HasColumn(reader, "ThanhTien") && reader["ThanhTien"] != DBNull.Value
-            ? Convert.ToDecimal(reader["ThanhTien"])
-            : null,
-        LyDoDieuChinh = HasColumn(reader, "LyDoDieuChinh") && reader["LyDoDieuChinh"] != DBNull.Value
-            ? reader["LyDoDieuChinh"].ToString()
-            : null,
-        NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
-            ? Convert.ToDateTime(reader["NgayNghiepVu"])
-            : null,
-        CreateBy = HasColumn(reader, "CreateBy") && reader["CreateBy"] != DBNull.Value
-            ? reader["CreateBy"].ToString()
-            : null,
-        CreateDate = HasColumn(reader, "CreateDate") && reader["CreateDate"] != DBNull.Value
-            ? Convert.ToDateTime(reader["CreateDate"])
-            : null
-    };
 
     #endregion
 

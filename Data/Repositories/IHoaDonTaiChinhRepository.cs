@@ -6,13 +6,13 @@ namespace Hotel.Data.Repositories;
 
 public interface IHoaDonTaiChinhRepository
 {
-    Task<HoaDonTaiChinh?> GetItemAsync(
+    Task<HoaDonTaiChinh?> GetItemHoaDonTaiChinhAsync(
         Guid keyId,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<HoaDonTaiChinh>> GetListAsync(
+    Task<IReadOnlyList<HoaDonTaiChinh>> GetListHoaDonTaiChinhAsync(
         DateTime? tuNgay = null,
         DateTime? denNgay = null,
         int? trangThai = null,
@@ -21,19 +21,19 @@ public interface IHoaDonTaiChinhRepository
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<Result<Guid>> CreateItemAsync(
+    Task<Result<Guid>> CreateItemHoaDonTaiChinhAsync(
         HoaDonTaiChinh item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<Result> UpdateItemAsync(
+    Task<Result> UpdateItemHoaDonTaiChinhAsync(
         HoaDonTaiChinh item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<Result> HuyItemAsync(
+    Task<Result> HuyItemHoaDonTaiChinhAsync(
         Guid hoaDonTaiChinhId,
         string lyDoHuy,
         string currentUser,

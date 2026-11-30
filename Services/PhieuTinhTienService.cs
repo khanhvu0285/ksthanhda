@@ -191,7 +191,7 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
         var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
-        var hoaDon = await _hoaDons.GetItemAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
+        var hoaDon = await _hoaDons.GetItemHoaDonTaiChinhAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
 
         return Result<PhieuTinhTienDetailViewModel>.Ok(new PhieuTinhTienDetailViewModel
         {

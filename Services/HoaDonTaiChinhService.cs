@@ -50,7 +50,7 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
             return Result<HoaDonTaiChinhIndexViewModel>.Fail(403, "Bạn không có quyền xem danh sách hóa đơn tài chính.");
         }
 
-        var items = await _hoaDons.GetListAsync(tuNgay, denNgay, trangThaiFilter, tuKhoa, cancellationToken: cancellationToken);
+        var items = await _hoaDons.GetListHoaDonTaiChinhAsync(tuNgay, denNgay, trangThaiFilter, tuKhoa, cancellationToken: cancellationToken);
         var activePhieuIds = items
             .Where(h => h.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc && h.PhieuTinhTienId.HasValue)
             .Select(h => h.PhieuTinhTienId!.Value)
@@ -89,7 +89,7 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
             return Result<HoaDonTaiChinhDetailViewModel>.Fail(400, "Mã hóa đơn / phiếu tính tiền không hợp lệ.");
         }
 
-        var hd = await _hoaDons.GetItemAsync(keyId, cancellationToken: cancellationToken);
+        var hd = await _hoaDons.GetItemHoaDonTaiChinhAsync(keyId, cancellationToken: cancellationToken);
         PhieuTinhTien? phieu = null;
         if (hd?.PhieuTinhTienId is not null)
         {
@@ -100,7 +100,7 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
             phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(keyId, cancellationToken: cancellationToken);
             if (phieu?.PhieuTinhTienId is not null)
             {
-                hd = await _hoaDons.GetItemAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
+                hd = await _hoaDons.GetItemHoaDonTaiChinhAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
             }
         }
 
@@ -227,14 +227,14 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
 
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
 
-        var hd = await _hoaDons.GetItemAsync(model.HoaDonTaiChinhId, tx.Transaction, tx.Connection, cancellationToken);
+        var hd = await _hoaDons.GetItemHoaDonTaiChinhAsync(model.HoaDonTaiChinhId, tx.Transaction, tx.Connection, cancellationToken);
         if (hd is null)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result.Fail(404, "Không tìm thấy hóa đơn tài chính.");
+            return Result.Fail(404, "Không tìm thấy biên lai.");
         }
 
-        var res = await _hoaDons.HuyItemAsync(
+        var res = await _hoaDons.HuyItemHoaDonTaiChinhAsync(
             model.HoaDonTaiChinhId,
             model.LyDoHuy,
             currentUser,
@@ -291,10 +291,10 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
         const decimal zeroVatRate = 0m;
         var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
 
-        var existing = await _hoaDons.GetItemAsync(phieuTinhTienId, transaction, connection, cancellationToken);
+        var existing = await _hoaDons.GetItemHoaDonTaiChinhAsync(phieuTinhTienId, transaction, connection, cancellationToken);
         if (existing is not null && existing.HoaDonTaiChinhId.HasValue && existing.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc)
         {
-            var updRes = await _hoaDons.UpdateItemAsync(
+            var updRes = await _hoaDons.UpdateItemHoaDonTaiChinhAsync(
                 new HoaDonTaiChinh
                 {
                     HoaDonTaiChinhId = existing.HoaDonTaiChinhId.Value,
@@ -334,7 +334,7 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
             return Result<Guid>.Ok(existing.HoaDonTaiChinhId.Value, updRes.Message ?? "Đã cập nhật thông tin xuất hóa đơn.");
         }
 
-        var createRes = await _hoaDons.CreateItemAsync(
+        var createRes = await _hoaDons.CreateItemHoaDonTaiChinhAsync(
             new HoaDonTaiChinh
             {
                 PhieuTinhTienId = phieuTinhTienId,
