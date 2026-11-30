@@ -78,6 +78,7 @@ public class DatPhongRoomOption
     public string SoPhong { get; set; } = string.Empty;
     public int Tang { get; set; }
     public string TenLoaiPhong { get; set; } = string.Empty;
+    public int TrangThaiPhong { get; set; }
     public string TrangThaiText { get; set; } = string.Empty;
     public int SoKhachToiDa { get; set; } = 2;
     public decimal GiaGio { get; set; }

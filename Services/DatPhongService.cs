@@ -109,6 +109,7 @@ public sealed class DatPhongService : IDatPhongService
                 SoPhong = p.SoPhong ?? string.Empty,
                 Tang = p.Tang ?? 0,
                 TenLoaiPhong = lp?.TenLoaiPhong ?? p.TenLoaiPhong ?? "Phòng tiêu chuẩn",
+                TrangThaiPhong = p.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong,
                 TrangThaiText = EnumExtensions.GetTrangThaiPhongDescription(p.TrangThaiPhong),
                 SoKhachToiDa = lp?.SoKhachToiDa is > 0 ? lp.SoKhachToiDa.Value : 2,
                 GiaGio = lp?.GiaGio ?? 0m,

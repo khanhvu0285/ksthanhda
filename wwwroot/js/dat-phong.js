@@ -32,52 +32,182 @@
         });
     }
 
-    const dpPhongIds = document.getElementById('dpPhongIds');
+    const dpRoomGrid = document.getElementById('dpRoomGrid');
+    const dpRoomChecks = dpRoomGrid ? Array.from(dpRoomGrid.querySelectorAll('.dp-pick-check')) : [];
+    const dpRoomCards = dpRoomGrid ? Array.from(dpRoomGrid.querySelectorAll('.dp-pick-room')) : [];
+    const dpRoomSearchInput = document.getElementById('dpRoomSearchInput');
+    const dpRoomFilterTabs = document.getElementById('dpRoomFilterTabs');
+    const dpRoomFilterEmpty = document.getElementById('dpRoomFilterEmpty');
+    const dpPickedCountBadge = document.getElementById('dpPickedCountBadge');
+    const dpClearRoomsBtn = document.getElementById('dpClearRoomsBtn');
     const dpHinhThuc = document.getElementById('dpHinhThucThue');
     const dpSoNguoi = document.getElementById('dpSoNguoiDuKien');
     const dpSummary = document.getElementById('dpRoomSummary');
 
+    let activeRoomFilter = 'all';
+
+    function normalizeText(str) {
+        return String(str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .trim();
+    }
+
+    function getUnitUnitSuffix(ht) {
+        if (ht === '1') return '/giờ';
+        if (ht === '2') return '/đêm';
+        return '/ngày';
+    }
+
+    function getPriceByMode(el, ht) {
+        if (ht === '1') return Number(el.dataset.giagio || 0);
+        if (ht === '2') return Number(el.dataset.giaquadem || 0);
+        return Number(el.dataset.giangay || 0);
+    }
+
+    function refreshRoomCardPrices() {
+        const ht = dpHinhThuc ? dpHinhThuc.value : '3';
+        const suffix = getUnitUnitSuffix(ht);
+        dpRoomCards.forEach(function (card) {
+            const check = card.querySelector('.dp-pick-check');
+            const priceEl = card.querySelector('[data-role="room-price"]');
+            if (!check || !priceEl) return;
+            const price = getPriceByMode(check, ht);
+            priceEl.textContent = price.toLocaleString('vi-VN') + ' đ' + suffix;
+        });
+    }
+
+    function filterRoomCards() {
+        if (!dpRoomGrid) return;
+        const keyword = normalizeText(dpRoomSearchInput ? dpRoomSearchInput.value : '');
+        let visibleCount = 0;
+
+        dpRoomCards.forEach(function (card) {
+            const matchesFilter = activeRoomFilter === 'all'
+                || (activeRoomFilter === 'ready' && card.dataset.ready === '1')
+                || (activeRoomFilter.startsWith('floor-') && ('floor-' + card.dataset.floor) === activeRoomFilter);
+
+            const searchText = normalizeText(card.dataset.search || '');
+            const matchesKeyword = !keyword || searchText.indexOf(keyword) !== -1;
+            const visible = matchesFilter && matchesKeyword;
+
+            card.classList.toggle('d-none', !visible);
+            if (visible) visibleCount++;
+        });
+
+        if (dpRoomFilterEmpty) {
+            dpRoomFilterEmpty.classList.toggle('d-none', visibleCount > 0);
+        }
+        dpRoomGrid.classList.toggle('d-none', visibleCount === 0);
+    }
+
     function getSelectionCapacityAndTotal() {
-        if (!dpPhongIds) return { count: 0, maxGuests: 0, totalUnitPrice: 0 };
         const ht = dpHinhThuc ? dpHinhThuc.value : '3';
         let maxGuests = 0;
         let totalUnitPrice = 0;
-        const selected = Array.from(dpPhongIds.selectedOptions || []);
-        selected.forEach(function (opt) {
-            maxGuests += Number(opt.dataset.maxguests || 2);
-            const price = ht === '1'
-                ? Number(opt.dataset.giagio || 0)
-                : (ht === '2' ? Number(opt.dataset.giaquadem || 0) : Number(opt.dataset.giangay || 0));
-            totalUnitPrice += price;
+        const labels = [];
+
+        dpRoomChecks.forEach(function (chk) {
+            const card = chk.closest('.dp-pick-room');
+            if (card) card.classList.toggle('is-selected', chk.checked);
+            if (!chk.checked) return;
+
+            maxGuests += Number(chk.dataset.maxguests || 2);
+            totalUnitPrice += getPriceByMode(chk, ht);
+            if (chk.dataset.roomlabel) labels.push(chk.dataset.roomlabel);
         });
-        return { count: selected.length, maxGuests: maxGuests, totalUnitPrice: totalUnitPrice };
+
+        return { count: labels.length, maxGuests: maxGuests, totalUnitPrice: totalUnitPrice, labels: labels };
     }
 
     function updateBookingSummary() {
+        refreshRoomCardPrices();
         const info = getSelectionCapacityAndTotal();
         if (dpSoNguoi) {
             dpSoNguoi.max = '50';
         }
+
+        if (dpPickedCountBadge) {
+            dpPickedCountBadge.classList.toggle('d-none', info.count === 0);
+            dpPickedCountBadge.textContent = 'Đã chọn ' + info.count + ' phòng';
+        }
+        if (dpClearRoomsBtn) {
+            dpClearRoomsBtn.classList.toggle('d-none', info.count === 0);
+        }
+
         if (!dpSummary) return;
         if (info.count === 0) {
-            dpSummary.className = 'form-text small text-muted';
-            dpSummary.textContent = 'Chọn phòng để xem sức chứa tối đa và đơn giá dự kiến.';
+            dpSummary.className = 'dp-room-summary mt-auto';
+            dpSummary.textContent = 'Chọn phòng để xem sức chứa tiêu chuẩn và tổng đơn giá dự kiến.';
             return;
         }
+
+        const ht = dpHinhThuc ? dpHinhThuc.value : '3';
         const htLabel = dpHinhThuc && dpHinhThuc.options[dpHinhThuc.selectedIndex]
             ? dpHinhThuc.options[dpHinhThuc.selectedIndex].text.toLowerCase()
             : 'theo ngày';
         const guestCount = dpSoNguoi ? Number(dpSoNguoi.value || 1) : 1;
         const over = guestCount > info.maxGuests;
-        dpSummary.className = over ? 'form-text small text-danger fw-semibold' : 'form-text small text-primary fw-semibold';
-        dpSummary.textContent = 'Đã chọn ' + info.count + ' phòng • Tiêu chuẩn tối đa ' + info.maxGuests
-            + ' khách • Đơn giá (' + htLabel + '): ' + info.totalUnitPrice.toLocaleString('vi-VN') + ' đ'
-            + (over ? (' (Vượt sức chứa tiêu chuẩn!)') : '');
+
+        dpSummary.className = over
+            ? 'dp-room-summary is-warning mt-auto'
+            : 'dp-room-summary is-selected mt-auto';
+
+        dpSummary.innerHTML = '';
+        const chipsWrap = document.createElement('div');
+        chipsWrap.className = 'dp-summary-chips';
+        info.labels.forEach(function (lbl) {
+            const chip = document.createElement('span');
+            chip.className = 'dp-summary-chip';
+            chip.textContent = lbl;
+            chipsWrap.appendChild(chip);
+        });
+        dpSummary.appendChild(chipsWrap);
+
+        const detailLine = document.createElement('div');
+        detailLine.innerHTML = 'Tiêu chuẩn tối đa: <strong>' + info.maxGuests + ' khách</strong> • Tổng đơn giá ('
+            + htLabel + '): <strong>' + info.totalUnitPrice.toLocaleString('vi-VN') + ' đ' + getUnitUnitSuffix(ht) + '</strong>'
+            + (over ? ' — <strong>Vượt sức chứa tiêu chuẩn!</strong>' : '');
+        dpSummary.appendChild(detailLine);
     }
 
-    if (dpPhongIds) dpPhongIds.addEventListener('change', updateBookingSummary);
-    if (dpHinhThuc) dpHinhThuc.addEventListener('change', updateBookingSummary);
+    dpRoomChecks.forEach(function (chk) {
+        chk.addEventListener('change', updateBookingSummary);
+    });
+    if (dpRoomSearchInput) {
+        dpRoomSearchInput.addEventListener('input', filterRoomCards);
+    }
+    if (dpRoomFilterTabs) {
+        dpRoomFilterTabs.querySelectorAll('.dp-floor-tab').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                activeRoomFilter = tab.dataset.filter || 'all';
+                dpRoomFilterTabs.querySelectorAll('.dp-floor-tab').forEach(function (t) {
+                    t.classList.toggle('is-active', t === tab);
+                });
+                filterRoomCards();
+            });
+        });
+    }
+    if (dpClearRoomsBtn) {
+        dpClearRoomsBtn.addEventListener('click', function () {
+            dpRoomChecks.forEach(function (chk) { chk.checked = false; });
+            updateBookingSummary();
+        });
+    }
+
+    if (dpHinhThuc) dpHinhThuc.addEventListener('change', function () {
+        traManuallyEdited = false;
+        applySuggestedCheckout(true);
+        updateBookingSummary();
+    });
     if (dpSoNguoi) dpSoNguoi.addEventListener('input', updateBookingSummary);
+
+    const nhanEl = document.getElementById('dpNgayNhan');
+    const traEl = document.getElementById('dpNgayTra');
+    const traHintEl = document.getElementById('dpNgayTraHint');
+    let traManuallyEdited = false;
 
     function toLocalInputValue(dateObj) {
         const pad = function (n) { return String(n).padStart(2, '0'); };
@@ -85,15 +215,106 @@
             + 'T' + pad(dateObj.getHours()) + ':' + pad(dateObj.getMinutes());
     }
 
+    function parseLocalInputValue(val) {
+        if (!val) return null;
+        const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(val));
+        if (m) {
+            return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), 0, 0);
+        }
+        const dt = new Date(val);
+        return Number.isNaN(dt.getTime()) ? null : dt;
+    }
+
+    function computeSuggestedCheckout(startDt, ht) {
+        if (ht === '1') {
+            return new Date(startDt.getTime() + 2 * 60 * 60 * 1000);
+        }
+        if (ht === '2') {
+            const checkout = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate(), 12, 0, 0, 0);
+            if (startDt.getHours() >= 6) {
+                checkout.setDate(checkout.getDate() + 1);
+            }
+            return checkout;
+        }
+        return new Date(startDt.getTime() + 24 * 60 * 60 * 1000);
+    }
+
+    function updateCheckoutHint() {
+        if (!traHintEl) return;
+        const ht = dpHinhThuc ? dpHinhThuc.value : '3';
+        const startDt = parseLocalInputValue(nhanEl ? nhanEl.value : '');
+        const endDt = parseLocalInputValue(traEl ? traEl.value : '');
+        if (!startDt || !endDt || endDt <= startDt) {
+            traHintEl.textContent = 'Tự gợi ý theo hình thức thuê (có thể chỉnh tay).';
+            return;
+        }
+
+        const diffMs = endDt.getTime() - startDt.getTime();
+        if (ht === '1') {
+            const hours = Math.max(1, Math.ceil(diffMs / (60 * 60 * 1000)));
+            traHintEl.textContent = 'Dự kiến thuê theo giờ: ' + hours + ' giờ (có thể chỉnh tay).';
+            return;
+        }
+        if (ht === '2') {
+            const toBizDay = function (d) {
+                const base = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                if (d.getHours() < 6) base.setDate(base.getDate() - 1);
+                return base;
+            };
+            const nights = Math.max(1, Math.round((toBizDay(endDt) - toBizDay(startDt)) / (24 * 60 * 60 * 1000)));
+            const hh = String(endDt.getHours()).padStart(2, '0');
+            const mm = String(endDt.getMinutes()).padStart(2, '0');
+            traHintEl.textContent = 'Dự kiến qua đêm: ' + nights + ' đêm • Trả ' + hh + ':' + mm + ' (có thể chỉnh tay).';
+            return;
+        }
+        const days = Math.max(1, Math.ceil(diffMs / (24 * 60 * 60 * 1000)));
+        traHintEl.textContent = 'Dự kiến thuê theo ngày: ' + days + ' ngày (có thể chỉnh tay).';
+    }
+
+    function applySuggestedCheckout(forceUpdate) {
+        if (!nhanEl || !traEl) return;
+        const startDt = parseLocalInputValue(nhanEl.value);
+        if (!startDt) return;
+
+        const ht = dpHinhThuc ? dpHinhThuc.value : '3';
+        const currentEnd = parseLocalInputValue(traEl.value);
+        if (forceUpdate || !traManuallyEdited || !currentEnd || currentEnd <= startDt) {
+            traEl.value = toLocalInputValue(computeSuggestedCheckout(startDt, ht));
+        }
+        updateCheckoutHint();
+    }
+
+    if (nhanEl) {
+        nhanEl.addEventListener('change', function () {
+            applySuggestedCheckout(false);
+        });
+    }
+    if (traEl) {
+        traEl.addEventListener('input', function () {
+            traManuallyEdited = true;
+            updateCheckoutHint();
+        });
+        traEl.addEventListener('change', function () {
+            traManuallyEdited = true;
+            updateCheckoutHint();
+        });
+    }
+
     document.querySelectorAll('.js-open-create-datphong').forEach(function (btn) {
         btn.addEventListener('click', function () {
             if (createError) { createError.textContent = ''; createError.classList.add('d-none'); }
+            if (dpRoomSearchInput) dpRoomSearchInput.value = '';
+            activeRoomFilter = 'all';
+            if (dpRoomFilterTabs) {
+                dpRoomFilterTabs.querySelectorAll('.dp-floor-tab').forEach(function (t) {
+                    t.classList.toggle('is-active', t.dataset.filter === 'all');
+                });
+            }
             const now = new Date();
-            const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-            const nhanEl = document.getElementById('dpNgayNhan');
-            const traEl = document.getElementById('dpNgayTra');
+            traManuallyEdited = false;
             if (nhanEl && !nhanEl.value) nhanEl.value = toLocalInputValue(now);
-            if (traEl && !traEl.value) traEl.value = toLocalInputValue(tomorrow);
+            applySuggestedCheckout(true);
+            filterRoomCards();
             updateBookingSummary();
             if (createModal) createModal.show();
         });
@@ -138,10 +359,40 @@
         }
     }
 
+    function showCreateError(msg) {
+        if (!createError) return;
+        createError.textContent = msg;
+        createError.classList.remove('d-none');
+        createError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
     if (createForm) createForm.addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (createError) { createError.textContent = ''; createError.classList.add('d-none'); }
+
         const info = getSelectionCapacityAndTotal();
+        if (info.count === 0) {
+            showCreateError('Vui lòng chọn ít nhất một phòng cần đặt.');
+            return;
+        }
+
+        const startDt = parseLocalInputValue(nhanEl ? nhanEl.value : '');
+        const endDt = parseLocalInputValue(traEl ? traEl.value : '');
+        if (!startDt || !endDt) {
+            showCreateError('Vui lòng chọn đầy đủ ngày nhận và ngày trả dự kiến.');
+            return;
+        }
+        if (endDt < startDt) {
+            showCreateError('Ngày trả dự kiến không được nhỏ hơn ngày nhận dự kiến.');
+            return;
+        }
+
         const guestCount = dpSoNguoi ? Number(dpSoNguoi.value || 1) : 1;
+        if (guestCount < 1 || guestCount > 50) {
+            showCreateError('Số khách dự kiến phải từ 1 đến 50.');
+            return;
+        }
+
         const fd = new FormData(createForm);
         if (info.count > 0 && guestCount > info.maxGuests) {
             const msg = 'Số khách dự kiến (' + guestCount + ' người) vượt quá sức chứa tiêu chuẩn của các phòng đã chọn ('

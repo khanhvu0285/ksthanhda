@@ -31,6 +31,22 @@
         let confirmedOverCapacity = false;
         let confirmPending = false;
         let lastAcceptedCount = 1;
+        let isSwappingPrimary = false;
+        let lastPrimarySnapshot = null;
+
+        function capturePrimarySnapshot() {
+            return {
+                khachHangId: primarySelectEl ? (primarySelectEl.value || '') : '',
+                hoTen: primaryNameInputEl ? primaryNameInputEl.value : '',
+                gioiTinh: primaryGioiTinhInputEl ? primaryGioiTinhInputEl.value : '',
+                namSinh: primaryNamSinhInputEl ? primaryNamSinhInputEl.value : '',
+                ngaySinh: primaryNgaySinhInputEl ? primaryNgaySinhInputEl.value : '',
+                soDienThoai: primarySdtInputEl ? primarySdtInputEl.value : '',
+                soGiayTo: primaryCccdInputEl ? primaryCccdInputEl.value : '',
+                fileTruoc: (primaryFileTruocInputEl && primaryFileTruocInputEl.files && primaryFileTruocInputEl.files[0]) || null,
+                fileSau: (primaryFileSauInputEl && primaryFileSauInputEl.files && primaryFileSauInputEl.files[0]) || null
+            };
+        }
 
         function formatGioiTinhLabel(val) {
             if (val === '1') return 'Nam';
@@ -505,52 +521,58 @@
             const newFileTruoc = g.fileTruoc || null;
             const newFileSau = g.fileSau || null;
 
-            if (primarySelectEl) {
-                Array.from(primarySelectEl.options).forEach(function (opt) {
-                    if (newPrimaryId && opt.value === newPrimaryId) {
-                        opt.disabled = false;
-                        opt.hidden = false;
-                    }
-                });
-                primarySelectEl.value = newPrimaryId;
-            }
-            if (primaryNameInputEl) primaryNameInputEl.value = newPrimaryId ? '' : newName;
-            if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.value = newPrimaryId ? '' : newGioiTinh;
-            if (primaryNamSinhInputEl) primaryNamSinhInputEl.value = newPrimaryId ? '' : newNamSinh;
-            if (primaryNgaySinhInputEl) primaryNgaySinhInputEl.value = newPrimaryId ? '' : newNgaySinh;
-            if (primarySdtInputEl) primarySdtInputEl.value = newPrimaryId ? '' : newSdt;
-            if (primaryCccdInputEl) primaryCccdInputEl.value = newPrimaryId ? '' : newCccd;
-            setInputFile(primaryFileTruocInputEl, newPrimaryId ? null : newFileTruoc);
-            setInputFile(primaryFileSauInputEl, newPrimaryId ? null : newFileSau);
+            isSwappingPrimary = true;
+            try {
+                if (primarySelectEl) {
+                    Array.from(primarySelectEl.options).forEach(function (opt) {
+                        if (newPrimaryId && opt.value === newPrimaryId) {
+                            opt.disabled = false;
+                            opt.hidden = false;
+                        }
+                    });
+                    primarySelectEl.value = newPrimaryId;
+                }
+                if (primaryNameInputEl) primaryNameInputEl.value = newPrimaryId ? '' : newName;
+                if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.value = newPrimaryId ? '' : newGioiTinh;
+                if (primaryNamSinhInputEl) primaryNamSinhInputEl.value = newPrimaryId ? '' : newNamSinh;
+                if (primaryNgaySinhInputEl) primaryNgaySinhInputEl.value = newPrimaryId ? '' : newNgaySinh;
+                if (primarySdtInputEl) primarySdtInputEl.value = newPrimaryId ? '' : newSdt;
+                if (primaryCccdInputEl) primaryCccdInputEl.value = newPrimaryId ? '' : newCccd;
+                setInputFile(primaryFileTruocInputEl, newPrimaryId ? null : newFileTruoc);
+                setInputFile(primaryFileSauInputEl, newPrimaryId ? null : newFileSau);
 
-            if (g.selectEl) {
-                Array.from(g.selectEl.options).forEach(function (opt) {
-                    if (oldPrimaryId && opt.value === oldPrimaryId) {
-                        opt.disabled = false;
-                        opt.hidden = false;
-                    }
-                });
-                g.selectEl.value = oldPrimaryId;
-            }
-            if (g.hoTenEl) g.hoTenEl.value = oldPrimaryId ? '' : oldName;
-            if (g.gioiTinhEl) g.gioiTinhEl.value = oldPrimaryId ? '' : oldGioiTinh;
-            if (g.namSinhEl) g.namSinhEl.value = oldPrimaryId ? '' : oldNamSinh;
-            if (g.ngaySinhEl) g.ngaySinhEl.value = oldPrimaryId ? '' : oldNgaySinh;
-            if (g.sdtEl) g.sdtEl.value = oldPrimaryId ? '' : oldSdt;
-            if (g.cccdEl) g.cccdEl.value = oldPrimaryId ? '' : oldCccd;
-            setInputFile(g.fileTruocEl, oldPrimaryId ? null : oldFileTruoc);
-            setInputFile(g.fileSauEl, oldPrimaryId ? null : oldFileSau);
+                if (g.selectEl) {
+                    Array.from(g.selectEl.options).forEach(function (opt) {
+                        if (oldPrimaryId && opt.value === oldPrimaryId) {
+                            opt.disabled = false;
+                            opt.hidden = false;
+                        }
+                    });
+                    g.selectEl.value = oldPrimaryId;
+                }
+                if (g.hoTenEl) g.hoTenEl.value = oldPrimaryId ? '' : oldName;
+                if (g.gioiTinhEl) g.gioiTinhEl.value = oldPrimaryId ? '' : oldGioiTinh;
+                if (g.namSinhEl) g.namSinhEl.value = oldPrimaryId ? '' : oldNamSinh;
+                if (g.ngaySinhEl) g.ngaySinhEl.value = oldPrimaryId ? '' : oldNgaySinh;
+                if (g.sdtEl) g.sdtEl.value = oldPrimaryId ? '' : oldSdt;
+                if (g.cccdEl) g.cccdEl.value = oldPrimaryId ? '' : oldCccd;
+                setInputFile(g.fileTruocEl, oldPrimaryId ? null : oldFileTruoc);
+                setInputFile(g.fileSauEl, oldPrimaryId ? null : oldFileSau);
 
-            if (primarySelectEl) {
-                primarySelectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                if (primarySelectEl) {
+                    primarySelectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (g.selectEl) {
+                    g.selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                } else {
+                    syncExistingGuestExclusion();
+                    renderCoGuestRows();
+                }
+                renderPrimaryRow();
+            } finally {
+                isSwappingPrimary = false;
+                lastPrimarySnapshot = capturePrimarySnapshot();
             }
-            if (g.selectEl) {
-                g.selectEl.dispatchEvent(new Event('change', { bubbles: true }));
-            } else {
-                syncExistingGuestExclusion();
-                renderCoGuestRows();
-            }
-            renderPrimaryRow();
         }
 
         function removeGuestAt(idx) {
@@ -749,14 +771,89 @@
             soNguoiEl.addEventListener('change', function () { handleSoNguoiUpdate(true); });
         }
 
-        if (primarySelectEl) primarySelectEl.addEventListener('change', function () { renderPrimaryRow(); syncExistingGuestExclusion(); });
-        if (primaryNameInputEl) primaryNameInputEl.addEventListener('input', renderPrimaryRow);
-        if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.addEventListener('change', renderPrimaryRow);
-        if (primaryNamSinhInputEl) primaryNamSinhInputEl.addEventListener('input', renderPrimaryRow);
-        if (primarySdtInputEl) primarySdtInputEl.addEventListener('input', renderPrimaryRow);
-        if (primaryCccdInputEl) primaryCccdInputEl.addEventListener('input', renderPrimaryRow);
-        if (primaryFileTruocInputEl) primaryFileTruocInputEl.addEventListener('change', renderPrimaryRow);
-        if (primaryFileSauInputEl) primaryFileSauInputEl.addEventListener('change', renderPrimaryRow);
+        function onPrimaryManualFieldChanged() {
+            if (!isSwappingPrimary) {
+                lastPrimarySnapshot = capturePrimarySnapshot();
+            }
+            renderPrimaryRow();
+        }
+
+        if (primarySelectEl) primarySelectEl.addEventListener('change', function () {
+            const newPrimaryId = primarySelectEl.value || '';
+            if (!isSwappingPrimary && newPrimaryId) {
+                const dupIdx = coGuests.findIndex(function (g) {
+                    return g.khachHangId && g.khachHangId.toLowerCase() === newPrimaryId.toLowerCase();
+                });
+                if (dupIdx !== -1) {
+                    const g = coGuests[dupIdx];
+                    const prev = lastPrimarySnapshot || capturePrimarySnapshot();
+                    const prevId = prev.khachHangId || '';
+                    const canMovePrevToCo = (prevId && prevId.toLowerCase() !== newPrimaryId.toLowerCase())
+                        || (!prevId && !!(prev.hoTen || '').trim());
+
+                    isSwappingPrimary = true;
+                    try {
+                        if (primaryNameInputEl) primaryNameInputEl.value = '';
+                        if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.value = '';
+                        if (primaryNamSinhInputEl) primaryNamSinhInputEl.value = '';
+                        if (primaryNgaySinhInputEl) primaryNgaySinhInputEl.value = '';
+                        if (primarySdtInputEl) primarySdtInputEl.value = '';
+                        if (primaryCccdInputEl) primaryCccdInputEl.value = '';
+                        setInputFile(primaryFileTruocInputEl, null);
+                        setInputFile(primaryFileSauInputEl, null);
+
+                        if (g.selectEl) {
+                            Array.from(g.selectEl.options).forEach(function (opt) {
+                                if (canMovePrevToCo && prevId && opt.value.toLowerCase() === prevId.toLowerCase()) {
+                                    opt.disabled = false;
+                                    opt.hidden = false;
+                                }
+                            });
+                            g.selectEl.value = canMovePrevToCo ? prevId : '';
+                        }
+                        if (canMovePrevToCo && !prevId) {
+                            if (g.hoTenEl) g.hoTenEl.value = prev.hoTen || '';
+                            if (g.gioiTinhEl) g.gioiTinhEl.value = prev.gioiTinh || '';
+                            if (g.namSinhEl) g.namSinhEl.value = prev.namSinh || '';
+                            if (g.ngaySinhEl) g.ngaySinhEl.value = prev.ngaySinh || '';
+                            if (g.sdtEl) g.sdtEl.value = prev.soDienThoai || '';
+                            if (g.cccdEl) g.cccdEl.value = prev.soGiayTo || '';
+                            setInputFile(g.fileTruocEl, prev.fileTruoc || null);
+                            setInputFile(g.fileSauEl, prev.fileSau || null);
+                        } else {
+                            if (g.hoTenEl) g.hoTenEl.value = '';
+                            if (g.gioiTinhEl) g.gioiTinhEl.value = '';
+                            if (g.namSinhEl) g.namSinhEl.value = '';
+                            if (g.ngaySinhEl) g.ngaySinhEl.value = '';
+                            if (g.sdtEl) g.sdtEl.value = '';
+                            if (g.cccdEl) g.cccdEl.value = '';
+                            setInputFile(g.fileTruocEl, null);
+                            setInputFile(g.fileSauEl, null);
+                        }
+
+                        if (g.selectEl) {
+                            g.selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        } else {
+                            renderCoGuestRows();
+                        }
+                    } finally {
+                        isSwappingPrimary = false;
+                    }
+                }
+            }
+            if (!isSwappingPrimary) {
+                lastPrimarySnapshot = capturePrimarySnapshot();
+            }
+            renderPrimaryRow();
+            syncExistingGuestExclusion();
+        });
+        if (primaryNameInputEl) primaryNameInputEl.addEventListener('input', onPrimaryManualFieldChanged);
+        if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.addEventListener('change', onPrimaryManualFieldChanged);
+        if (primaryNamSinhInputEl) primaryNamSinhInputEl.addEventListener('input', onPrimaryManualFieldChanged);
+        if (primarySdtInputEl) primarySdtInputEl.addEventListener('input', onPrimaryManualFieldChanged);
+        if (primaryCccdInputEl) primaryCccdInputEl.addEventListener('input', onPrimaryManualFieldChanged);
+        if (primaryFileTruocInputEl) primaryFileTruocInputEl.addEventListener('change', onPrimaryManualFieldChanged);
+        if (primaryFileSauInputEl) primaryFileSauInputEl.addEventListener('change', onPrimaryManualFieldChanged);
         if (editPrimaryBtnEl) {
             editPrimaryBtnEl.addEventListener('click', function () {
                 const target = (primarySelectEl && primarySelectEl.closest('.np-card'))
@@ -794,6 +891,7 @@
                 renderPrimaryRow();
                 syncExistingGuestExclusion();
                 updateCapacityUi(startCount);
+                lastPrimarySnapshot = capturePrimarySnapshot();
             },
             confirmOverCapacity: confirmOverCapacity,
             setPrimaryBookingLabel: setPrimaryBookingLabel,
