@@ -1,5 +1,6 @@
 using Hotel.Common;
 using Hotel.Models.Entities;
+using Hotel.Models.ViewModels.PhieuTinhTiens;
 using Hotel.Models.ViewModels.Phongs;
 
 namespace Hotel.Services;
@@ -31,5 +32,10 @@ public interface IPhongService
     Task<Result<IReadOnlyList<LichSuTrangThaiPhong>>> GetLichSuAsync(
         string currentUser,
         Guid? phongId,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<PhieuTinhTienDetailViewModel>> GetStayDetailAsync(
+        string currentUser,
+        Guid luuTruId,
         CancellationToken cancellationToken = default);
 }

@@ -8,6 +8,16 @@
         return clean.slice(0, 2) + '/' + clean.slice(2, 4) + '/' + clean.slice(4, 8);
     }
 
+    function formatIsoDate(raw) {
+        const clean = String(raw || '').replace(/\D/g, '');
+        if (clean.length !== 8) return '';
+        const dd = Number(clean.slice(0, 2));
+        const mm = Number(clean.slice(2, 4));
+        const yyyy = Number(clean.slice(4, 8));
+        if (yyyy < 1900 || yyyy > 2100 || mm < 1 || mm > 12 || dd < 1 || dd > 31) return '';
+        return clean.slice(4, 8) + '-' + clean.slice(2, 4) + '-' + clean.slice(0, 2);
+    }
+
     function normalizeVietnameseName(name) {
         const clean = String(name || '').replace(/\s+/g, ' ').trim();
         if (!clean) return '';
@@ -36,7 +46,7 @@
     }
 
     function parseCccdQr(rawText) {
-        const cleaned = String(rawText || '').replace(/[\r\n\u0000-\u001f]+/g, '').trim();
+        const cleaned = String(rawText || '').replace(/[\r\n\u0000-\u001f\u200B-\u200D\uFEFF]+/g, '').trim();
         if (!cleaned || cleaned.indexOf('|') === -1) return null;
 
         const parts = cleaned.split('|').map(function (p) { return p.trim(); });
@@ -77,6 +87,7 @@
         if (!hoTen) return null;
 
         const ngaySinh = formatDdMmYyyy(ngaySinhRaw);
+        const ngaySinhIso = formatIsoDate(ngaySinhRaw);
         const ngayCap = formatDdMmYyyy(ngayCapRaw);
         const gioiTinh = mapGioiTinh(gioiTinhRaw);
 
@@ -86,18 +97,25 @@
         if (ngayCap) noteParts.push('Cấp: ' + ngayCap);
         if (soCmndCu) noteParts.push('CMND cũ: ' + soCmndCu);
 
+        const notePartsNoDob = [];
+        if (diaChi) notePartsNoDob.push('ĐC: ' + diaChi);
+        if (ngayCap) notePartsNoDob.push('Cấp: ' + ngayCap);
+        if (soCmndCu) notePartsNoDob.push('CMND cũ: ' + soCmndCu);
+
         return {
             raw: cleaned,
             soGiayTo: soCccd,
             soCmndCu: soCmndCu,
             hoTen: hoTen,
             ngaySinh: ngaySinh,
+            ngaySinhIso: ngaySinhIso,
             gioiTinh: gioiTinh,
             gioiTinhText: gioiTinhRaw,
             diaChi: diaChi,
             ngayCap: ngayCap,
             quocTich: 'Việt Nam',
-            ghiChu: noteParts.join(' • ')
+            ghiChu: noteParts.join(' • '),
+            ghiChuKhongNgaySinh: notePartsNoDob.join(' • ')
         };
     }
 
@@ -185,6 +203,52 @@
         return imgData;
     }
 
+    function adaptiveBinarize(ctx, w, h) {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const gray = new Uint8Array(w * h);
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+            gray[p] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+        }
+
+        // Integral image for fast local adaptive mean thresholding
+        const integral = new Int32Array((w + 1) * (h + 1));
+        for (let y = 1; y <= h; y++) {
+            let rowSum = 0;
+            const gOff = (y - 1) * w;
+            const iOff = y * (w + 1);
+            const pOff = (y - 1) * (w + 1);
+            for (let x = 1; x <= w; x++) {
+                rowSum += gray[gOff + x - 1];
+                integral[iOff + x] = integral[pOff + x] + rowSum;
+            }
+        }
+
+        const r = Math.max(8, Math.round(Math.min(w, h) / 24));
+        const t = 10;
+        for (let y = 0; y < h; y++) {
+            const y1 = Math.max(0, y - r);
+            const y2 = Math.min(h - 1, y + r);
+            for (let x = 0; x < w; x++) {
+                const x1 = Math.max(0, x - r);
+                const x2 = Math.min(w - 1, x + r);
+                const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+                const sum = integral[(y2 + 1) * (w + 1) + (x2 + 1)]
+                    - integral[y1 * (w + 1) + (x2 + 1)]
+                    - integral[(y2 + 1) * (w + 1) + x1]
+                    + integral[y1 * (w + 1) + x1];
+                const v = gray[y * w + x] * count < sum * (100 - t) / 100 ? 0 : 255;
+                const idx = (y * w + x) * 4;
+                d[idx] = v;
+                d[idx + 1] = v;
+                d[idx + 2] = v;
+                d[idx + 3] = 255;
+            }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return imgData;
+    }
+
     async function detectOnCanvas(canvas, detector, withContrastFallback) {
         if (!canvas) return null;
 
@@ -211,7 +275,17 @@
                 if (code && code.data) return code.data;
 
                 if (withContrastFallback) {
+                    const copyData = new Uint8ClampedArray(imgData.data);
                     imgData = boostCanvasContrast(ctx, canvas.width, canvas.height);
+                    code = global.jsQR(imgData.data, canvas.width, canvas.height, {
+                        inversionAttempts: 'attemptBoth'
+                    });
+                    if (code && code.data) return code.data;
+
+                    // Restore original pixels and try local adaptive binarization for glossy/uneven light
+                    imgData.data.set(copyData);
+                    ctx.putImageData(imgData, 0, 0);
+                    imgData = adaptiveBinarize(ctx, canvas.width, canvas.height);
                     code = global.jsQR(imgData.data, canvas.width, canvas.height, {
                         inversionAttempts: 'attemptBoth'
                     });
@@ -222,42 +296,53 @@
         return null;
     }
 
-    async function decodeFromImageFile(file) {
-        if (!file) return null;
+    async function decodeFromImageFileDetailed(file) {
+        if (!file) return { parsed: null, rawFound: null, width: 0, height: 0 };
         let loaded = null;
+        let firstRaw = null;
         try {
             loaded = await loadBitmapOrImage(file);
             const w = loaded.width;
             const h = loaded.height;
-            if (!w || !h) return null;
+            if (!w || !h) return { parsed: null, rawFound: null, width: 0, height: 0 };
 
             const detector = ('BarcodeDetector' in global)
                 ? new global.BarcodeDetector({ formats: ['qr_code'] })
                 : null;
 
             const attempts = [
-                { sx: 0, sy: 0, sw: w, sh: h, maxDim: 1400, rot: 0 },
-                { sx: Math.floor(w * 0.42), sy: 0, sw: Math.ceil(w * 0.58), sh: Math.ceil(h * 0.62), maxDim: 1000, rot: 0 },
-                { sx: 0, sy: 0, sw: Math.ceil(w * 0.62), sh: Math.ceil(h * 0.58), maxDim: 1000, rot: 90 },
-                { sx: Math.floor(w * 0.38), sy: Math.floor(h * 0.42), sw: Math.ceil(w * 0.62), sh: Math.ceil(h * 0.58), maxDim: 1000, rot: 270 },
-                { sx: 0, sy: 0, sw: w, sh: h, maxDim: 1400, rot: 90 }
+                { sx: 0, sy: 0, sw: w, sh: h, maxDim: 1800, rot: 0, deep: false },
+                { sx: Math.floor(w * 0.42), sy: 0, sw: Math.ceil(w * 0.58), sh: Math.ceil(h * 0.62), maxDim: 1600, rot: 0, deep: true },
+                { sx: 0, sy: 0, sw: Math.ceil(w * 0.62), sh: Math.ceil(h * 0.62), maxDim: 1600, rot: 0, deep: true },
+                { sx: Math.floor(w * 0.38), sy: Math.floor(h * 0.38), sw: Math.ceil(w * 0.62), sh: Math.ceil(h * 0.62), maxDim: 1600, rot: 0, deep: true },
+                { sx: 0, sy: Math.floor(h * 0.38), sw: Math.ceil(w * 0.62), sh: Math.ceil(h * 0.62), maxDim: 1600, rot: 0, deep: true },
+                { sx: Math.floor(w * 0.18), sy: Math.floor(h * 0.18), sw: Math.ceil(w * 0.64), sh: Math.ceil(h * 0.64), maxDim: 1600, rot: 0, deep: true },
+                { sx: 0, sy: 0, sw: w, sh: h, maxDim: 1400, rot: 90, deep: false },
+                { sx: 0, sy: 0, sw: w, sh: h, maxDim: 1400, rot: 270, deep: false },
+                { sx: 0, sy: 0, sw: w, sh: h, maxDim: 1800, rot: 0, deep: true }
             ];
 
             for (let i = 0; i < attempts.length; i++) {
                 const a = attempts[i];
                 const canvas = createCanvasFromSource(loaded.source, a.sx, a.sy, a.sw, a.sh, a.maxDim, a.rot);
-                const raw = await detectOnCanvas(canvas, detector, true);
+                const raw = await detectOnCanvas(canvas, detector, a.deep);
                 if (raw) {
+                    if (!firstRaw) firstRaw = raw;
                     const parsed = parseCccdQr(raw);
-                    if (parsed) return parsed;
+                    if (parsed) return { parsed: parsed, rawFound: raw, width: w, height: h };
                 }
             }
-            return null;
+            return { parsed: null, rawFound: firstRaw, width: w, height: h };
         } catch {
-            return null;
+            return { parsed: null, rawFound: firstRaw, width: 0, height: 0 };
         } finally {
             if (loaded && loaded.cleanup) loaded.cleanup();
         }
+    }
+
+    async function decodeFromImageFile(file) {
+        const res = await decodeFromImageFileDetailed(file);
+        return res.parsed;
     }
 
     function applyToForm(opts, parsed) {
@@ -274,6 +359,12 @@
 
         setField(opts.hoTenEl, parsed.hoTen);
         setField(opts.soGiayToEl, parsed.soGiayTo);
+        if (opts.ngaySinhEl && parsed.ngaySinhIso) {
+            setField(opts.ngaySinhEl, parsed.ngaySinhIso);
+        }
+        if (opts.namSinhEl && parsed.ngaySinhIso) {
+            setField(opts.namSinhEl, parsed.ngaySinhIso.slice(0, 4));
+        }
         if (opts.gioiTinhEl && parsed.gioiTinh) {
             setField(opts.gioiTinhEl, parsed.gioiTinh);
         }
@@ -282,12 +373,13 @@
         } else if (opts.quocTichEl && parsed.quocTich) {
             setField(opts.quocTichEl, parsed.quocTich);
         }
-        if (opts.ghiChuEl && parsed.ghiChu) {
+        const noteText = (opts.ngaySinhEl || opts.namSinhEl) ? (parsed.ghiChuKhongNgaySinh || '') : (parsed.ghiChu || '');
+        if (opts.ghiChuEl && noteText) {
             const cur = (opts.ghiChuEl.value || '').trim();
             if (!cur) {
-                setField(opts.ghiChuEl, parsed.ghiChu);
-            } else if (cur.indexOf(parsed.ghiChu) === -1) {
-                setField(opts.ghiChuEl, cur + '\n' + parsed.ghiChu);
+                setField(opts.ghiChuEl, noteText);
+            } else if (cur.indexOf(noteText) === -1) {
+                setField(opts.ghiChuEl, cur + '\n' + noteText);
             }
         }
 
@@ -309,14 +401,18 @@
         if (!modalEl || !global.bootstrap || !global.bootstrap.Modal) return;
 
         modalInitialized = true;
+        const videoWrapEl = document.getElementById('cccdQrVideoWrap');
         const videoEl = document.getElementById('cccdQrVideo');
+        const imgPreviewEl = document.getElementById('cccdQrImgPreview');
+        const reticleEl = document.getElementById('cccdQrReticle');
         const statusEl = document.getElementById('cccdQrStatus');
         const camMsgEl = document.getElementById('cccdQrCameraMsg');
-        const toggleCamBtn = document.getElementById('cccdQrToggleCamBtn');
-        const switchCamBtn = document.getElementById('cccdQrSwitchCamBtn');
+        const snapBtn = document.getElementById('cccdQrSnapBtn');
         const imgInputEl = document.getElementById('cccdQrImageInput');
+        const mobileCamInputEl = document.getElementById('cccdQrMobileCamInput');
         const manualInputEl = document.getElementById('cccdQrManualInput');
         const applyManualBtn = document.getElementById('cccdQrApplyManualBtn');
+        let previewObjUrl = null;
 
         const bsModal = global.bootstrap.Modal.getOrCreateInstance(modalEl);
         const detector = ('BarcodeDetector' in global)
@@ -340,6 +436,19 @@
             camMsgEl.classList.toggle('d-none', !msg);
         }
 
+        function clearImgPreview() {
+            if (previewObjUrl) {
+                URL.revokeObjectURL(previewObjUrl);
+                previewObjUrl = null;
+            }
+            if (imgPreviewEl) {
+                imgPreviewEl.removeAttribute('src');
+                imgPreviewEl.classList.add('d-none');
+            }
+            if (videoEl) videoEl.classList.remove('d-none');
+            if (reticleEl) reticleEl.classList.remove('d-none');
+        }
+
         function stopCamera() {
             cameraRunning = false;
             if (scanTimer) {
@@ -353,7 +462,17 @@
             if (videoEl) {
                 videoEl.srcObject = null;
             }
-            if (toggleCamBtn) toggleCamBtn.textContent = 'Bật camera';
+            if (snapBtn) {
+                snapBtn.disabled = false;
+                snapBtn.textContent = 'Chụp ảnh (Camera)';
+            }
+        }
+
+        function resetStage() {
+            clearImgPreview();
+            stopCamera();
+            showCamMsg('');
+            if (videoWrapEl) videoWrapEl.classList.add('d-none');
         }
 
         function finishWithParsed(parsed) {
@@ -387,21 +506,29 @@
                         const vw = videoEl.videoWidth;
                         const vh = videoEl.videoHeight;
 
-                        // 1. Quét vùng ô vuông trung tâm ở độ phân giải gốc + tăng tương phản
+                        // 1. Quét vùng ô vuông trung tâm (phóng nhẹ nếu webcam độ phân giải thấp + adaptive threshold)
                         const side = Math.max(120, Math.round(Math.min(vw, vh) * 0.68));
+                        const targetSide = Math.min(960, Math.max(side, 640));
                         const cx = Math.max(0, Math.floor((vw - side) / 2));
                         const cy = Math.max(0, Math.floor((vh - side) / 2));
                         if (cropCtx) {
-                            if (cropCanvas.width !== side || cropCanvas.height !== side) {
-                                cropCanvas.width = side;
-                                cropCanvas.height = side;
+                            if (cropCanvas.width !== targetSide || cropCanvas.height !== targetSide) {
+                                cropCanvas.width = targetSide;
+                                cropCanvas.height = targetSide;
                             }
-                            cropCtx.drawImage(videoEl, cx, cy, side, side, 0, 0, side, side);
-                            let cropData = cropCtx.getImageData(0, 0, side, side);
-                            let cropCode = global.jsQR(cropData.data, side, side, { inversionAttempts: 'dontInvert' });
+                            cropCtx.drawImage(videoEl, cx, cy, side, side, 0, 0, targetSide, targetSide);
+                            let cropData = cropCtx.getImageData(0, 0, targetSide, targetSide);
+                            let cropCode = global.jsQR(cropData.data, targetSide, targetSide, { inversionAttempts: 'dontInvert' });
                             if (!cropCode) {
-                                cropData = boostCanvasContrast(cropCtx, side, side);
-                                cropCode = global.jsQR(cropData.data, side, side, { inversionAttempts: 'attemptBoth' });
+                                const origCopy = new Uint8ClampedArray(cropData.data);
+                                cropData = boostCanvasContrast(cropCtx, targetSide, targetSide);
+                                cropCode = global.jsQR(cropData.data, targetSide, targetSide, { inversionAttempts: 'attemptBoth' });
+                                if (!cropCode && frameCounter % 2 === 0) {
+                                    cropData.data.set(origCopy);
+                                    cropCtx.putImageData(cropData, 0, 0);
+                                    cropData = adaptiveBinarize(cropCtx, targetSide, targetSide);
+                                    cropCode = global.jsQR(cropData.data, targetSide, targetSide, { inversionAttempts: 'attemptBoth' });
+                                }
                             }
                             if (cropCode && cropCode.data) raw = cropCode.data;
                         }
@@ -409,7 +536,7 @@
                         // 2. Định kỳ quét toàn khung hình (phòng khi QR nằm lệch ô vuông)
                         frameCounter++;
                         if (!raw && frameCounter % 2 === 0) {
-                            const scale = Math.min(1, 960 / Math.max(vw, vh));
+                            const scale = Math.min(1, 1280 / Math.max(vw, vh));
                             const dw = Math.max(1, Math.round(vw * scale));
                             const dh = Math.max(1, Math.round(vh * scale));
                             if (scanCanvas.width !== dw || scanCanvas.height !== dh) {
@@ -440,14 +567,20 @@
         }
 
         async function startCamera(deviceId) {
+            clearImgPreview();
             stopCamera();
+            if (videoWrapEl) videoWrapEl.classList.remove('d-none');
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                showCamMsg('Trình duyệt không hỗ trợ mở camera trên kết nối này. Bạn vẫn có thể chọn ảnh CCCD hoặc dùng máy quét cầm tay bên dưới.');
-                setStatus('Camera không khả dụng — hãy dùng "Chọn ảnh CCCD" hoặc ô "Máy quét cầm tay".', 'warning');
+                showCamMsg('Trình duyệt không hỗ trợ mở camera trên kết nối này. Hãy dùng "Chọn ảnh CCCD" hoặc máy quét cầm tay.');
+                setStatus('Camera không khả dụng — hãy dùng "Chọn ảnh CCCD" hoặc ô quét bên dưới.', 'warning');
                 return;
             }
 
             showCamMsg('');
+            if (snapBtn) {
+                snapBtn.disabled = true;
+                snapBtn.textContent = 'Đang mở camera...';
+            }
             try {
                 const constraints = {
                     video: deviceId
@@ -472,44 +605,102 @@
                     await videoEl.play().catch(function () { });
                 }
                 cameraRunning = true;
-                if (toggleCamBtn) toggleCamBtn.textContent = 'Tạm dừng camera';
-                setStatus('Hệ thống tự động quét liên tục — giữ thẻ cách camera 20–30 cm cho chữ & mã QR rõ nét.', 'info');
-
-                if (navigator.mediaDevices.enumerateDevices) {
-                    const devs = await navigator.mediaDevices.enumerateDevices().catch(function () { return []; });
-                    cameraDevices = devs.filter(function (d) { return d.kind === 'videoinput'; });
-                    if (switchCamBtn) {
-                        switchCamBtn.classList.toggle('d-none', cameraDevices.length <= 1);
-                    }
+                if (snapBtn) {
+                    snapBtn.disabled = false;
+                    snapBtn.textContent = 'Chụp & quét ngay';
                 }
+                setStatus('Đưa mã QR vào ô vuông (cách 20–30 cm) để tự quét hoặc bấm "Chụp & quét ngay".', 'info');
 
                 scanFrameLoop();
             } catch (err) {
                 const msg = (err && err.name === 'NotAllowedError')
-                    ? 'Bạn chưa cấp quyền Camera cho trình duyệt. Hãy bấm cho phép Camera hoặc chọn ảnh CCCD / máy quét cầm tay.'
-                    : 'Không tìm thấy camera hoạt động. Bạn có thể chọn ảnh CCCD mặt trước hoặc quét bằng đầu đọc QR cầm tay bên dưới.';
+                    ? 'Bạn chưa cấp quyền Camera cho trình duyệt. Hãy bấm cho phép Camera hoặc chọn ảnh CCCD.'
+                    : 'Không tìm thấy camera hoạt động. Hãy dùng "Chọn ảnh CCCD" hoặc đầu đọc QR bên dưới.';
                 showCamMsg(msg);
-                setStatus('Chưa mở được camera — có thể chọn ảnh hoặc quét bằng máy cầm tay bên dưới.', 'warning');
+                setStatus('Chưa mở được camera — hãy dùng "Chọn ảnh CCCD" hoặc ô quét bên dưới.', 'warning');
+                if (snapBtn) {
+                    snapBtn.disabled = false;
+                    snapBtn.textContent = 'Chụp ảnh (Camera)';
+                }
             }
         }
 
-        if (toggleCamBtn) {
-            toggleCamBtn.addEventListener('click', function () {
-                if (cameraRunning) {
-                    stopCamera();
-                    showCamMsg('Đã tạm dừng camera. Bấm "Bật camera" để quét tiếp.');
-                } else {
-                    const dev = cameraDevices[currentDeviceIdx];
-                    startCamera(dev ? dev.deviceId : null);
+        async function processPickedImageFile(file) {
+            if (!file) return;
+
+            stopCamera();
+            showCamMsg('');
+            clearImgPreview();
+            if (videoWrapEl) videoWrapEl.classList.remove('d-none');
+            if (imgPreviewEl && videoEl) {
+                previewObjUrl = URL.createObjectURL(file);
+                imgPreviewEl.src = previewObjUrl;
+                imgPreviewEl.classList.remove('d-none');
+                videoEl.classList.add('d-none');
+                if (reticleEl) reticleEl.classList.add('d-none');
+            }
+
+            setStatus('Đang phân tích mã QR từ ảnh...', 'info');
+            try {
+                const res = await decodeFromImageFileDetailed(file);
+                if (res.parsed) {
+                    clearImgPreview();
+                    finishWithParsed(res.parsed);
+                    return;
                 }
-            });
+                if (res.rawFound) {
+                    if (manualInputEl) manualInputEl.value = res.rawFound;
+                    setStatus('Đã đọc được QR trong ảnh nhưng không đúng chuẩn CCCD Việt Nam: ' + res.rawFound.slice(0, 80), 'warning');
+                    return;
+                }
+                const dimNote = res.width ? (' (kích thước ' + res.width + '×' + res.height + ')') : '';
+                setStatus('Không tìm thấy mã QR đọc được trong ảnh vừa chụp/chọn' + dimNote + '. Hãy giữ thẻ cách camera 20–30 cm sao cho rõ nét ô QR rồi thử lại.', 'danger');
+            } catch {
+                setStatus('Không thể đọc file ảnh này (nếu là ảnh iPhone .HEIC, hãy chọn JPG/PNG).', 'danger');
+            }
         }
 
-        if (switchCamBtn) {
-            switchCamBtn.addEventListener('click', function () {
-                if (cameraDevices.length <= 1) return;
-                currentDeviceIdx = (currentDeviceIdx + 1) % cameraDevices.length;
-                startCamera(cameraDevices[currentDeviceIdx].deviceId);
+        if (snapBtn) {
+            snapBtn.addEventListener('click', async function () {
+                if (!cameraRunning) {
+                    await startCamera(null);
+                    return;
+                }
+                if (!videoEl || videoEl.readyState < 2) return;
+                snapBtn.disabled = true;
+                try {
+                    let capturedBlob = null;
+                    const track = currentStream && currentStream.getVideoTracks && currentStream.getVideoTracks()[0];
+                    if (track && typeof global.ImageCapture === 'function') {
+                        try {
+                            const ic = new global.ImageCapture(track);
+                            capturedBlob = await ic.takePhoto();
+                        } catch {
+                            capturedBlob = null;
+                        }
+                    }
+
+                    if (!capturedBlob) {
+                        const vw = videoEl.videoWidth || 1280;
+                        const vh = videoEl.videoHeight || 720;
+                        const snapCanvas = document.createElement('canvas');
+                        snapCanvas.width = vw;
+                        snapCanvas.height = vh;
+                        const sCtx = snapCanvas.getContext('2d');
+                        if (sCtx) {
+                            sCtx.drawImage(videoEl, 0, 0, vw, vh);
+                            capturedBlob = await new Promise(function (resolve) {
+                                snapCanvas.toBlob(resolve, 'image/jpeg', 0.95);
+                            });
+                        }
+                    }
+
+                    if (capturedBlob) {
+                        await processPickedImageFile(capturedBlob);
+                    }
+                } finally {
+                    if (snapBtn) snapBtn.disabled = false;
+                }
             });
         }
 
@@ -517,13 +708,22 @@
             imgInputEl.addEventListener('change', async function () {
                 const file = imgInputEl.files && imgInputEl.files[0];
                 if (!file) return;
-                setStatus('Đang phân tích mã QR từ ảnh...', 'info');
-                const parsed = await decodeFromImageFile(file);
-                imgInputEl.value = '';
-                if (parsed) {
-                    finishWithParsed(parsed);
-                } else {
-                    setStatus('Không đọc được mã QR CCCD trong ảnh này. Hãy chọn ảnh rõ nét phần mã QR ở góc trên bên phải.', 'danger');
+                try {
+                    await processPickedImageFile(file);
+                } finally {
+                    imgInputEl.value = '';
+                }
+            });
+        }
+
+        if (mobileCamInputEl) {
+            mobileCamInputEl.addEventListener('change', async function () {
+                const file = mobileCamInputEl.files && mobileCamInputEl.files[0];
+                if (!file) return;
+                try {
+                    await processPickedImageFile(file);
+                } finally {
+                    mobileCamInputEl.value = '';
                 }
             });
         }
@@ -557,13 +757,13 @@
             if (backdrops.length > 1) {
                 backdrops[backdrops.length - 1].style.zIndex = '1070';
             }
-            setStatus('Hệ thống tự động quét liên tục: giữ thẻ cách camera 20–30 cm cho chữ & mã QR rõ nét, tránh bóng đèn chói vào thẻ.', 'info');
+            resetStage();
+            setStatus('Chọn ảnh CCCD có mã QR, bấm "Chụp ảnh" để mở camera, hoặc quét bằng đầu đọc QR bên dưới.', 'info');
             if (manualInputEl) manualInputEl.value = '';
-            startCamera(null);
         });
 
         modalEl.addEventListener('hidden.bs.modal', function () {
-            stopCamera();
+            resetStage();
             if (document.querySelectorAll('.modal.show').length > 0) {
                 document.body.classList.add('modal-open');
             }
@@ -618,6 +818,16 @@
 
             opts.quickInputEl.addEventListener('paste', function () {
                 setTimeout(tryQuickParse, 20);
+            });
+        }
+
+        if (opts.namSinhEl && opts.ngaySinhEl) {
+            opts.namSinhEl.addEventListener('input', function () {
+                const year = String(opts.namSinhEl.value || '').trim();
+                const curIso = String(opts.ngaySinhEl.value || '');
+                if (!year || (curIso && curIso.slice(0, 4) !== year)) {
+                    opts.ngaySinhEl.value = '';
+                }
             });
         }
 

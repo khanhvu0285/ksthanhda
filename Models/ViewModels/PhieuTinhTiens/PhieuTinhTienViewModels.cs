@@ -1,13 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using Hotel.Common;
 using Hotel.Models.Entities;
+using Hotel.Services;
 
-namespace Hotel.Models.ViewModels.Folios;
+namespace Hotel.Models.ViewModels.PhieuTinhTiens;
 
-public class ThemDongFolioViewModel
+public class ThemDongPhieuTinhTienViewModel
 {
     [Required]
-    public Guid FolioId { get; set; }
+    public Guid PhieuTinhTienId { get; set; }
 
     [Required]
     public int LoaiDong { get; set; } // 2..6
@@ -26,13 +27,13 @@ public class ThemDongFolioViewModel
     public string? LyDoDieuChinh { get; set; }
 }
 
-public class SuaDongFolioViewModel
+public class SuaDongPhieuTinhTienViewModel
 {
     [Required]
-    public Guid ChiTietFolioId { get; set; }
+    public Guid ChiTietPhieuTinhTienId { get; set; }
 
     [Required]
-    public Guid FolioId { get; set; }
+    public Guid PhieuTinhTienId { get; set; }
 
     [StringLength(200)]
     public string? DienGiai { get; set; }
@@ -46,19 +47,19 @@ public class SuaDongFolioViewModel
     public string? LyDoDieuChinh { get; set; }
 }
 
-public class XoaDongFolioViewModel
+public class XoaDongPhieuTinhTienViewModel
 {
     [Required]
-    public Guid ChiTietFolioId { get; set; }
+    public Guid ChiTietPhieuTinhTienId { get; set; }
 
     [Required]
-    public Guid FolioId { get; set; }
+    public Guid PhieuTinhTienId { get; set; }
 }
 
 public class GhiNhanThanhToanViewModel
 {
     [Required]
-    public Guid FolioId { get; set; }
+    public Guid PhieuTinhTienId { get; set; }
 
     [Required]
     public int LoaiGiaoDich { get; set; } = 1; // 1 Thu, 3 Hoan tien
@@ -72,14 +73,28 @@ public class GhiNhanThanhToanViewModel
     public Guid? GiaoDichGocId { get; set; }
 
     [StringLength(500)]
-    public string? LyDo { get; set; }
+    public string? GhiChu { get; set; }
+
+    public bool CoXuatHoaDon { get; set; }
+
+    [StringLength(200)]
+    public string? TenDonVi { get; set; }
+
+    [StringLength(30)]
+    public string? MaSoThue { get; set; }
+
+    [StringLength(300)]
+    public string? DiaChi { get; set; }
+
+    [StringLength(150)]
+    public string? EmailNhan { get; set; }
 }
 
-public class FolioDetailViewModel
+public class PhieuTinhTienDetailViewModel
 {
-    public Folio Folio { get; set; } = new();
+    public PhieuTinhTien PhieuTinhTien { get; set; } = new();
     public LuuTru LuuTru { get; set; } = new();
-    public IReadOnlyList<ChiTietFolio> ChiTiet { get; set; } = [];
+    public IReadOnlyList<ChiTietPhieuTinhTien> ChiTiet { get; set; } = [];
     public IReadOnlyList<ThanhToan> ThanhToans { get; set; } = [];
     public IReadOnlyList<PhanBoCoc> PhanBoCocs { get; set; } = [];
     public IReadOnlyList<LichSuDoiPhong> LichSuDoiPhongs { get; set; } = [];
@@ -91,11 +106,13 @@ public class FolioDetailViewModel
     public int SoKhachToiDa { get; set; } = 2;
     public bool CoCaThuNganMo { get; set; }
     public bool CoQuyenQuanTri { get; set; }
+    public StayDurationSummary? ThoiGianOInfo { get; set; }
+    public HoaDonTaiChinh? HoaDonTaiChinh { get; set; }
 }
 
-public class FolioIndexViewModel
+public class PhieuTinhTienIndexViewModel
 {
-    public IReadOnlyList<Folio> Items { get; set; } = [];
+    public IReadOnlyList<PhieuTinhTien> Items { get; set; } = [];
     public DateTime? NgayFilter { get; set; }
     public int? TrangThaiFilter { get; set; }
 }

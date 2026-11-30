@@ -135,7 +135,20 @@
     const fcoBtn = document.getElementById('folioCoSubmitBtn');
     const fcoModal = (bs && bs.Modal && fcoModalEl) ? bs.Modal.getOrCreateInstance(fcoModalEl) : null;
 
+    if (window.HotelCompanyInvoice) {
+        window.HotelCompanyInvoice.bind({
+            checkboxId: 'ttCoXuatHoaDon',
+            prefix: 'tt',
+            loaiGiaoDichSelectId: 'ttLoaiGiaoDich',
+            wrapperId: 'ttCoXuatHoaDonWrap'
+        });
+    }
+    const fcoInvoiceCtrl = window.HotelCompanyInvoice
+        ? window.HotelCompanyInvoice.bind({ checkboxId: 'fcoXuatHd', prefix: 'fco' })
+        : null;
+
     let baseDebt = 0;
+    let fcoPreviewSeq = 0;
     const fcoPhuThu = document.getElementById('fcoPhuThu');
     const fcoThuThem = document.getElementById('fcoThuThem');
     if (fcoPhuThu && fcoThuThem) {
@@ -145,10 +158,72 @@
     }
 
     document.querySelectorAll('.js-open-folio-checkout').forEach(function (btn) {
-        btn.addEventListener('click', function () {
+        btn.addEventListener('click', async function () {
             baseDebt = Number(btn.dataset.conno || 0);
             if (fcoError) { fcoError.textContent = ''; fcoError.classList.add('d-none'); }
             if (fcoModal) fcoModal.show();
+
+            const luuTruId = btn.dataset.luutruid || '';
+            if (!luuTruId) return;
+
+            const reqSeq = ++fcoPreviewSeq;
+            try {
+                const res = await fetch('/LuuTru/CheckOutPreview?luuTruId=' + encodeURIComponent(luuTruId), {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const payload = await res.json().catch(function () { return null; });
+                if (reqSeq !== fcoPreviewSeq || !res.ok || !payload || !payload.success || !payload.data) return;
+
+                const d = payload.data;
+                baseDebt = Number(d.conNo || 0);
+                const suggestedSurcharge = Number(d.goiYPhuThuQuaGio || 0);
+
+                const durEl = document.getElementById('fcoDurationLabel');
+                const totPaidEl = document.getElementById('fcoTotalPaidLabel');
+                const baseDebtEl = document.getElementById('fcoBaseDebtLabel');
+                const overtimeEl = document.getElementById('fcoOvertimeHint');
+
+                if (durEl) {
+                    durEl.textContent = (d.thoiGianDaO || '---') + ' (Tính ' + (d.soLuongTinhTien || 1) + ' ' + (d.donViText || 'ngày') + ')';
+                }
+                if (totPaidEl) {
+                    totPaidEl.textContent = Number(d.tongChiPhi || 0).toLocaleString('vi-VN') + ' đ / '
+                        + Number(d.tongDaThu || 0).toLocaleString('vi-VN') + ' đ';
+                }
+                if (baseDebtEl) {
+                    baseDebtEl.textContent = baseDebt.toLocaleString('vi-VN') + ' đ';
+                }
+                if (overtimeEl) {
+                    if (d.isOvertime) {
+                        let msg = 'Quá giờ dự kiến ' + (d.quaGioText || '');
+                        if (suggestedSurcharge > 0) {
+                            msg += ' • Gợi ý phụ thu: ' + suggestedSurcharge.toLocaleString('vi-VN') + ' đ';
+                        }
+                        overtimeEl.textContent = msg;
+                        overtimeEl.classList.remove('d-none');
+                    } else {
+                        overtimeEl.textContent = '';
+                        overtimeEl.classList.add('d-none');
+                    }
+                }
+
+                if (fcoPhuThu) fcoPhuThu.value = String(Math.max(0, suggestedSurcharge));
+                if (fcoThuThem) fcoThuThem.value = String(Math.max(0, baseDebt + suggestedSurcharge));
+
+                const fcoXuatHdEl = document.getElementById('fcoXuatHd');
+                if (fcoXuatHdEl) fcoXuatHdEl.checked = !!d.coXuatHoaDon;
+                if (fcoInvoiceCtrl) {
+                    fcoInvoiceCtrl.setValues({
+                        tenDonVi: d.tenDonVi || '',
+                        maSoThue: d.maSoThue || '',
+                        diaChi: d.diaChi || '',
+                        emailNhan: d.emailNhan || ''
+                    });
+                }
+            } catch {
+                // Keep initial server-rendered values on network failure
+            }
         });
     });
 
@@ -231,7 +306,7 @@
             const lyDo = btn.dataset.lydo || '';
 
             if (idEl) idEl.value = btn.dataset.id || '';
-            if (folioIdEl) folioIdEl.value = btn.dataset.folioid || '';
+            if (folioIdEl) folioIdEl.value = btn.dataset.phieutinhtienid || btn.dataset.folioid || '';
             if (editCtLoaiDongVal) editCtLoaiDongVal.value = loai;
             if (loaiTextEl) loaiTextEl.textContent = btn.dataset.loaitext || '';
             if (metaInfoEl) {
@@ -308,7 +383,7 @@
             const detailEl = document.getElementById('deleteCtDetail');
 
             if (idEl) idEl.value = btn.dataset.id || '';
-            if (folioIdEl) folioIdEl.value = btn.dataset.folioid || '';
+            if (folioIdEl) folioIdEl.value = btn.dataset.phieutinhtienid || btn.dataset.folioid || '';
             if (dgEl) dgEl.textContent = btn.dataset.diengiai || '';
             if (detailEl) {
                 detailEl.textContent = 'SL: ' + (btn.dataset.soluong || '1')

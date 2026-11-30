@@ -10,7 +10,7 @@ public sealed class BaoCaoService : IBaoCaoService
     private readonly IPhongRepository _phongs;
     private readonly ILoaiPhongRepository _loaiPhongs;
     private readonly ILuuTruRepository _luuTrus;
-    private readonly IFolioRepository _folios;
+    private readonly IPhieuTinhTienRepository _phieuTinhTiens;
     private readonly ICaThuNganRepository _caThuNgans;
     private readonly ICanhBaoDoiSoatRepository _canhBaos;
     private readonly IUserAccountRepository _userAccounts;
@@ -21,7 +21,7 @@ public sealed class BaoCaoService : IBaoCaoService
         IPhongRepository phongs,
         ILoaiPhongRepository loaiPhongs,
         ILuuTruRepository luuTrus,
-        IFolioRepository folios,
+        IPhieuTinhTienRepository phieuTinhTiens,
         ICaThuNganRepository caThuNgans,
         ICanhBaoDoiSoatRepository canhBaos,
         IUserAccountRepository userAccounts,
@@ -31,7 +31,7 @@ public sealed class BaoCaoService : IBaoCaoService
         _phongs = phongs;
         _loaiPhongs = loaiPhongs;
         _luuTrus = luuTrus;
-        _folios = folios;
+        _phieuTinhTiens = phieuTinhTiens;
         _caThuNgans = caThuNgans;
         _canhBaos = canhBaos;
         _userAccounts = userAccounts;
@@ -61,10 +61,10 @@ public sealed class BaoCaoService : IBaoCaoService
         var rooms = await _phongs.GetListPhongAsync(cancellationToken: cancellationToken);
         var loaiPhongs = await _loaiPhongs.GetListLoaiPhongAsync(cancellationToken: cancellationToken);
         var stays = await _luuTrus.GetListLuuTruAsync(cancellationToken: cancellationToken);
-        var folios = await _folios.GetListFolioAsync(cancellationToken: cancellationToken);
-        var chiTietFolios = await _folios.GetListChiTietFolioAsync(cancellationToken: cancellationToken);
-        var thanhToans = await _folios.GetListThanhToanAsync(cancellationToken: cancellationToken);
-        var phanBoCocs = await _folios.GetListPhanBoCocAsync(cancellationToken: cancellationToken);
+        var phieuTinhTiens = await _phieuTinhTiens.GetListPhieuTinhTienAsync(cancellationToken: cancellationToken);
+        var chiTietPhieuTinhTiens = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(cancellationToken: cancellationToken);
+        var thanhToans = await _phieuTinhTiens.GetListThanhToanAsync(cancellationToken: cancellationToken);
+        var phanBoCocs = await _phieuTinhTiens.GetListPhanBoCocAsync(cancellationToken: cancellationToken);
         var caThuNgans = await _caThuNgans.GetListCaThuNganAsync(cancellationToken: cancellationToken);
         var openAlerts = await _canhBaos.GetListCanhBaoDoiSoatAsync(
             trangThai: (int)TrangThaiCanhBaoEnum.DangMo,
@@ -74,14 +74,14 @@ public sealed class BaoCaoService : IBaoCaoService
             .Where(l => l.LoaiPhongId.HasValue)
             .ToDictionary(l => l.LoaiPhongId!.Value);
 
-        var folioByLuuTru = folios
+        var phieuByLuuTru = phieuTinhTiens
             .Where(f => f.LuuTruId.HasValue)
             .GroupBy(f => f.LuuTruId!.Value)
             .ToDictionary(g => g.Key, g => g.First());
 
-        var folioMap = folios
-            .Where(f => f.FolioId.HasValue)
-            .ToDictionary(f => f.FolioId!.Value);
+        var phieuMap = phieuTinhTiens
+            .Where(f => f.PhieuTinhTienId.HasValue)
+            .ToDictionary(f => f.PhieuTinhTienId!.Value);
 
         var activeStayByPhong = stays
             .Where(s => s.PhongId.HasValue && s.TrangThai == (int)TrangThaiLuuTruEnum.DangO)
@@ -105,10 +105,10 @@ public sealed class BaoCaoService : IBaoCaoService
             loaiMap.TryGetValue(room.LoaiPhongId ?? Guid.Empty, out var lp);
             activeStayByPhong.TryGetValue(pid, out var stay);
 
-            Models.Entities.Folio? folio = null;
+            Models.Entities.PhieuTinhTien? phieu = null;
             if (stay?.LuuTruId is Guid ltId)
             {
-                folioByLuuTru.TryGetValue(ltId, out folio);
+                phieuByLuuTru.TryGetValue(ltId, out phieu);
             }
 
             openAlertCountByPhong.TryGetValue(pid, out var alertCnt);
@@ -125,16 +125,16 @@ public sealed class BaoCaoService : IBaoCaoService
                 TenLoaiPhong = lp?.TenLoaiPhong ?? room.TenLoaiPhong ?? "Tiêu chuẩn",
                 TrangThaiPhong = room.TrangThaiPhong ?? 0,
                 LuuTruId = stay?.LuuTruId,
-                FolioId = folio?.FolioId,
+                PhieuTinhTienId = phieu?.PhieuTinhTienId,
                 TenKhachDaiDien = stay?.TenKhachHang,
                 SoKhachThucTe = stay?.SoNguoiO ?? 0,
                 SucChuaToiDa = lp?.SoKhachToiDa is > 0 ? lp.SoKhachToiDa.Value : 2,
                 GioNhanPhong = stay?.GioNhanPhong,
                 GioTraDuKien = stay?.GioTraDuKien,
                 CoXuatHoaDon = stay?.CoXuatHoaDon ?? false,
-                TongChiPhi = folio?.TongChiPhi ?? 0m,
-                TongDaThu = folio?.TongDaThu ?? 0m,
-                ConNo = folio?.ConNo ?? 0m,
+                TongChiPhi = phieu?.TongChiPhi ?? 0m,
+                TongDaThu = phieu?.TongDaThu ?? 0m,
+                ConNo = phieu?.ConNo ?? 0m,
                 SoCanhBaoDangMo = alertCnt,
                 QuaGioTra = overdue,
                 BatThuongDoiSoat = mismatch
@@ -142,7 +142,7 @@ public sealed class BaoCaoService : IBaoCaoService
         }
 
         // Tab 2: Doanh thu & Thanh toan theo ky
-        var linesInPeriod = chiTietFolios
+        var linesInPeriod = chiTietPhieuTinhTiens
             .Where(c =>
             {
                 var dt = c.NgayNghiepVu ?? c.CreateDate;
@@ -150,7 +150,7 @@ public sealed class BaoCaoService : IBaoCaoService
             })
             .ToList();
 
-        var doanhThuTheoLoais = Enum.GetValues<LoaiDongFolioEnum>()
+        var doanhThuTheoLoais = Enum.GetValues<LoaiDongPhieuTinhTienEnum>()
             .Select(loai =>
             {
                 var matched = linesInPeriod.Where(l => l.LoaiDong == (int)loai).ToList();
@@ -226,11 +226,11 @@ public sealed class BaoCaoService : IBaoCaoService
             .Where(s => !s.CoXuatHoaDon && s.LuuTruId.HasValue)
             .Select(s =>
             {
-                folioByLuuTru.TryGetValue(s.LuuTruId!.Value, out var f);
+                phieuByLuuTru.TryGetValue(s.LuuTruId!.Value, out var f);
                 return new LuuTruKhongHoaDonItem
                 {
                     LuuTruId = s.LuuTruId!.Value,
-                    FolioId = f?.FolioId,
+                    PhieuTinhTienId = f?.PhieuTinhTienId,
                     SoPhong = s.SoPhong ?? string.Empty,
                     Tang = s.Tang,
                     TenKhachHang = s.TenKhachHang ?? string.Empty,
@@ -244,15 +244,15 @@ public sealed class BaoCaoService : IBaoCaoService
             })
             .ToList();
 
-        var dieuChinhFolios = linesInPeriod
-            .Where(l => l.LoaiDong is (int)LoaiDongFolioEnum.GiamGia or (int)LoaiDongFolioEnum.DieuChinh)
+        var dieuChinhPhieuTinhTiens = linesInPeriod
+            .Where(l => l.LoaiDong is (int)LoaiDongPhieuTinhTienEnum.GiamGia or (int)LoaiDongPhieuTinhTienEnum.DieuChinh)
             .OrderByDescending(l => l.CreateDate)
             .Select(l =>
             {
-                folioMap.TryGetValue(l.FolioId ?? Guid.Empty, out var f);
-                return new DieuChinhFolioItem
+                phieuMap.TryGetValue(l.PhieuTinhTienId ?? Guid.Empty, out var f);
+                return new DieuChinhPhieuTinhTienItem
                 {
-                    FolioId = l.FolioId ?? Guid.Empty,
+                    PhieuTinhTienId = l.PhieuTinhTienId ?? Guid.Empty,
                     SoPhong = f?.SoPhong ?? "---",
                     Tang = f?.Tang,
                     TenKhachHang = f?.TenKhachHang ?? "---",
@@ -274,7 +274,7 @@ public sealed class BaoCaoService : IBaoCaoService
             TongDoanhThuKy = linesInPeriod.Sum(x => x.ThanhTien ?? 0m),
             TongThucThuKy = thanhToanTheoPhuongThucs.Sum(x => x.ThucThu),
             TongHoanTienKy = thanhToanTheoPhuongThucs.Sum(x => x.TongHoan),
-            TongCongNoHienTai = folios.Where(f => f.ConNo > 0).Sum(f => f.ConNo),
+            TongCongNoHienTai = phieuTinhTiens.Where(f => f.ConNo > 0).Sum(f => f.ConNo),
             TongTienMatKhauTruCocKy = cocAllocatedInPeriod,
             TongLuotCheckInKy = staysInPeriod.Count,
             TongLuotKhongHoaDonKy = luuTruKhongHoaDons.Count,
@@ -284,7 +284,7 @@ public sealed class BaoCaoService : IBaoCaoService
             ThanhToanTheoPhuongThucs = thanhToanTheoPhuongThucs,
             CaThuNgans = caReport,
             LuuTruKhongHoaDons = luuTruKhongHoaDons,
-            DieuChinhFolios = dieuChinhFolios,
+            DieuChinhPhieuTinhTiens = dieuChinhPhieuTinhTiens,
             OpenAlerts = openAlerts
         });
     }

@@ -9,7 +9,7 @@
     decimal tongConNo = 0m;
     foreach (var item in Model.Items)
     {
-        if (item.LuuTruId.HasValue && Model.FolioByLuuTru.TryGetValue(item.LuuTruId.Value, out var f0) && f0.ConNo > 0)
+        if (item.LuuTruId.HasValue && Model.PhieuTinhTienByLuuTru.TryGetValue(item.LuuTruId.Value, out var f0) && f0.ConNo > 0)
         {
             tongConNo += f0.ConNo;
         }
@@ -162,8 +162,8 @@
                         <th>Khách hàng</th>
                         <th>Hình thức / Giá</th>
                         <th>Giờ nhận / Trả</th>
-                        <th>Hóa đơn</th>
-                        <th class="text-end">Công nợ Folio</th>
+                        <th>Xuất hóa đơn</th>
+                        <th class="text-end">Phiếu tính tiền</th>
                         <th>Trạng thái</th>
                         <th class="text-center">Thao tác</th>
                     </tr>
@@ -193,15 +193,17 @@
                             var trangThaiClass = isActive
                                 ? "lt-pill lt-pill-active"
                                 : (lt.TrangThai == (int)TrangThaiLuuTruEnum.DaTraPhong ? "lt-pill lt-pill-done" : "lt-pill lt-pill-cancel");
-                            Hotel.Models.Entities.Folio? folio = null;
+                            Hotel.Models.Entities.PhieuTinhTien? phieu = null;
                             List<Hotel.Models.Entities.LuuTruKhach> roomGuests = [];
+                            Hotel.Services.StayDurationSummary? dur = null;
                             if (lt.LuuTruId.HasValue)
                             {
-                                Model.FolioByLuuTru.TryGetValue(lt.LuuTruId.Value, out folio);
+                                Model.PhieuTinhTienByLuuTru.TryGetValue(lt.LuuTruId.Value, out phieu);
                                 if (Model.KhachByLuuTru.TryGetValue(lt.LuuTruId.Value, out var gList))
                                 {
                                     roomGuests = gList;
                                 }
+                                Model.DurationByLuuTru.TryGetValue(lt.LuuTruId.Value, out dur);
                             }
 
                             <tr>
@@ -233,6 +235,16 @@
                                     {
                                         <div class="lt-time-plan">Dự kiến: @lt.GioTraDuKien.Value.ToString("HH:mm dd/MM")</div>
                                     }
+                                    @if (dur is not null)
+                                    {
+                                        <div class="mt-1">
+                                            <span class="badge bg-light text-dark border">Đã ở: @dur.ThoiGianDaO • @dur.SoLuongTinhTien.ToString("0.##") @dur.DonViText</span>
+                                        </div>
+                                        @if (isActive && dur.IsOvertime)
+                                        {
+                                            <div class="text-danger fw-semibold mt-1">Quá giờ: @dur.QuaGioText</div>
+                                        }
+                                    }
                                 </td>
                                 <td>
                                     <span class="lt-tag @(lt.CoXuatHoaDon ? "lt-tag-invoice" : "lt-tag-noinvoice")">
@@ -240,10 +252,10 @@
                                     </span>
                                 </td>
                                 <td class="text-end lt-sub">
-                                    @if (folio is not null)
+                                    @if (phieu is not null)
                                     {
-                                        <div>Tổng: <strong class="lt-money">@folio.TongChiPhi.ToString("#,##0") đ</strong></div>
-                                        <div>Còn thiếu: <span class="@(folio.ConNo > 0 ? "lt-due" : "lt-paid")">@folio.ConNo.ToString("#,##0") đ</span></div>
+                                        <div>Tổng chi phí: <strong class="lt-money">@phieu.TongChiPhi.ToString("#,##0") đ</strong></div>
+                                        <div>Còn thiếu: <span class="@(phieu.ConNo > 0 ? "lt-due" : "lt-paid")">@phieu.ConNo.ToString("#,##0") đ</span></div>
                                     }
                                 </td>
                                 <td>
@@ -251,8 +263,8 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
-                                        <a asp-controller="Folio" asp-action="ChiTiet" asp-route-id="@lt.LuuTruId" class="btn btn-sm lt-btn lt-btn-money">
-                                            Phiếu tiền
+                                        <a asp-controller="PhieuTinhTien" asp-action="ChiTiet" asp-route-id="@lt.LuuTruId" class="btn btn-sm lt-btn lt-btn-money">
+                                            Phiếu tính tiền
                                         </a>
                                         @if (isActive)
                                         {
@@ -270,7 +282,7 @@
                                                     data-sophong="@lt.SoPhong"
                                                     data-roomlabel="@RoomDisplayHelper.FormatRoom(lt.SoPhong, lt.Tang)"
                                                     data-tenkhach="@lt.TenKhachHang"
-                                                    data-conno="@(folio?.ConNo ?? 0m)"
+                                                    data-conno="@(phieu?.ConNo ?? 0m)"
                                                     data-xuathd="@lt.CoXuatHoaDon.ToString().ToLowerInvariant()">
                                                 Trả phòng
                                             </button>
@@ -332,61 +344,9 @@
 </div>
 
 <!-- Modal Check-out (Trả phòng) -->
-<div class="modal fade lt-modal" id="checkOutModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <form asp-action="CheckOut" method="post" id="checkOutForm">
-                <div class="modal-header">
-                    <h5 class="modal-title">Trả phòng (Check-out) — <span id="coRoomLabel"></span></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                </div>
-                <div class="modal-body">
-                    <div id="checkOutError" class="alert alert-danger d-none py-2 small"></div>
-                    <input type="hidden" name="LuuTruId" id="coLuuTruId" />
-
-                    <div class="mb-2 small">
-                        Khách hàng: <strong id="coGuestLabel"></strong> • Còn thiếu Folio hiện tại: <strong class="text-danger" id="coConNoLabel"></strong>
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label">Phụ thu quá giờ (đ)</label>
-                            <input type="number" name="PhuThuQuaGio" id="coPhuThuQuaGio" value="0" min="0" step="1" class="form-control" />
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label">Thu thêm khi trả phòng (đ)</label>
-                            <input type="number" name="ThuThemTien" id="coThuThem" value="0" min="0" step="1" class="form-control" />
-                        </div>
-                    </div>
-
-                    <div class="mb-2">
-                        <label class="form-label">Phương thức thanh toán</label>
-                        <select name="PhuongThucThanhToan" class="form-select">
-                            <option value="1">Tiền mặt (cần mở Ca thu ngân)</option>
-                            <option value="2">Chuyển khoản</option>
-                            <option value="3">Thẻ</option>
-                        </select>
-                    </div>
-
-                    <div class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" name="CoXuatHoaDon" value="true" id="coXuatHoaDon" />
-                        <label class="form-check-label small fw-semibold" for="coXuatHoaDon">Khách yêu cầu xuất hóa đơn</label>
-                    </div>
-
-                    <div class="mb-0">
-                        <label class="form-label">Ghi chú trả phòng</label>
-                        <input type="text" name="GhiChu" id="coGhiChu" class="form-control" maxlength="500" />
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-danger fw-semibold" id="checkOutSubmitBtn">Xác nhận Trả phòng</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+<partial name="_CheckOutModal" />
 
 @section Scripts {
+    <script src="~/js/checkout-modal.js" asp-append-version="true"></script>
     <script src="~/js/luu-tru.js" asp-append-version="true"></script>
 }

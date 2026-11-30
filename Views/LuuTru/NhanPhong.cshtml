@@ -162,6 +162,8 @@
                             <label class="form-check-label fw-semibold" for="npCoXuatHoaDon">Khách yêu cầu xuất hóa đơn</label>
                         </div>
 
+                        <partial name="_CompanyInvoiceFields" model='("np", false, false, (string?)null, (string?)null, (string?)null, (string?)null)' />
+
                         <div class="mb-0">
                             <label class="form-label" for="npGhiChu">Ghi chú nhận phòng</label>
                             <input type="text" name="GhiChu" id="npGhiChu" class="form-control form-control-sm" maxlength="500" placeholder="Ghi chú thêm khi nhận phòng..." />
@@ -211,13 +213,25 @@
                                 <option value="">-- Nhập nhanh khách mới bên dưới --</option>
                                 @if (isBooked && Model.Booking is not null && !hasBookedInOptions)
                                 {
-                                    <option value="@bookedKhId" selected>@Model.Booking.TenKhachHang (@(Model.Booking.SoDienThoai ?? "---"))</option>
+                                    Model.KhachHangMeta.TryGetValue(bookedKhId ?? string.Empty, out var bookedMeta);
+                                    <option value="@bookedKhId"
+                                            selected
+                                            data-gioitinh="@(bookedMeta?.GioiTinhText ?? "")"
+                                            data-namsinh="@(bookedMeta?.NamSinh ?? "")"
+                                            data-sdt="@(bookedMeta?.SoDienThoai ?? Model.Booking.SoDienThoai ?? "")"
+                                            data-cccd="@(bookedMeta?.SoGiayTo ?? "")">@Model.Booking.TenKhachHang (@(Model.Booking.SoDienThoai ?? "---"))</option>
                                 }
                                 @foreach (var kh in Model.KhachHangOptions)
                                 {
                                     var isSelected = !string.IsNullOrEmpty(bookedKhId)
                                         && string.Equals(kh.Value, bookedKhId, StringComparison.OrdinalIgnoreCase);
-                                    <option value="@kh.Value" selected="@(isSelected ? "selected" : null)">@kh.Text</option>
+                                    Model.KhachHangMeta.TryGetValue(kh.Value ?? string.Empty, out var meta);
+                                    <option value="@kh.Value"
+                                            selected="@(isSelected ? "selected" : null)"
+                                            data-gioitinh="@(meta?.GioiTinhText ?? "")"
+                                            data-namsinh="@(meta?.NamSinh ?? "")"
+                                            data-sdt="@(meta?.SoDienThoai ?? "")"
+                                            data-cccd="@(meta?.SoGiayTo ?? "")">@kh.Text</option>
                                 }
                             </select>
                         </div>
@@ -226,6 +240,22 @@
                             <div class="mb-2">
                                 <label class="form-label" for="npTenKhachMoi">Họ và tên <span class="text-danger">*</span></label>
                                 <input type="text" name="TenKhachMoi" id="npTenKhachMoi" class="form-control form-control-sm" maxlength="120" placeholder="Nguyễn Văn A..." />
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label" for="npGioiTinhMoi">Giới tính</label>
+                                    <select name="GioiTinhMoi" id="npGioiTinhMoi" class="form-select form-select-sm">
+                                        <option value="">-- Chọn --</option>
+                                        <option value="1">Nam</option>
+                                        <option value="2">Nữ</option>
+                                        <option value="0">Khác</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label" for="npNamSinhMoi">Năm sinh</label>
+                                    <input type="number" name="NamSinhMoi" id="npNamSinhMoi" class="form-control form-control-sm" min="1900" max="2100" placeholder="VD: 1995" />
+                                    <input type="hidden" name="NgaySinhMoi" id="npNgaySinhMoi" />
+                                </div>
                             </div>
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
@@ -275,6 +305,7 @@
                                     <tr>
                                         <th style="width: 44px;" class="text-center">STT</th>
                                         <th>Họ tên</th>
+                                        <th>Giới tính / Năm sinh</th>
                                         <th>SĐT / CCCD</th>
                                         <th style="width: 112px; white-space: nowrap;">Vai trò</th>
                                         <th style="width: 1%; white-space: nowrap;" class="text-end">Thao tác</th>
@@ -284,6 +315,7 @@
                                     <tr>
                                         <td class="text-center fw-semibold">1</td>
                                         <td id="npPrimaryGuestName" class="fw-semibold text-dark">(Chưa nhập tên đại diện)</td>
+                                        <td id="npPrimaryGuestDemo" class="text-muted">---</td>
                                         <td id="npPrimaryGuestContact" class="text-muted">---</td>
                                         <td><span class="badge bg-primary-subtle text-primary-emphasis">Đại diện</span></td>
                                         <td class="text-end text-nowrap">
@@ -300,7 +332,12 @@
                             <option value="">-- Nhập thông tin khách mới bên dưới --</option>
                             @foreach (var kh in Model.KhachHangOptions)
                             {
-                                <option value="@kh.Value">@kh.Text</option>
+                                Model.KhachHangMeta.TryGetValue(kh.Value ?? string.Empty, out var meta);
+                                <option value="@kh.Value"
+                                        data-gioitinh="@(meta?.GioiTinhText ?? "")"
+                                        data-namsinh="@(meta?.NamSinh ?? "")"
+                                        data-sdt="@(meta?.SoDienThoai ?? "")"
+                                        data-cccd="@(meta?.SoGiayTo ?? "")">@kh.Text</option>
                             }
                         </select>
 

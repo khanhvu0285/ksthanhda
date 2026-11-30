@@ -74,6 +74,11 @@ public sealed class KhachHangService : IKhachHangService
             return Result<Guid>.Fail(400, "Vui lòng nhập họ và tên khách hàng.");
         }
 
+        if (model.NgaySinh.HasValue && model.NgaySinh.Value.Date > DateTime.Today)
+        {
+            return Result<Guid>.Fail(400, "Ngày sinh không được lớn hơn ngày hiện tại.");
+        }
+
         var frontBytesRes = await SharedFunctions.ReadImageBytesAsync(model.FileCccdMatTruoc, "CCCD mặt trước", cancellationToken);
         if (!frontBytesRes.Success)
         {
@@ -98,6 +103,7 @@ public sealed class KhachHangService : IKhachHangService
         {
             KhachHangId = model.KhachHangId,
             HoTen = hoTen,
+            NgaySinh = model.NgaySinh?.Date,
             SoDienThoai = model.SoDienThoai?.Trim(),
             SoGiayTo = model.SoGiayTo?.Trim(),
             GioiTinh = gioiTinh,

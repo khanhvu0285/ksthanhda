@@ -450,6 +450,9 @@ public sealed class LuuTruRepository : SharedFunctions, ILuuTruRepository
                     HoTen = HasColumn(reader, "HoTen") && reader["HoTen"] != DBNull.Value
                         ? reader["HoTen"].ToString()
                         : null,
+                    NgaySinh = HasColumn(reader, "NgaySinh") && reader["NgaySinh"] != DBNull.Value
+                        ? Convert.ToDateTime(reader["NgaySinh"])
+                        : null,
                     SoDienThoai = HasColumn(reader, "SoDienThoai") && reader["SoDienThoai"] != DBNull.Value
                         ? reader["SoDienThoai"].ToString()
                         : null,
@@ -461,6 +464,9 @@ public sealed class LuuTruRepository : SharedFunctions, ILuuTruRepository
                         : null,
                     QuocTich = HasColumn(reader, "QuocTich") && reader["QuocTich"] != DBNull.Value
                         ? reader["QuocTich"].ToString()
+                        : null,
+                    GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
+                        ? reader["GhiChu"].ToString()
                         : null,
                     CoCccdMatTruoc = HasColumn(reader, "CoCccdMatTruoc") && reader["CoCccdMatTruoc"] != DBNull.Value
                         && Convert.ToBoolean(reader["CoCccdMatTruoc"]),

@@ -1,5 +1,5 @@
 using Hotel.Common;
-using Hotel.Models.ViewModels.Folios;
+using Hotel.Models.ViewModels.PhieuTinhTiens;
 using Hotel.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,13 +7,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Hotel.Controllers;
 
 [Authorize(Policy = Policies.FrontDesk)]
-public class FolioController : BaseMvcController
+public class PhieuTinhTienController : BaseMvcController
 {
-    private readonly IFolioService _folioService;
+    private readonly IPhieuTinhTienService _phieuTinhTienService;
 
-    public FolioController(IFolioService folioService)
+    public PhieuTinhTienController(IPhieuTinhTienService phieuTinhTienService)
     {
-        _folioService = folioService;
+        _phieuTinhTienService = phieuTinhTienService;
     }
 
     [HttpGet]
@@ -22,7 +22,7 @@ public class FolioController : BaseMvcController
         int? trangThaiFilter,
         CancellationToken cancellationToken = default)
     {
-        var res = await _folioService.GetIndexAsync(CurrentUserName, ngayFilter, trangThaiFilter, cancellationToken);
+        var res = await _phieuTinhTienService.GetIndexAsync(CurrentUserName, ngayFilter, trangThaiFilter, cancellationToken);
         if (!res.Success || res.Data is null) return MapFailureResult(res);
         return View(res.Data);
     }
@@ -30,7 +30,7 @@ public class FolioController : BaseMvcController
     [HttpGet]
     public async Task<IActionResult> ChiTiet(Guid id, CancellationToken cancellationToken = default)
     {
-        var res = await _folioService.GetDetailAsync(CurrentUserName, id, cancellationToken);
+        var res = await _phieuTinhTienService.GetDetailAsync(CurrentUserName, id, cancellationToken);
         if (!res.Success || res.Data is null) return MapFailureResult(res);
         return View(res.Data);
     }
@@ -38,7 +38,7 @@ public class FolioController : BaseMvcController
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ThemDong(
-        ThemDongFolioViewModel model,
+        ThemDongPhieuTinhTienViewModel model,
         CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid)
@@ -47,17 +47,17 @@ public class FolioController : BaseMvcController
             return StatusCode(400, Result.Fail(400, errors.FirstOrDefault() ?? "Dữ liệu dòng chi phí không hợp lệ.", errors));
         }
 
-        var res = await _folioService.ThemDongAsync(CurrentUserName, model, cancellationToken);
+        var res = await _phieuTinhTienService.ThemDongAsync(CurrentUserName, model, cancellationToken);
         if (!res.Success) return StatusCode(res.Code, res);
 
-        TempData["Success"] = res.Message ?? "Đã ghi nhận vào Folio.";
+        TempData["Success"] = res.Message ?? "Đã ghi nhận vào phiếu tính tiền.";
         return Json(res);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SuaDong(
-        SuaDongFolioViewModel model,
+        SuaDongPhieuTinhTienViewModel model,
         CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid)
@@ -66,17 +66,17 @@ public class FolioController : BaseMvcController
             return StatusCode(400, Result.Fail(400, errors.FirstOrDefault() ?? "Dữ liệu cập nhật dòng chi phí không hợp lệ.", errors));
         }
 
-        var res = await _folioService.SuaDongAsync(CurrentUserName, model, cancellationToken);
+        var res = await _phieuTinhTienService.SuaDongAsync(CurrentUserName, model, cancellationToken);
         if (!res.Success) return StatusCode(res.Code, res);
 
-        TempData["Success"] = res.Message ?? "Đã cập nhật dòng chi tiết Folio.";
+        TempData["Success"] = res.Message ?? "Đã cập nhật dòng chi tiết phiếu tính tiền.";
         return Json(res);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> XoaDong(
-        XoaDongFolioViewModel model,
+        XoaDongPhieuTinhTienViewModel model,
         CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid)
@@ -85,10 +85,10 @@ public class FolioController : BaseMvcController
             return StatusCode(400, Result.Fail(400, errors.FirstOrDefault() ?? "Yêu cầu xóa không hợp lệ.", errors));
         }
 
-        var res = await _folioService.XoaDongAsync(CurrentUserName, model, cancellationToken);
+        var res = await _phieuTinhTienService.XoaDongAsync(CurrentUserName, model, cancellationToken);
         if (!res.Success) return StatusCode(res.Code, res);
 
-        TempData["Success"] = res.Message ?? "Đã xóa dòng chi tiết Folio.";
+        TempData["Success"] = res.Message ?? "Đã xóa dòng chi tiết phiếu tính tiền.";
         return Json(res);
     }
 
@@ -104,7 +104,7 @@ public class FolioController : BaseMvcController
             return StatusCode(400, Result.Fail(400, errors.FirstOrDefault() ?? "Dữ liệu thanh toán không hợp lệ.", errors));
         }
 
-        var res = await _folioService.GhiNhanThanhToanAsync(CurrentUserName, model, cancellationToken);
+        var res = await _phieuTinhTienService.GhiNhanThanhToanAsync(CurrentUserName, model, cancellationToken);
         if (!res.Success) return StatusCode(res.Code, res);
 
         TempData["Success"] = res.Message ?? "Đã ghi nhận thanh toán.";

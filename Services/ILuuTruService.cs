@@ -30,6 +30,11 @@ public interface ILuuTruService
         DoiPhongViewModel model,
         CancellationToken cancellationToken = default);
 
+    Task<Result<CheckOutPreviewViewModel>> GetCheckOutPreviewAsync(
+        string currentUser,
+        Guid luuTruId,
+        CancellationToken cancellationToken = default);
+
     Task<Result> CheckOutAsync(
         string currentUser,
         CheckOutViewModel model,

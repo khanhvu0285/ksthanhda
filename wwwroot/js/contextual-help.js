@@ -94,8 +94,8 @@
                 { selector: '#nhanPhongForm .col-lg-7', title: 'Bước 3: Khách ở cùng & Hoàn tất', text: 'Khai báo khách đi cùng (nếu có) và bấm nút xác nhận Nhận phòng ở cuối biểu mẫu.' }
             ]
         },
-        'folio:index': {
-            title: 'Danh Sách Phiếu Tính Tiền (Folio)',
+        'phieutinhtien:index': {
+            title: 'Danh Sách Phiếu Tính Tiền',
             role: 'Lễ tân & Admin',
             summary: 'Tra cứu toàn bộ phiếu tính tiền của khách đang lưu trú và lịch sử các phiếu đã quyết toán, kiểm soát các phiếu còn công nợ.',
             steps: [
@@ -110,8 +110,8 @@
                 { selector: '.app-card', title: 'Bảng đối chiếu chi phí & công nợ', text: 'Kiểm tra Tổng chi phí, Đã thu, Còn nợ và mở chi tiết từng phòng để thao tác thu ngân.' }
             ]
         },
-        'folio:chitiet': {
-            title: 'Chi Tiết Phiếu Tính Tiền (Folio)',
+        'phieutinhtien:chitiet': {
+            title: 'Chi Tiết Phiếu Tính Tiền',
             role: 'Lễ tân & Admin',
             summary: 'Ghi nhận dịch vụ phát sinh (nước uống, giặt ủi), phụ thu quá giờ, giảm giá/điều chỉnh và thu tiền thanh toán cho phòng.',
             steps: [

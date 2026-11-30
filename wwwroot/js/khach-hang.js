@@ -98,6 +98,7 @@
             hideError(editError);
             setValue('editKhachHangId', btn.dataset.id);
             setValue('editHoTen', btn.dataset.ten);
+            setValue('editNgaySinh', btn.dataset.ngaysinh || '');
             setValue('editSoDienThoai', btn.dataset.sdt);
             setValue('editSoGiayTo', btn.dataset.sogiayto);
             setValue('editGioiTinh', btn.dataset.gioitinh || '1');
@@ -175,24 +176,42 @@
     }
 
     if (window.HotelCccdQr) {
+        const createModalEl = document.getElementById('createKhachHangModal');
         const createFormEl = document.getElementById('createKhachHangForm');
+        const createModal = createModalEl ? bs.Modal.getOrCreateInstance(createModalEl) : null;
         if (createFormEl) {
-            window.HotelCccdQr.bindGuestForm({
+            const createQrOpts = {
                 scanBtnEl: document.getElementById('khCreateQrScanBtn'),
                 quickInputEl: document.getElementById('khCreateQrQuickInput'),
                 hoTenEl: createFormEl.querySelector('[name="CreateForm.HoTen"]'),
+                ngaySinhEl: createFormEl.querySelector('[name="CreateForm.NgaySinh"]'),
                 gioiTinhEl: createFormEl.querySelector('[name="CreateForm.GioiTinh"]'),
                 soGiayToEl: createFormEl.querySelector('[name="CreateForm.SoGiayTo"]'),
                 quocTichEl: createFormEl.querySelector('[name="CreateForm.QuocTich"]'),
                 ghiChuEl: createFormEl.querySelector('[name="CreateForm.GhiChu"]'),
                 fileTruocEl: createFormEl.querySelector('[name="CreateForm.FileCccdMatTruoc"]')
-            });
+            };
+            window.HotelCccdQr.bindGuestForm(createQrOpts);
+
+            const toolbarScanBtn = document.getElementById('khToolbarQrScanBtn');
+            if (toolbarScanBtn) {
+                toolbarScanBtn.addEventListener('click', function () {
+                    window.HotelCccdQr.openScanner(function (parsed) {
+                        createFormEl.reset();
+                        window.HotelCccdQr.applyToForm(createQrOpts, parsed);
+                        if (createModal) {
+                            setTimeout(function () { createModal.show(); }, 200);
+                        }
+                    });
+                });
+            }
         }
 
         if (editForm) {
             window.HotelCccdQr.bindGuestForm({
                 scanBtnEl: document.getElementById('khEditQrScanBtn'),
                 hoTenEl: document.getElementById('editHoTen'),
+                ngaySinhEl: document.getElementById('editNgaySinh'),
                 gioiTinhEl: document.getElementById('editGioiTinh'),
                 soGiayToEl: document.getElementById('editSoGiayTo'),
                 quocTichEl: document.getElementById('editQuocTich'),

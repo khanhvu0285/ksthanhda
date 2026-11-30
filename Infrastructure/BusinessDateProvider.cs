@@ -15,6 +15,8 @@ public sealed class BusinessDateProvider
         _hotelTimeZone = ResolveTimeZone(options.Value.TimeZoneId);
     }
 
+    public int BusinessDayStartHour => _businessDayStart.Hours;
+
     public DateOnly GetCurrentBusinessDate() => GetBusinessDate(DateTime.UtcNow);
 
     public DateOnly GetBusinessDate(DateTime utcDateTime)
@@ -24,9 +26,14 @@ public sealed class BusinessDateProvider
             : DateTime.SpecifyKind(utcDateTime, DateTimeKind.Utc);
 
         var localNow = TimeZoneInfo.ConvertTimeFromUtc(utc, _hotelTimeZone);
-        var date = localNow.TimeOfDay < _businessDayStart
-            ? localNow.Date.AddDays(-1)
-            : localNow.Date;
+        return GetBusinessDateFromLocal(localNow);
+    }
+
+    public DateOnly GetBusinessDateFromLocal(DateTime localDateTime)
+    {
+        var date = localDateTime.TimeOfDay < _businessDayStart
+            ? localDateTime.Date.AddDays(-1)
+            : localDateTime.Date;
 
         return DateOnly.FromDateTime(date);
     }

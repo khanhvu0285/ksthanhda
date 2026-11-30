@@ -1,0 +1,289 @@
+@model Hotel.Models.ViewModels.HoaDonTaiChinhs.HoaDonTaiChinhDetailViewModel
+@using Hotel.Common
+@{
+    var hd = Model.HoaDon;
+    var roomLabel = RoomDisplayHelper.FormatRoom(Model.PhieuTinhTien.SoPhong, Model.PhieuTinhTien.Tang);
+    ViewData["Title"] = hd.SoHoaDon is not null ? $"Biên lai {hd.SoHoaDon}" : $"Xuất biên lai — {roomLabel}";
+    var isCancelled = !Model.ChuaLapHoaDon && hd.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.DaHuy;
+    var canEdit = Model.ChuaLapHoaDon || hd.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc;
+    var displayDate = hd.NgayLap ?? DateTime.Now;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/phieu-tinh-tien.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/hoa-don-tai-chinh.css" asp-append-version="true" />
+}
+
+<div class="fo-page">
+    <!-- Thanh tác vụ (ẩn khi in) -->
+    <div class="fo-hero mb-3 d-print-none">
+        <div class="fo-hero-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <path d="M6 3h9l4 4v14H6z" />
+                <path d="M15 3v4h4" />
+                <path d="M9 11h6" />
+                <path d="M9 15h6" />
+            </svg>
+        </div>
+        <div class="fo-hero-main">
+            <div class="fo-hero-title">
+                @(Model.ChuaLapHoaDon ? $"Xuất Biên lai & Lưu thông tin xuất HĐ — {roomLabel}" : $"Biên lai {hd.SoHoaDon} — {roomLabel}")
+            </div>
+            <div class="fo-hero-sub">
+                Khách lưu trú: @Model.PhieuTinhTien.TenKhachHang • Phiếu tính tiền: @Model.PhieuTinhTien.TongChiPhi.ToString("#,##0") đ
+            </div>
+        </div>
+        <div class="fo-hero-actions d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn btn-sm btn-light border fw-semibold">Danh sách biên lai</a>
+            <a asp-controller="PhieuTinhTien" asp-action="ChiTiet" asp-route-id="@Model.PhieuTinhTien.PhieuTinhTienId" class="btn btn-sm btn-outline-secondary fw-semibold">
+                Mở phiếu tính tiền
+            </a>
+            @if (canEdit && !Model.ChuaLapHoaDon)
+            {
+                <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" id="btnToggleEditInvoice">
+                    Sửa thông tin công ty
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" data-bs-toggle="modal" data-bs-target="#huyHoaDonModal">
+                    Hủy biên lai
+                </button>
+            }
+            @if (!Model.ChuaLapHoaDon)
+            {
+                <button type="button" class="btn btn-sm btn-primary fw-semibold" id="btnPrintHoaDon">
+                    In biên lai
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (canEdit)
+    {
+        <div class="fo-card mb-3 d-print-none @(Model.ChuaLapHoaDon ? "" : "d-none")" id="hoaDonFormCard">
+            <div class="fo-card-head">
+                <span class="fo-head-dot" aria-hidden="true"></span>
+                <span>@(Model.ChuaLapHoaDon ? "Nhập thông tin công ty nhận hóa đơn điện tử" : "Cập nhật thông tin công ty nhận hóa đơn điện tử")</span>
+            </div>
+            <div class="p-3">
+                <form asp-action="LuuThongTin" method="post" id="hoaDonSaveForm">
+                    <div id="hdSaveError" class="alert alert-danger d-none py-2 small"></div>
+                    <input type="hidden" name="PhieuTinhTienId" value="@Model.PhieuTinhTien.PhieuTinhTienId" />
+                    <input type="hidden" name="HoaDonTaiChinhId" value="@hd.HoaDonTaiChinhId" />
+                    <input type="hidden" name="ThueSuatVat" value="0" />
+                    <input type="hidden" name="GiaDaGomVat" value="false" />
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-12 col-md-7">
+                            <label class="form-label" for="hdTenDonVi">Tên công ty / Đơn vị <span class="text-danger">*</span></label>
+                            <input type="text" name="TenDonVi" id="hdTenDonVi" value="@hd.TenDonVi" maxlength="200" class="form-control form-control-sm" required placeholder="Công ty TNHH ABC..." />
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <label class="form-label" for="hdMaSoThue">Mã số thuế <span class="text-danger">*</span></label>
+                            <input type="text" name="MaSoThue" id="hdMaSoThue" value="@hd.MaSoThue" maxlength="30" class="form-control form-control-sm" required placeholder="031xxxxxxx" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-12 col-md-7">
+                            <label class="form-label" for="hdDiaChi">Địa chỉ công ty <span class="text-danger">*</span></label>
+                            <input type="text" name="DiaChi" id="hdDiaChi" value="@hd.DiaChi" maxlength="300" class="form-control form-control-sm" required placeholder="Số nhà, đường, phường/xã, tỉnh/TP..." />
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <label class="form-label" for="hdEmailNhan">Email công ty (gửi hóa đơn) <span class="text-danger">*</span></label>
+                            <input type="email" name="EmailNhan" id="hdEmailNhan" value="@hd.EmailNhan" maxlength="150" class="form-control form-control-sm" required placeholder="ketoan@congty.vn" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-3">
+                            <label class="form-label" for="hdKyHieuMau">Ký hiệu mẫu</label>
+                            <input type="text" name="KyHieuMau" id="hdKyHieuMau" value="@(hd.KyHieuMau ?? "1C26TKS")" maxlength="30" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" for="hdHinhThucTT">Hình thức thanh toán</label>
+                            <input type="text" name="HinhThucThanhToanText" id="hdHinhThucTT" value="@(hd.HinhThucThanhToanText ?? "TM/CK")" maxlength="60" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <label class="form-label" for="hdGhiChu">Ghi chú</label>
+                            <input type="text" name="GhiChu" id="hdGhiChu" value="@hd.GhiChu" maxlength="500" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3" id="hdSaveSubmitBtn">
+                            @(Model.ChuaLapHoaDon ? "Lưu thông tin & Xuất biên lai" : "Lưu cập nhật")
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <!-- Giao diện Tờ Biên lai thanh toán -->
+    <div class="inv-sheet">
+        @if (isCancelled)
+        {
+            <div class="inv-cancelled-stamp">ĐÃ HỦY BIÊN LAI</div>
+        }
+
+        <div class="inv-header">
+            <div>
+                <div class="inv-seller-name">KHÁCH SẠN THANH ĐA</div>
+                <div class="small text-secondary">Đơn vị lưu trú &amp; dịch vụ khách sạn</div>
+                <div class="small mt-1">
+                    Lưu trú: <strong>@roomLabel</strong> •
+                    Vào: @(Model.LuuTru.GioNhanPhong?.ToString("HH:mm dd/MM/yyyy") ?? "---")
+                    @if (Model.LuuTru.GioTraThucTe.HasValue)
+                    {
+                        <span> • Ra: @Model.LuuTru.GioTraThucTe.Value.ToString("HH:mm dd/MM/yyyy")</span>
+                    }
+                </div>
+            </div>
+            <div class="text-end small">
+                <div>Ký hiệu: <strong>@(hd.KyHieuMau ?? "1C26TKS")</strong></div>
+                <div>Số biên lai: <strong class="text-danger fs-6">@(hd.SoHoaDon ?? "CHƯA CẤP SỐ")</strong></div>
+                <div>Ngày lập: <strong>@displayDate.ToString("dd/MM/yyyy")</strong></div>
+            </div>
+        </div>
+
+        <div class="inv-title">BIÊN LAI THANH TOÁN</div>
+        <div class="inv-subtitle">
+            (Biên lai lưu trú &amp; ghi nhận thông tin nhận hóa đơn điện tử — Ngày @displayDate.Day tháng @displayDate.Month năm @displayDate.Year)
+        </div>
+
+        <div class="inv-buyer-box">
+            <div class="inv-buyer-row">
+                <span class="inv-buyer-label">Họ tên khách hàng:</span>
+                <strong>@(Model.PhieuTinhTien.TenKhachHang ?? "---")</strong>
+            </div>
+            <div class="inv-buyer-row">
+                <span class="inv-buyer-label">Tên công ty nhận HĐĐT:</span>
+                <strong>@(string.IsNullOrWhiteSpace(hd.TenDonVi) ? "(Chưa nhập tên công ty)" : hd.TenDonVi)</strong>
+            </div>
+            <div class="inv-buyer-row">
+                <span class="inv-buyer-label">Mã số thuế (MST):</span>
+                <strong>@(string.IsNullOrWhiteSpace(hd.MaSoThue) ? "---" : hd.MaSoThue)</strong>
+            </div>
+            <div class="inv-buyer-row">
+                <span class="inv-buyer-label">Địa chỉ công ty:</span>
+                <span>@(string.IsNullOrWhiteSpace(hd.DiaChi) ? "---" : hd.DiaChi)</span>
+            </div>
+            <div class="inv-buyer-row">
+                <span class="inv-buyer-label">Email nhận HĐĐT:</span>
+                <strong>@(string.IsNullOrWhiteSpace(hd.EmailNhan) ? "---" : hd.EmailNhan)</strong>
+            </div>
+            <div class="inv-buyer-row">
+                <span class="inv-buyer-label">Hình thức thanh toán:</span>
+                <span>@(string.IsNullOrWhiteSpace(hd.HinhThucThanhToanText) ? "TM/CK" : hd.HinhThucThanhToanText)</span>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm inv-table align-middle mb-3">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 48px;">STT</th>
+                        <th>Tên hàng hóa, dịch vụ</th>
+                        <th class="text-center" style="width: 85px;">ĐVT</th>
+                        <th class="text-end" style="width: 85px;">Số lượng</th>
+                        <th class="text-end" style="width: 120px;">Đơn giá</th>
+                        <th class="text-end" style="width: 135px;">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.ChiTiet.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-3">Chưa có dòng chi tiết dịch vụ.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        var stt = 0;
+                        foreach (var ct in Model.ChiTiet)
+                        {
+                            stt++;
+                            var dvt = ct.LoaiDong == (int)LoaiDongPhieuTinhTienEnum.TienPhong
+                                ? Hotel.Services.RoomChargeService.ResolveUnitText(Model.LuuTru.HinhThucThue)
+                                : (string.IsNullOrWhiteSpace(ct.DonViTinh) ? "lượt" : ct.DonViTinh);
+                            var amt = ct.ThanhTien ?? ((ct.SoLuong ?? 1m) * (ct.DonGia ?? 0m));
+                            <tr>
+                                <td class="text-center">@stt</td>
+                                <td>@ct.DienGiai</td>
+                                <td class="text-center">@dvt</td>
+                                <td class="text-end">@((ct.SoLuong ?? 1m).ToString("0.##"))</td>
+                                <td class="text-end">@((ct.DonGia ?? 0m).ToString("#,##0"))</td>
+                                <td class="text-end fw-semibold">@amt.ToString("#,##0")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="table-light">
+                        <td colspan="5" class="text-end fw-bold fs-6">Tổng cộng tiền thanh toán:</td>
+                        <td class="text-end fw-bold fs-6 text-danger">@hd.TongThanhToan.ToString("#,##0") đ</td>
+                    </tr>
+                    <tr>
+                        <td colspan="6" class="py-2">
+                            Số tiền viết bằng chữ: <strong class="fst-italic">@Model.TongTienBangChu</strong>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(hd.GhiChu))
+        {
+            <div class="small text-secondary mb-2"><strong>Ghi chú:</strong> @hd.GhiChu</div>
+        }
+        @if (isCancelled && !string.IsNullOrWhiteSpace(hd.LyDoHuy))
+        {
+            <div class="alert alert-danger py-2 small mb-2"><strong>Lý do hủy:</strong> @hd.LyDoHuy</div>
+        }
+
+        <div class="inv-sign-grid">
+            <div>
+                <div class="inv-sign-title">Khách hàng / Người nộp tiền</div>
+                <div class="inv-sign-note">(Ký, ghi rõ họ tên)</div>
+            </div>
+            <div>
+                <div class="inv-sign-title">Thu ngân / Lễ tân</div>
+                <div class="inv-sign-note">(Ký, ghi rõ họ tên)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (canEdit && !Model.ChuaLapHoaDon && hd.HoaDonTaiChinhId.HasValue)
+{
+    <div class="modal fade fo-modal d-print-none" id="huyHoaDonModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="HuyHoaDon" method="post" id="huyHoaDonForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Hủy biên lai @hd.SoHoaDon</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="hdHuyError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="HoaDonTaiChinhId" value="@hd.HoaDonTaiChinhId" />
+                        <div class="mb-2 small text-muted">
+                            Sau khi hủy, bạn có thể xuất lại biên lai mới với thông tin công ty khác cho phiếu tính tiền này.
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label" for="hdLyDoHuy">Lý do hủy biên lai <span class="text-danger">*</span></label>
+                            <input type="text" name="LyDoHuy" id="hdLyDoHuy" class="form-control" maxlength="300" required placeholder="Nhập lý do hủy (VD: Sai MST công ty)..." />
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-danger fw-semibold" id="hdHuySubmitBtn">Xác nhận hủy</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/hoa-don-tai-chinh.js" asp-append-version="true"></script>
+}

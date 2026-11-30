@@ -51,19 +51,35 @@
             <a asp-action="Index" class="btn btn-sm btn-outline-secondary kh-tool-btn" title="Xóa bộ lọc">Đặt lại</a>
         </form>
 
-        <button type="button"
-                class="btn btn-primary kh-add-btn"
-                data-bs-toggle="modal"
-                data-bs-target="#createKhachHangModal"
-                aria-keyshortcuts="F2"
-                title="Thêm khách hàng (F2)">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 5v14" />
-                <path d="M5 12h14" />
-            </svg>
-            Thêm khách
-            <kbd>F2</kbd>
-        </button>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <button type="button"
+                    class="btn kh-scan-btn"
+                    id="khToolbarQrScanBtn"
+                    title="Quét mã QR hoặc chọn ảnh CCCD để thêm nhanh">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+                    <rect x="7" y="7" width="4" height="4" rx="0.5" />
+                    <rect x="13" y="7" width="4" height="4" rx="0.5" />
+                    <rect x="7" y="13" width="4" height="4" rx="0.5" />
+                    <path d="M13 13h4v4h-4z" />
+                </svg>
+                Quét / Chọn ảnh CCCD
+            </button>
+
+            <button type="button"
+                    class="btn btn-primary kh-add-btn"
+                    data-bs-toggle="modal"
+                    data-bs-target="#createKhachHangModal"
+                    aria-keyshortcuts="F2"
+                    title="Thêm khách hàng (F2)">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 5v14" />
+                    <path d="M5 12h14" />
+                </svg>
+                Thêm khách
+                <kbd>F2</kbd>
+            </button>
+        </div>
     </div>
 
     <!-- Bảng danh sách: vùng cuộn riêng, trang không cuộn -->
@@ -91,10 +107,11 @@
             <table class="table table-hover align-middle mb-0 kh-table">
                 <thead>
                     <tr>
-                        <th style="width: 40px;">STT</th>
+                        <th style="width: 44px;">STT</th>
                         <th>Khách hàng</th>
+                        <th style="width: 92px;" class="text-center">Năm sinh</th>
                         <th>Liên hệ</th>
-                        <th style="width: 84px;" class="text-center">CCCD</th>
+                        <th style="min-width: 165px;">CCCD</th>
                         <th style="width: 112px;">Trạng thái</th>
                         <th style="width: 104px;" class="text-center">Thao tác</th>
                     </tr>
@@ -103,7 +120,7 @@
                     @if (Model.Items.Count == 0)
                     {
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 <div class="kh-empty">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <circle cx="12" cy="12" r="9" />
@@ -143,35 +160,49 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td>
-                                    <div class="kh-contact">
-                                        <span>@(item.SoDienThoai ?? "---")</span>
-                                        <span class="kh-dot-sep">•</span>
-                                        <span class="kh-code">@(item.SoGiayTo ?? "---")</span>
-                                    </div>
-                                </td>
                                 <td class="text-center">
-                                    @if (hasAnyCccd)
+                                    @if (item.NgaySinh.HasValue)
                                     {
-                                        <button type="button"
-                                                class="kh-mini kh-mini-info js-open-cccd-modal"
-                                                title="Xem ảnh CCCD 2 mặt"
-                                                aria-label="Xem ảnh CCCD của @item.HoTen"
-                                                data-id="@item.KhachHangId"
-                                                data-ten="@item.HoTen"
-                                                data-front="@item.CoCccdMatTruoc.ToString().ToLowerInvariant()"
-                                                data-back="@item.CoCccdMatSau.ToString().ToLowerInvariant()"
-                                                data-imgurl="@Url.Action("AnhCccd", "KhachHang")">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                                <rect x="3" y="5" width="18" height="14" rx="2.5" />
-                                                <circle cx="12" cy="12" r="3.2" />
-                                            </svg>
-                                        </button>
+                                        <span class="fw-semibold text-dark">@item.NgaySinh.Value.Year</span>
                                     }
                                     else
                                     {
-                                        <span class="kh-none" title="Chưa tải ảnh CCCD">—</span>
+                                        <span class="kh-none">---</span>
                                     }
+                                </td>
+                                <td>
+                                    <div class="kh-contact">
+                                        <span>@(string.IsNullOrWhiteSpace(item.SoDienThoai) ? "---" : item.SoDienThoai)</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-inline-flex align-items-center gap-2">
+                                        @if (!string.IsNullOrWhiteSpace(item.SoGiayTo))
+                                        {
+                                            <span class="kh-code">@item.SoGiayTo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="kh-none">---</span>
+                                        }
+                                        @if (hasAnyCccd)
+                                        {
+                                            <button type="button"
+                                                    class="kh-mini kh-mini-info js-open-cccd-modal"
+                                                    title="Xem ảnh CCCD 2 mặt"
+                                                    aria-label="Xem ảnh CCCD của @item.HoTen"
+                                                    data-id="@item.KhachHangId"
+                                                    data-ten="@item.HoTen"
+                                                    data-front="@item.CoCccdMatTruoc.ToString().ToLowerInvariant()"
+                                                    data-back="@item.CoCccdMatSau.ToString().ToLowerInvariant()"
+                                                    data-imgurl="@Url.Action("AnhCccd", "KhachHang")">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                                                    <circle cx="12" cy="12" r="3.2" />
+                                                </svg>
+                                            </button>
+                                        }
+                                    </div>
                                 </td>
                                 <td>
                                     @if (active)
@@ -191,6 +222,7 @@
                                                 aria-label="Sửa hồ sơ @item.HoTen"
                                                 data-id="@item.KhachHangId"
                                                 data-ten="@item.HoTen"
+                                                data-ngaysinh="@(item.NgaySinh?.ToString("yyyy-MM-dd") ?? "")"
                                                 data-sdt="@item.SoDienThoai"
                                                 data-sogiayto="@item.SoGiayTo"
                                                 data-gioitinh="@(item.GioiTinh ?? 1)"
@@ -261,14 +293,19 @@
                         </div>
 
                         <div class="row g-2 mb-2">
-                            <div class="col-8">
+                            <div class="col-12 col-sm-5">
                                 <label asp-for="CreateForm.HoTen" class="form-label">
                                     Họ và tên <span class="text-danger">*</span>
                                 </label>
                                 <input asp-for="CreateForm.HoTen" class="form-control form-control-sm" autocomplete="off" placeholder="Nguyễn Văn A..." />
                                 <span asp-validation-for="CreateForm.HoTen" class="text-danger small"></span>
                             </div>
-                            <div class="col-4">
+                            <div class="col-6 col-sm-4">
+                                <label asp-for="CreateForm.NgaySinh" class="form-label">Ngày sinh</label>
+                                <input asp-for="CreateForm.NgaySinh" type="date" class="form-control form-control-sm" />
+                                <span asp-validation-for="CreateForm.NgaySinh" class="text-danger small"></span>
+                            </div>
+                            <div class="col-6 col-sm-3">
                                 <label asp-for="CreateForm.GioiTinh" class="form-label">Giới tính</label>
                                 <select asp-for="CreateForm.GioiTinh" class="form-select form-select-sm">
                                     <option value="1">Nam</option>
@@ -384,13 +421,17 @@
                         </div>
 
                         <div class="row g-2 mb-2">
-                            <div class="col-6">
+                            <div class="col-12 col-sm-4">
                                 <label class="form-label">Số điện thoại</label>
                                 <input type="text" name="SoDienThoai" id="editSoDienThoai" class="form-control" maxlength="20" />
                             </div>
-                            <div class="col-6">
+                            <div class="col-6 col-sm-4">
                                 <label class="form-label">Số CCCD / Hộ chiếu</label>
                                 <input type="text" name="SoGiayTo" id="editSoGiayTo" class="form-control" maxlength="30" />
+                            </div>
+                            <div class="col-6 col-sm-4">
+                                <label class="form-label">Ngày sinh</label>
+                                <input type="date" name="NgaySinh" id="editNgaySinh" class="form-control" />
                             </div>
                         </div>
 

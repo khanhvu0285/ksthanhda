@@ -15,15 +15,7 @@
     const dpError = document.getElementById('doiPhongError');
     const dpBtn = document.getElementById('doiPhongSubmitBtn');
 
-    const coModalEl = document.getElementById('checkOutModal');
-    const coForm = document.getElementById('checkOutForm');
-    const coError = document.getElementById('checkOutError');
-    const coBtn = document.getElementById('checkOutSubmitBtn');
-
     const dpModal = dpModalEl ? bs.Modal.getOrCreateInstance(dpModalEl) : null;
-    const coModal = coModalEl ? bs.Modal.getOrCreateInstance(coModalEl) : null;
-
-    let baseDebt = 0;
 
     document.querySelectorAll('.js-open-doiphong').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -36,31 +28,9 @@
         });
     });
 
-    const phuThuEl = document.getElementById('coPhuThuQuaGio');
-    const thuThemEl = document.getElementById('coThuThem');
-    if (phuThuEl && thuThemEl) {
-        phuThuEl.addEventListener('input', function () {
-            const extra = Number(phuThuEl.value || 0);
-            thuThemEl.value = String(Math.max(0, baseDebt + extra));
-        });
+    if (window.HotelCheckOutModal) {
+        window.HotelCheckOutModal.bind('.js-open-checkout');
     }
-
-    document.querySelectorAll('.js-open-checkout').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            if (coError) { coError.textContent = ''; coError.classList.add('d-none'); }
-            baseDebt = Number(btn.dataset.conno || 0);
-            document.getElementById('coLuuTruId').value = btn.dataset.id || '';
-            document.getElementById('coRoomLabel').textContent = btn.dataset.roomlabel || ('P.' + (btn.dataset.sophong || ''));
-            document.getElementById('coGuestLabel').textContent = btn.dataset.tenkhach || '';
-            document.getElementById('coConNoLabel').textContent = baseDebt.toLocaleString('vi-VN') + ' đ';
-            document.getElementById('coPhuThuQuaGio').value = '0';
-            document.getElementById('coThuThem').value = String(Math.max(0, baseDebt));
-            document.getElementById('coGhiChu').value = '';
-            const cb = document.getElementById('coXuatHoaDon');
-            if (cb) cb.checked = btn.dataset.xuathd === 'true';
-            if (coModal) coModal.show();
-        });
-    });
 
     async function submitAjax(form, errBox, btn, customFormData) {
         if (!form) return;
@@ -110,5 +80,4 @@
     }
 
     if (dpForm) dpForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(dpForm, dpError, dpBtn); });
-    if (coForm) coForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(coForm, coError, coBtn); });
 })();

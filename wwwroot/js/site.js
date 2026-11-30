@@ -191,4 +191,51 @@
             }
         };
     })();
+
+    window.HotelCompanyInvoice = {
+        bind: function (opts) {
+            const cb = document.getElementById(opts.checkboxId);
+            const box = document.getElementById(opts.prefix + 'InvoiceCompanyBox');
+            if (!cb || !box) return null;
+
+            const loaiEl = opts.loaiGiaoDichSelectId ? document.getElementById(opts.loaiGiaoDichSelectId) : null;
+            const wrapEl = opts.wrapperId ? document.getElementById(opts.wrapperId) : null;
+            const requireWhenVisible = box.dataset.requiredWhenVisible === 'true';
+            const fields = box.querySelectorAll('.js-inv-field');
+
+            function sync() {
+                const isRefund = loaiEl && Number(loaiEl.value || 1) === 3;
+                if (wrapEl) wrapEl.classList.toggle('d-none', !!isRefund);
+                const show = !isRefund && cb.checked;
+                box.classList.toggle('d-none', !show);
+                fields.forEach(function (f) {
+                    if (requireWhenVisible && show) {
+                        f.setAttribute('required', 'required');
+                    } else {
+                        f.removeAttribute('required');
+                    }
+                });
+            }
+
+            cb.addEventListener('change', sync);
+            if (loaiEl) loaiEl.addEventListener('change', sync);
+            sync();
+
+            return {
+                sync: sync,
+                setValues: function (data) {
+                    if (!data) return;
+                    const tenEl = document.getElementById(opts.prefix + 'TenDonVi');
+                    const mstEl = document.getElementById(opts.prefix + 'MaSoThue');
+                    const dcEl = document.getElementById(opts.prefix + 'DiaChi');
+                    const emailEl = document.getElementById(opts.prefix + 'EmailNhan');
+                    if (tenEl) tenEl.value = data.tenDonVi || '';
+                    if (mstEl) mstEl.value = data.maSoThue || '';
+                    if (dcEl) dcEl.value = data.diaChi || '';
+                    if (emailEl) emailEl.value = data.emailNhan || '';
+                    sync();
+                }
+            };
+        }
+    };
 })();

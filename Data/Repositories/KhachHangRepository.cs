@@ -57,6 +57,9 @@ public sealed class KhachHangRepository : SharedFunctions, IKhachHangRepository
                 HoTen = HasColumn(reader, "HoTen") && reader["HoTen"] != DBNull.Value
                     ? reader["HoTen"].ToString()
                     : null,
+                NgaySinh = HasColumn(reader, "NgaySinh") && reader["NgaySinh"] != DBNull.Value
+                    ? Convert.ToDateTime(reader["NgaySinh"])
+                    : null,
                 SoDienThoai = HasColumn(reader, "SoDienThoai") && reader["SoDienThoai"] != DBNull.Value
                     ? reader["SoDienThoai"].ToString()
                     : null,
@@ -131,6 +134,9 @@ public sealed class KhachHangRepository : SharedFunctions, IKhachHangRepository
                     HoTen = HasColumn(reader, "HoTen") && reader["HoTen"] != DBNull.Value
                         ? reader["HoTen"].ToString()
                         : null,
+                    NgaySinh = HasColumn(reader, "NgaySinh") && reader["NgaySinh"] != DBNull.Value
+                        ? Convert.ToDateTime(reader["NgaySinh"])
+                        : null,
                     SoDienThoai = HasColumn(reader, "SoDienThoai") && reader["SoDienThoai"] != DBNull.Value
                         ? reader["SoDienThoai"].ToString()
                         : null,
@@ -184,6 +190,7 @@ public sealed class KhachHangRepository : SharedFunctions, IKhachHangRepository
             cmd =>
             {
                 AddParam(cmd, "@HoTen", SqlDbType.NVarChar, item.HoTen.Trim(), 120);
+                AddParam(cmd, "@NgaySinh", SqlDbType.DateTime, item.NgaySinh?.Date);
                 AddParam(cmd, "@SoDienThoai", SqlDbType.NVarChar, item.SoDienThoai?.Trim(), 20);
                 AddParam(cmd, "@SoGiayTo", SqlDbType.NVarChar, item.SoGiayTo?.Trim(), 30);
                 AddParam(cmd, "@GioiTinh", SqlDbType.Int, item.GioiTinh);
@@ -219,6 +226,7 @@ public sealed class KhachHangRepository : SharedFunctions, IKhachHangRepository
             {
                 AddParam(cmd, "@KhachHangId", SqlDbType.UniqueIdentifier, item.KhachHangId.Value);
                 AddParam(cmd, "@HoTen", SqlDbType.NVarChar, item.HoTen?.Trim(), 120);
+                AddParam(cmd, "@NgaySinh", SqlDbType.DateTime, item.NgaySinh?.Date);
                 AddParam(cmd, "@SoDienThoai", SqlDbType.NVarChar, item.SoDienThoai?.Trim(), 20);
                 AddParam(cmd, "@SoGiayTo", SqlDbType.NVarChar, item.SoGiayTo?.Trim(), 30);
                 AddParam(cmd, "@GioiTinh", SqlDbType.Int, item.GioiTinh);

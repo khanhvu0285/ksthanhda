@@ -172,6 +172,37 @@
     white-space: nowrap;
 }
 
+.kh-scan-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: .8rem;
+    font-weight: 700;
+    color: #047857;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    transition: transform .2s ease, background-color .2s ease, border-color .2s ease;
+}
+
+.kh-scan-btn svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.kh-scan-btn:hover {
+    color: #065f46;
+    background: #d1fae5;
+    border-color: #6ee7b7;
+    transform: translateY(-1px);
+}
+
 .kh-add-btn {
     display: inline-flex;
     align-items: center;

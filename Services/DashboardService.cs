@@ -10,7 +10,7 @@ public sealed class DashboardService : IDashboardService
     private readonly IUserAccountRepository _userAccounts;
     private readonly IPhongRepository _phongs;
     private readonly ILuuTruRepository _luuTrus;
-    private readonly IFolioRepository _folios;
+    private readonly IPhieuTinhTienRepository _phieuTinhTiens;
     private readonly ICanhBaoDoiSoatRepository _canhBaos;
     private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
@@ -20,7 +20,7 @@ public sealed class DashboardService : IDashboardService
         IUserAccountRepository userAccounts,
         IPhongRepository phongs,
         ILuuTruRepository luuTrus,
-        IFolioRepository folios,
+        IPhieuTinhTienRepository phieuTinhTiens,
         ICanhBaoDoiSoatRepository canhBaos,
         CurrentUserRoleCache roleCache,
         RoleScopeResolver roleScopeResolver,
@@ -29,7 +29,7 @@ public sealed class DashboardService : IDashboardService
         _userAccounts = userAccounts;
         _phongs = phongs;
         _luuTrus = luuTrus;
-        _folios = folios;
+        _phieuTinhTiens = phieuTinhTiens;
         _canhBaos = canhBaos;
         _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
@@ -111,9 +111,9 @@ public sealed class DashboardService : IDashboardService
                     && (s.TrangThai == (int)TrangThaiLuuTruEnum.DangO
                         || (s.GioNhanPhong.HasValue && s.GioNhanPhong.Value.Date == businessDateDt.Date)));
 
-                var folios = await _folios.GetListFolioAsync(ngayNghiepVu: businessDateDt, cancellationToken: cancellationToken);
-                todayRevenue = folios.Sum(f => f.TongChiPhi);
-                todayCollected = folios.Sum(f => f.TongDaThu);
+                var phieuTinhTiens = await _phieuTinhTiens.GetListPhieuTinhTienAsync(ngayNghiepVu: businessDateDt, cancellationToken: cancellationToken);
+                todayRevenue = phieuTinhTiens.Sum(f => f.TongChiPhi);
+                todayCollected = phieuTinhTiens.Sum(f => f.TongDaThu);
             }
         }
 

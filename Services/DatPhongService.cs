@@ -15,7 +15,7 @@ public sealed class DatPhongService : IDatPhongService
     private readonly ILuuTruRepository _luuTrus;
     private readonly ILichSuTrangThaiPhongRepository _lichSuPhongs;
     private readonly ICaThuNganRepository _caThuNgans;
-    private readonly IFolioRepository _folios;
+    private readonly IPhieuTinhTienRepository _phieuTinhTiens;
     private readonly INhatKyService _nhatKy;
     private readonly BusinessDateProvider _businessDateProvider;
     private readonly IUserAccountRepository _userAccounts;
@@ -31,7 +31,7 @@ public sealed class DatPhongService : IDatPhongService
         ILuuTruRepository luuTrus,
         ILichSuTrangThaiPhongRepository lichSuPhongs,
         ICaThuNganRepository caThuNgans,
-        IFolioRepository folios,
+        IPhieuTinhTienRepository phieuTinhTiens,
         INhatKyService nhatKy,
         BusinessDateProvider businessDateProvider,
         IUserAccountRepository userAccounts,
@@ -46,7 +46,7 @@ public sealed class DatPhongService : IDatPhongService
         _luuTrus = luuTrus;
         _lichSuPhongs = lichSuPhongs;
         _caThuNgans = caThuNgans;
-        _folios = folios;
+        _phieuTinhTiens = phieuTinhTiens;
         _nhatKy = nhatKy;
         _businessDateProvider = businessDateProvider;
         _userAccounts = userAccounts;
@@ -392,7 +392,7 @@ public sealed class DatPhongService : IDatPhongService
 
         if (model.TienCoc > 0)
         {
-            var payRes = await _folios.CreateItemThanhToanAsync(
+            var payRes = await _phieuTinhTiens.CreateItemThanhToanAsync(
                 new ThanhToan
                 {
                     DatPhongId = createDp.Data,
@@ -400,7 +400,7 @@ public sealed class DatPhongService : IDatPhongService
                     LoaiGiaoDich = (int)LoaiGiaoDichEnum.TienCoc,
                     PhuongThuc = Enum.IsDefined(typeof(PhuongThucThanhToanEnum), model.PhuongThucCoc) ? model.PhuongThucCoc : 1,
                     SoTien = model.TienCoc,
-                    LyDo = $"Tiền cọc đặt phòng {maDatPhong}",
+                    GhiChu = $"Tiền cọc đặt phòng {maDatPhong}",
                     NgayNghiepVu = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue),
                     CurrentUser = currentUser
                 },

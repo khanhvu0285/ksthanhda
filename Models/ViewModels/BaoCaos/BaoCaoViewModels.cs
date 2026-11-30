@@ -10,7 +10,7 @@ public class KiemTraDotXuatPhongItem
     public string TenLoaiPhong { get; set; } = string.Empty;
     public int TrangThaiPhong { get; set; }
     public Guid? LuuTruId { get; set; }
-    public Guid? FolioId { get; set; }
+    public Guid? PhieuTinhTienId { get; set; }
     public string? TenKhachDaiDien { get; set; }
     public int SoKhachThucTe { get; set; }
     public int SucChuaToiDa { get; set; }
@@ -58,7 +58,7 @@ public class BaoCaoCaThuNganItem
 public class LuuTruKhongHoaDonItem
 {
     public Guid LuuTruId { get; set; }
-    public Guid? FolioId { get; set; }
+    public Guid? PhieuTinhTienId { get; set; }
     public string SoPhong { get; set; } = string.Empty;
     public int? Tang { get; set; }
     public string TenKhachHang { get; set; } = string.Empty;
@@ -70,9 +70,9 @@ public class LuuTruKhongHoaDonItem
     public decimal ConNo { get; set; }
 }
 
-public class DieuChinhFolioItem
+public class DieuChinhPhieuTinhTienItem
 {
-    public Guid FolioId { get; set; }
+    public Guid PhieuTinhTienId { get; set; }
     public string SoPhong { get; set; } = string.Empty;
     public int? Tang { get; set; }
     public string TenKhachHang { get; set; } = string.Empty;
@@ -110,6 +110,6 @@ public class BaoCaoIndexViewModel
 
     // Tab 3: Kiem soat chong that thoat (Khong hoa don, Giam gia/Dieu chinh, Canh bao mo)
     public IReadOnlyList<LuuTruKhongHoaDonItem> LuuTruKhongHoaDons { get; set; } = [];
-    public IReadOnlyList<DieuChinhFolioItem> DieuChinhFolios { get; set; } = [];
+    public IReadOnlyList<DieuChinhPhieuTinhTienItem> DieuChinhPhieuTinhTiens { get; set; } = [];
     public IReadOnlyList<CanhBaoDoiSoat> OpenAlerts { get; set; } = [];
 }

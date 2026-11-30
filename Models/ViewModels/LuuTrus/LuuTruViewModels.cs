@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Hotel.Common;
 using Hotel.Models.Entities;
+using Hotel.Services;
 using Microsoft.AspNetCore.Http;
 
 namespace Hotel.Models.ViewModels.LuuTrus;
@@ -30,6 +31,13 @@ public class CheckInViewModel
     [StringLength(30)]
     public string? SoGiayToMoi { get; set; }
 
+    public int? GioiTinhMoi { get; set; }
+
+    public DateTime? NgaySinhMoi { get; set; }
+
+    [Range(1900, 2100, ErrorMessage = "Năm sinh không hợp lệ (1900-2100).")]
+    public int? NamSinhMoi { get; set; }
+
     public IFormFile? FileCccdMatTruoc { get; set; }
     public IFormFile? FileCccdMatSau { get; set; }
 
@@ -45,6 +53,18 @@ public class CheckInViewModel
     public int SoNguoiO { get; set; } = 1;
 
     public bool CoXuatHoaDon { get; set; }
+
+    [StringLength(200)]
+    public string? TenDonVi { get; set; }
+
+    [StringLength(30)]
+    public string? MaSoThue { get; set; }
+
+    [StringLength(300)]
+    public string? DiaChi { get; set; }
+
+    [StringLength(150)]
+    public string? EmailNhan { get; set; }
 
     public bool XacNhanVuotSucChua { get; set; }
 
@@ -84,6 +104,18 @@ public class CheckOutViewModel
 
     public bool CoXuatHoaDon { get; set; }
 
+    [StringLength(200)]
+    public string? TenDonVi { get; set; }
+
+    [StringLength(30)]
+    public string? MaSoThue { get; set; }
+
+    [StringLength(300)]
+    public string? DiaChi { get; set; }
+
+    [StringLength(150)]
+    public string? EmailNhan { get; set; }
+
     public bool XacNhanVuotSucChua { get; set; }
 
     [StringLength(500)]
@@ -102,6 +134,13 @@ public class KhachDiCungCheckInDto
 
     [StringLength(30)]
     public string? SoGiayTo { get; set; }
+
+    public int? GioiTinh { get; set; }
+
+    public DateTime? NgaySinh { get; set; }
+
+    [Range(1900, 2100, ErrorMessage = "Năm sinh không hợp lệ (1900-2100).")]
+    public int? NamSinh { get; set; }
 
     public IFormFile? FileCccdMatTruoc { get; set; }
     public IFormFile? FileCccdMatSau { get; set; }
@@ -125,6 +164,13 @@ public class ThemKhachOGhepViewModel
     [StringLength(30)]
     public string? SoGiayToMoi { get; set; }
 
+    public int? GioiTinhMoi { get; set; }
+
+    public DateTime? NgaySinhMoi { get; set; }
+
+    [Range(1900, 2100, ErrorMessage = "Năm sinh không hợp lệ (1900-2100).")]
+    public int? NamSinhMoi { get; set; }
+
     public IFormFile? FileCccdMatTruoc { get; set; }
     public IFormFile? FileCccdMatSau { get; set; }
 
@@ -147,6 +193,13 @@ public class DoiNguoiDaiDienViewModel
     [StringLength(30)]
     public string? SoGiayToMoi { get; set; }
 
+    public int? GioiTinhMoi { get; set; }
+
+    public DateTime? NgaySinhMoi { get; set; }
+
+    [Range(1900, 2100, ErrorMessage = "Năm sinh không hợp lệ (1900-2100).")]
+    public int? NamSinhMoi { get; set; }
+
     public IFormFile? FileCccdMatTruoc { get; set; }
     public IFormFile? FileCccdMatSau { get; set; }
 }
@@ -154,8 +207,9 @@ public class DoiNguoiDaiDienViewModel
 public class LuuTruIndexViewModel
 {
     public IReadOnlyList<LuuTru> Items { get; set; } = [];
-    public Dictionary<Guid, Folio> FolioByLuuTru { get; set; } = [];
+    public Dictionary<Guid, PhieuTinhTien> PhieuTinhTienByLuuTru { get; set; } = [];
     public Dictionary<Guid, List<LuuTruKhach>> KhachByLuuTru { get; set; } = [];
+    public Dictionary<Guid, StayDurationSummary> DurationByLuuTru { get; set; } = [];
     public string? TuKhoa { get; set; }
     public int? TrangThaiFilter { get; set; }
     public bool? CoXuatHoaDonFilter { get; set; }
@@ -173,5 +227,40 @@ public class LuuTruNhanPhongViewModel
     public decimal DonGiaMacDinh { get; set; }
     public DateTime? GioTraDuKienMacDinh { get; set; }
     public IReadOnlyList<SelectOptionItem> KhachHangOptions { get; set; } = [];
+    public Dictionary<string, KhachHangOptionMeta> KhachHangMeta { get; set; } = [];
     public string ReturnUrl { get; set; } = "/Phong";
 }
+
+public sealed record KhachHangOptionMeta(
+    string GioiTinhText,
+    string NamSinh,
+    string SoDienThoai,
+    string SoGiayTo);
+
+public sealed record CheckOutPreviewViewModel(
+    Guid LuuTruId,
+    Guid PhieuTinhTienId,
+    string RoomLabel,
+    string TenKhachHang,
+    string HinhThucThueText,
+    string DonViText,
+    string GioNhanPhongText,
+    string? GioTraDuKienText,
+    string ThoiGianDaO,
+    decimal SoLuongTinhTien,
+    decimal DonGiaPhong,
+    decimal TienPhongTamTinh,
+    decimal TienDichVuKhac,
+    decimal TongChiPhi,
+    decimal TongDaThu,
+    decimal ConNo,
+    bool IsOvertime,
+    string QuaGioText,
+    decimal GiaPhuThuQuaGio,
+    decimal GoiYPhuThuQuaGio,
+    bool ApDungMienTangDonViViQuaGio,
+    bool CoXuatHoaDon,
+    string? TenDonVi = null,
+    string? MaSoThue = null,
+    string? DiaChi = null,
+    string? EmailNhan = null);

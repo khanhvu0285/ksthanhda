@@ -2,6 +2,7 @@ using Hotel.Common;
 using Hotel.Data.Repositories;
 using Hotel.Infrastructure;
 using Hotel.Models.Entities;
+using Hotel.Models.ViewModels.PhieuTinhTiens;
 using Hotel.Models.ViewModels.Phongs;
 
 namespace Hotel.Services;
@@ -14,6 +15,7 @@ public sealed class PhongService : IPhongService
     private readonly ILuuTruRepository _luuTrus;
     private readonly IDatPhongRepository _datPhongs;
     private readonly IKhachHangRepository _khachHangs;
+    private readonly IPhieuTinhTienService _phieuTinhTienService;
     private readonly IUserAccountRepository _userAccounts;
     private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
@@ -26,6 +28,7 @@ public sealed class PhongService : IPhongService
         ILuuTruRepository luuTrus,
         IDatPhongRepository datPhongs,
         IKhachHangRepository khachHangs,
+        IPhieuTinhTienService phieuTinhTienService,
         IUserAccountRepository userAccounts,
         CurrentUserRoleCache roleCache,
         RoleScopeResolver roleScopeResolver,
@@ -37,6 +40,7 @@ public sealed class PhongService : IPhongService
         _luuTrus = luuTrus;
         _datPhongs = datPhongs;
         _khachHangs = khachHangs;
+        _phieuTinhTienService = phieuTinhTienService;
         _userAccounts = userAccounts;
         _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
@@ -498,6 +502,25 @@ public sealed class PhongService : IPhongService
 
         var history = await _lichSuTrangThaiPhongs.GetListLichSuTrangThaiPhongAsync(phongId, cancellationToken: cancellationToken);
         return Result<IReadOnlyList<LichSuTrangThaiPhong>>.Ok(history);
+    }
+
+    public async Task<Result<PhieuTinhTienDetailViewModel>> GetStayDetailAsync(
+        string currentUser,
+        Guid luuTruId,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<PhieuTinhTienDetailViewModel>.Fail(403, "Bạn không có quyền xem thông tin khách lưu trú và dịch vụ.");
+        }
+
+        if (luuTruId == Guid.Empty)
+        {
+            return Result<PhieuTinhTienDetailViewModel>.Fail(400, "Mã lưu trú không hợp lệ.");
+        }
+
+        return await _phieuTinhTienService.GetDetailAsync(currentUser, luuTruId, cancellationToken);
     }
 
     private async Task<bool> IsAdminAsync(string currentUser, CancellationToken cancellationToken)

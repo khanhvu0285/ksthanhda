@@ -127,7 +127,7 @@
             <button class="nav-link @(tab == "audit" ? "active" : "")"
                     data-bs-toggle="tab" data-bs-target="#tabAudit" data-tabkey="audit" type="button">
                 3. Kiểm soát chống thất thoát
-                <span class="bc-tab-count">@(Model.TongLuotKhongHoaDonKy + Model.DieuChinhFolios.Count)</span>
+                <span class="bc-tab-count">@(Model.TongLuotKhongHoaDonKy + Model.DieuChinhPhieuTinhTiens.Count)</span>
             </button>
         </li>
     </ul>
@@ -232,7 +232,7 @@
                                             }
                                         </td>
                                         <td class="text-end bc-cell-meta">
-                                            @if (r.FolioId.HasValue)
+                                            @if (r.PhieuTinhTienId.HasValue)
                                             {
                                                 <div>CP: <strong class="bc-num">@r.TongChiPhi.ToString("#,##0") đ</strong></div>
                                                 <div class="bc-num-pos">Thu: @r.TongDaThu.ToString("#,##0") đ</div>
@@ -240,7 +240,7 @@
                                                 {
                                                     <div class="bc-num-neg">Nợ: @r.ConNo.ToString("#,##0") đ</div>
                                                 }
-                                                <a asp-controller="Folio" asp-action="ChiTiet" asp-route-id="@r.FolioId" class="bc-link">Xem Folio</a>
+                                                <a asp-controller="PhieuTinhTien" asp-action="ChiTiet" asp-route-id="@r.PhieuTinhTienId" class="bc-link">Xem phiếu</a>
                                             }
                                             else
                                             {
@@ -491,7 +491,7 @@
                                         <th>Phòng / Khách</th>
                                         <th>Thời gian</th>
                                         <th class="text-end">Chi phí / Đã thu</th>
-                                        <th>Folio</th>
+                                        <th>Phiếu tính tiền</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -529,9 +529,9 @@
                                                     <div class="bc-num-pos">Thu: @lt.TongDaThu.ToString("#,##0") đ</div>
                                                 </td>
                                                 <td>
-                                                    @if (lt.FolioId.HasValue)
+                                                    @if (lt.PhieuTinhTienId.HasValue)
                                                     {
-                                                        <a asp-controller="Folio" asp-action="ChiTiet" asp-route-id="@lt.FolioId" class="bc-open-btn">Mở</a>
+                                                        <a asp-controller="PhieuTinhTien" asp-action="ChiTiet" asp-route-id="@lt.PhieuTinhTienId" class="bc-open-btn">Mở</a>
                                                     }
                                                 </td>
                                             </tr>
@@ -553,7 +553,7 @@
                                 </h2>
                                 <p class="bc-card-sub">Các dòng điều chỉnh phát sinh trong kỳ</p>
                             </div>
-                            <span class="bc-soft-badge">@Model.DieuChinhFolios.Count dòng</span>
+                            <span class="bc-soft-badge">@Model.DieuChinhPhieuTinhTiens.Count dòng</span>
                         </div>
                         <div class="table-responsive bc-table-wrap">
                             <table class="table bc-table mb-0">
@@ -565,7 +565,7 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @if (Model.DieuChinhFolios.Count == 0)
+                                    @if (Model.DieuChinhPhieuTinhTiens.Count == 0)
                                     {
                                         <tr>
                                             <td colspan="3">
@@ -582,7 +582,7 @@
                                     else
                                     {
                                         var dc2 = 0;
-                                        foreach (var dc in Model.DieuChinhFolios)
+                                        foreach (var dc in Model.DieuChinhPhieuTinhTiens)
                                         {
                                             dc2++;
                                             <tr class="bc-row" style="--bc-i:@dc2;">

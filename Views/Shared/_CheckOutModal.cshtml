@@ -1,0 +1,75 @@
+<div class="modal fade lt-modal" id="checkOutModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-controller="LuuTru" asp-action="CheckOut" method="post" id="checkOutForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">Thu tiền &amp; Trả phòng — <span id="coRoomLabel"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="checkOutError" class="alert alert-danger d-none py-2 small"></div>
+                    <input type="hidden" name="LuuTruId" id="coLuuTruId" />
+
+                    <div class="mb-2 small">
+                        Khách hàng: <strong id="coGuestLabel"></strong>
+                    </div>
+
+                    <div id="coPreviewBox" class="border rounded-3 p-2 bg-light small mb-2">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Hình thức &amp; Thời gian ở:</span>
+                            <strong id="coDurationLabel">Đang tính...</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Tiền phòng / Dịch vụ &amp; Khác:</span>
+                            <strong id="coBreakdownLabel">---</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Đã thu / Còn thiếu trước phụ thu:</span>
+                            <span>
+                                <strong class="text-success" id="coPaidLabel">0 đ</strong> /
+                                <strong class="text-danger" id="coConNoLabel">0 đ</strong>
+                            </span>
+                        </div>
+                        <div id="coOvertimeHint" class="text-warning-emphasis fw-semibold mt-1 d-none"></div>
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label" for="coPhuThuQuaGio">Phụ thu quá giờ (đ)</label>
+                            <input type="number" name="PhuThuQuaGio" id="coPhuThuQuaGio" value="0" min="0" step="1" class="form-control" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="coThuThem">Thu thêm khi trả phòng (đ)</label>
+                            <input type="number" name="ThuThemTien" id="coThuThem" value="0" min="0" step="1" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label" for="coPhuongThucThanhToan">Phương thức thanh toán</label>
+                        <select name="PhuongThucThanhToan" id="coPhuongThucThanhToan" class="form-select">
+                            <option value="1">Tiền mặt (cần mở Ca thu ngân)</option>
+                            <option value="2">Chuyển khoản</option>
+                            <option value="3">Thẻ</option>
+                        </select>
+                    </div>
+
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="CoXuatHoaDon" value="true" id="coXuatHoaDon" />
+                        <label class="form-check-label small fw-semibold" for="coXuatHoaDon">Khách yêu cầu xuất hóa đơn</label>
+                    </div>
+
+                    <partial name="_CompanyInvoiceFields" model='("co", false, true, (string?)null, (string?)null, (string?)null, (string?)null)' />
+
+                    <div class="mb-0">
+                        <label class="form-label" for="coGhiChu">Ghi chú trả phòng</label>
+                        <input type="text" name="GhiChu" id="coGhiChu" class="form-control" maxlength="500" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-danger fw-semibold" id="checkOutSubmitBtn">Xác nhận Thu tiền &amp; Trả phòng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

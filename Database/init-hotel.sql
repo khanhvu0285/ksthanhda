@@ -96,7 +96,17 @@ ALTER DATABASE [Hotel] SET QUERY_STORE (OPERATION_MODE = READ_WRITE, CLEANUP_POL
 GO
 USE [Hotel]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetNewMaDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'DM') EXEC(N'CREATE SCHEMA [DM]');
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'DP') EXEC(N'CREATE SCHEMA [DP]');
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'LT') EXEC(N'CREATE SCHEMA [LT]');
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'TC') EXEC(N'CREATE SCHEMA [TC]');
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'GS') EXEC(N'CREATE SCHEMA [GS]');
+GO
+/****** Object:  UserDefinedFunction [DP].[GetNewMaDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -107,7 +117,7 @@ GO
 -- Create date: 2026-11-27
 -- Description:	Tự sinh mã đặt phòng mới theo ngày (DPyyMMdd0001)
 -- =============================================
-CREATE OR ALTER FUNCTION [dbo].[GetNewMaDatPhong]()
+CREATE OR ALTER FUNCTION [DP].[GetNewMaDatPhong]()
 RETURNS NVARCHAR(30)
 AS
 BEGIN
@@ -120,7 +130,7 @@ BEGIN
     DECLARE @NextSeq INT = ISNULL(
         (
             SELECT MAX(TRY_CONVERT(INT, RIGHT([MaDatPhong], 4)))
-            FROM [dbo].[DatPhong] WITH (NOLOCK)
+            FROM [DP].[DatPhong] WITH (NOLOCK)
             WHERE [MaDatPhong] LIKE @Prefix + N'%'
               AND LEN([MaDatPhong]) = LEN(@Prefix) + 4
         ),
@@ -131,12 +141,12 @@ BEGIN
 END
 
 GO
-/****** Object:  Table [dbo].[Phong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [DM].[Phong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[Phong](
+CREATE TABLE [DM].[Phong](
 	[PhongId] [uniqueidentifier] NOT NULL,
 	[SoPhong] [nvarchar](20) NULL,
 	[Tang] [int] NULL,
@@ -153,12 +163,12 @@ CREATE TABLE [dbo].[Phong](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[LichSuTrangThaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [LT].[LichSuTrangThaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[LichSuTrangThaiPhong](
+CREATE TABLE [LT].[LichSuTrangThaiPhong](
 	[LichSuId] [uniqueidentifier] NOT NULL,
 	[PhongId] [uniqueidentifier] NULL,
 	[TuTrangThai] [int] NULL,
@@ -177,14 +187,14 @@ CREATE TABLE [dbo].[LichSuTrangThaiPhong](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemLichSuTrangThaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [LT].[GetItemLichSuTrangThaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 0. Cap nhat LichSuTrangThaiPhong TVF bo sung CreateBy / CreateDate cho Kiem tra dot xuat (Yeu cau 7)
-CREATE OR ALTER FUNCTION [dbo].[GetItemLichSuTrangThaiPhong]
+CREATE OR ALTER FUNCTION [LT].[GetItemLichSuTrangThaiPhong]
 (
     @Key NVARCHAR(50)
 )
@@ -203,18 +213,18 @@ RETURN
         ,l.[GhiChu]
         ,l.[CreateBy]
         ,l.[CreateDate]
-    FROM [dbo].[LichSuTrangThaiPhong] l WITH (NOLOCK)
-    LEFT JOIN [dbo].[Phong] p WITH (NOLOCK) ON l.[PhongId] = p.[PhongId]
+    FROM [LT].[LichSuTrangThaiPhong] l WITH (NOLOCK)
+    LEFT JOIN [DM].[Phong] p WITH (NOLOCK) ON l.[PhongId] = p.[PhongId]
     WHERE l.[LichSuId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  Table [dbo].[CanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [GS].[CanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[CanhBaoDoiSoat](
+CREATE TABLE [GS].[CanhBaoDoiSoat](
 	[CanhBaoId] [uniqueidentifier] NOT NULL,
 	[PhongId] [uniqueidentifier] NOT NULL,
 	[LoaiCanhBao] [int] NOT NULL,
@@ -236,14 +246,14 @@ CREATE TABLE [dbo].[CanhBaoDoiSoat](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemCanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [GS].[GetItemCanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 12. CanhBaoDoiSoat
-CREATE OR ALTER FUNCTION [dbo].[GetItemCanhBaoDoiSoat]
+CREATE OR ALTER FUNCTION [GS].[GetItemCanhBaoDoiSoat]
 (
     @Key NVARCHAR(50)
 )
@@ -263,19 +273,19 @@ RETURN
         ,cb.[ThoiGianPhatHien]
         ,cb.[NguoiXuLy]
         ,cb.[ThoiGianXuLy]
-    FROM [dbo].[CanhBaoDoiSoat] cb WITH (NOLOCK)
-    INNER JOIN [dbo].[Phong] p WITH (NOLOCK) ON cb.[PhongId] = p.[PhongId]
+    FROM [GS].[CanhBaoDoiSoat] cb WITH (NOLOCK)
+    INNER JOIN [DM].[Phong] p WITH (NOLOCK) ON cb.[PhongId] = p.[PhongId]
     WHERE cb.[CanhBaoId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListCanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [GS].[GetListCanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListCanhBaoDoiSoat]
+CREATE OR ALTER FUNCTION [GS].[GetListCanhBaoDoiSoat]
 (
     @PhongId     UNIQUEIDENTIFIER = NULL,
     @LoaiCanhBao INT              = NULL,
@@ -297,20 +307,20 @@ RETURN
         ,cb.[ThoiGianPhatHien]
         ,cb.[NguoiXuLy]
         ,cb.[ThoiGianXuLy]
-    FROM [dbo].[CanhBaoDoiSoat] cb WITH (NOLOCK)
-    INNER JOIN [dbo].[Phong] p WITH (NOLOCK) ON cb.[PhongId] = p.[PhongId]
+    FROM [GS].[CanhBaoDoiSoat] cb WITH (NOLOCK)
+    INNER JOIN [DM].[Phong] p WITH (NOLOCK) ON cb.[PhongId] = p.[PhongId]
     WHERE (@PhongId IS NULL OR cb.[PhongId] = @PhongId)
       AND (@LoaiCanhBao IS NULL OR cb.[LoaiCanhBao] = @LoaiCanhBao)
       AND (@TrangThai IS NULL OR cb.[TrangThai] = @TrangThai)
 );
 
 GO
-/****** Object:  Table [dbo].[LoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [DM].[LoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[LoaiPhong](
+CREATE TABLE [DM].[LoaiPhong](
 	[LoaiPhongId] [uniqueidentifier] NOT NULL,
 	[TenLoaiPhong] [nvarchar](100) NULL,
 	[GiaGio] [decimal](18, 0) NULL,
@@ -330,12 +340,12 @@ CREATE TABLE [dbo].[LoaiPhong](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[ChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [DP].[ChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[ChiTietDatPhong](
+CREATE TABLE [DP].[ChiTietDatPhong](
 	[ChiTietDatPhongId] [uniqueidentifier] NOT NULL,
 	[DatPhongId] [uniqueidentifier] NOT NULL,
 	[PhongId] [uniqueidentifier] NOT NULL,
@@ -352,13 +362,13 @@ CREATE TABLE [dbo].[ChiTietDatPhong](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DP].[GetItemChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetItemChiTietDatPhong]
+CREATE OR ALTER FUNCTION [DP].[GetItemChiTietDatPhong]
 (
     @Key NVARCHAR(50)
 )
@@ -374,20 +384,20 @@ RETURN
         ,ct.[HinhThucThue]
         ,ct.[DonGiaDuKien]
         ,ct.[TrangThai]
-    FROM [dbo].[ChiTietDatPhong] ct WITH (NOLOCK)
-    INNER JOIN [dbo].[Phong] p WITH (NOLOCK) ON ct.[PhongId] = p.[PhongId]
-    INNER JOIN [dbo].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
+    FROM [DP].[ChiTietDatPhong] ct WITH (NOLOCK)
+    INNER JOIN [DM].[Phong] p WITH (NOLOCK) ON ct.[PhongId] = p.[PhongId]
+    INNER JOIN [DM].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
     WHERE ct.[ChiTietDatPhongId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DP].[GetListChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListChiTietDatPhong]
+CREATE OR ALTER FUNCTION [DP].[GetListChiTietDatPhong]
 (
     @DatPhongId UNIQUEIDENTIFIER = NULL,
     @PhongId    UNIQUEIDENTIFIER = NULL
@@ -404,20 +414,20 @@ RETURN
         ,ct.[HinhThucThue]
         ,ct.[DonGiaDuKien]
         ,ct.[TrangThai]
-    FROM [dbo].[ChiTietDatPhong] ct WITH (NOLOCK)
-    INNER JOIN [dbo].[Phong] p WITH (NOLOCK) ON ct.[PhongId] = p.[PhongId]
-    INNER JOIN [dbo].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
+    FROM [DP].[ChiTietDatPhong] ct WITH (NOLOCK)
+    INNER JOIN [DM].[Phong] p WITH (NOLOCK) ON ct.[PhongId] = p.[PhongId]
+    INNER JOIN [DM].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
     WHERE (@DatPhongId IS NULL OR ct.[DatPhongId] = @DatPhongId)
       AND (@PhongId IS NULL OR ct.[PhongId] = @PhongId)
 );
 
 GO
-/****** Object:  Table [dbo].[KhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [DP].[KhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[KhachHang](
+CREATE TABLE [DP].[KhachHang](
 	[KhachHangId] [uniqueidentifier] NOT NULL,
 	[HoTen] [nvarchar](120) NOT NULL,
 	[SoDienThoai] [nvarchar](20) NULL,
@@ -438,12 +448,12 @@ CREATE TABLE [dbo].[KhachHang](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[LuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [LT].[LuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[LuuTruKhach](
+CREATE TABLE [LT].[LuuTruKhach](
 	[LuuTruKhachId] [uniqueidentifier] NOT NULL,
 	[LuuTruId] [uniqueidentifier] NOT NULL,
 	[KhachHangId] [uniqueidentifier] NOT NULL,
@@ -463,14 +473,14 @@ CREATE TABLE [dbo].[LuuTruKhach](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemLuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [LT].[GetItemLuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 13. LuuTruKhach
-CREATE OR ALTER FUNCTION [dbo].[GetItemLuuTruKhach]
+CREATE OR ALTER FUNCTION [LT].[GetItemLuuTruKhach]
 (
     @Key NVARCHAR(50)
 )
@@ -489,19 +499,19 @@ RETURN
         ,CAST(CASE WHEN kh.[CccdMatTruoc] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatTruoc]
         ,CAST(CASE WHEN kh.[CccdMatSau] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatSau]
         ,ltk.[LaKhachChinh]
-    FROM [dbo].[LuuTruKhach] ltk WITH (NOLOCK)
-    INNER JOIN [dbo].[KhachHang] kh WITH (NOLOCK) ON ltk.[KhachHangId] = kh.[KhachHangId]
+    FROM [LT].[LuuTruKhach] ltk WITH (NOLOCK)
+    INNER JOIN [DP].[KhachHang] kh WITH (NOLOCK) ON ltk.[KhachHangId] = kh.[KhachHangId]
     WHERE ltk.[LuuTruKhachId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListLuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [LT].[GetListLuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListLuuTruKhach]
+CREATE OR ALTER FUNCTION [LT].[GetListLuuTruKhach]
 (
     @LuuTruId UNIQUEIDENTIFIER = NULL
 )
@@ -520,18 +530,18 @@ RETURN
         ,CAST(CASE WHEN kh.[CccdMatTruoc] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatTruoc]
         ,CAST(CASE WHEN kh.[CccdMatSau] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatSau]
         ,ltk.[LaKhachChinh]
-    FROM [dbo].[LuuTruKhach] ltk WITH (NOLOCK)
-    INNER JOIN [dbo].[KhachHang] kh WITH (NOLOCK) ON ltk.[KhachHangId] = kh.[KhachHangId]
+    FROM [LT].[LuuTruKhach] ltk WITH (NOLOCK)
+    INNER JOIN [DP].[KhachHang] kh WITH (NOLOCK) ON ltk.[KhachHangId] = kh.[KhachHangId]
     WHERE (@LuuTruId IS NULL OR ltk.[LuuTruId] = @LuuTruId)
 );
 
 GO
-/****** Object:  Table [dbo].[DatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [DP].[DatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[DatPhong](
+CREATE TABLE [DP].[DatPhong](
 	[DatPhongId] [uniqueidentifier] NOT NULL,
 	[MaDatPhong] [nvarchar](30) NOT NULL,
 	[KhachHangId] [uniqueidentifier] NOT NULL,
@@ -556,15 +566,15 @@ CREATE TABLE [dbo].[DatPhong](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[PhanBoCoc]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [TC].[PhanBoCoc]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[PhanBoCoc](
+CREATE TABLE [TC].[PhanBoCoc](
 	[PhanBoCocId] [uniqueidentifier] NOT NULL,
 	[DatPhongId] [uniqueidentifier] NOT NULL,
-	[FolioId] [uniqueidentifier] NOT NULL,
+	[PhieuTinhTienId] [uniqueidentifier] NOT NULL,
 	[SoTien] [decimal](18, 0) NOT NULL,
 	[CreateBy] [nvarchar](50) NOT NULL,
 	[CreateDate] [datetime] NOT NULL,
@@ -574,17 +584,17 @@ CREATE TABLE [dbo].[PhanBoCoc](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListPhanBoCoc]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [TC].[GetListPhanBoCoc]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 14. PhanBoCoc
-CREATE OR ALTER FUNCTION [dbo].[GetListPhanBoCoc]
+CREATE OR ALTER FUNCTION [TC].[GetListPhanBoCoc]
 (
     @DatPhongId UNIQUEIDENTIFIER = NULL,
-    @FolioId    UNIQUEIDENTIFIER = NULL
+    @PhieuTinhTienId    UNIQUEIDENTIFIER = NULL
 )
 RETURNS TABLE
 AS
@@ -593,23 +603,23 @@ RETURN
     SELECT pb.[PhanBoCocId]
         ,pb.[DatPhongId]
         ,dp.[MaDatPhong]
-        ,pb.[FolioId]
+        ,pb.[PhieuTinhTienId]
         ,pb.[SoTien]
         ,pb.[CreateBy]
         ,pb.[CreateDate]
-    FROM [dbo].[PhanBoCoc] pb WITH (NOLOCK)
-    INNER JOIN [dbo].[DatPhong] dp WITH (NOLOCK) ON pb.[DatPhongId] = dp.[DatPhongId]
+    FROM [TC].[PhanBoCoc] pb WITH (NOLOCK)
+    INNER JOIN [DP].[DatPhong] dp WITH (NOLOCK) ON pb.[DatPhongId] = dp.[DatPhongId]
     WHERE (@DatPhongId IS NULL OR pb.[DatPhongId] = @DatPhongId)
-      AND (@FolioId IS NULL OR pb.[FolioId] = @FolioId)
+      AND (@PhieuTinhTienId IS NULL OR pb.[PhieuTinhTienId] = @PhieuTinhTienId)
 );
 
 GO
-/****** Object:  Table [dbo].[DichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [DM].[DichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[DichVu](
+CREATE TABLE [DM].[DichVu](
 	[DichVuId] [uniqueidentifier] NOT NULL,
 	[TenDichVu] [nvarchar](100) NOT NULL,
 	[DonViTinh] [nvarchar](30) NULL,
@@ -630,14 +640,14 @@ CREATE TABLE [dbo].[DichVu](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[ChiTietFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [TC].[ChiTietPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[ChiTietFolio](
-	[ChiTietFolioId] [uniqueidentifier] NOT NULL,
-	[FolioId] [uniqueidentifier] NOT NULL,
+CREATE TABLE [TC].[ChiTietPhieuTinhTien](
+	[ChiTietPhieuTinhTienId] [uniqueidentifier] NOT NULL,
+	[PhieuTinhTienId] [uniqueidentifier] NOT NULL,
 	[LoaiDong] [int] NOT NULL,
 	[DichVuId] [uniqueidentifier] NULL,
 	[DienGiai] [nvarchar](200) NOT NULL,
@@ -648,20 +658,20 @@ CREATE TABLE [dbo].[ChiTietFolio](
 	[NgayNghiepVu] [date] NOT NULL,
 	[CreateBy] [nvarchar](50) NOT NULL,
 	[CreateDate] [datetime] NOT NULL,
- CONSTRAINT [PK_ChiTietFolio] PRIMARY KEY CLUSTERED 
+ CONSTRAINT [PK_ChiTietPhieuTinhTien] PRIMARY KEY CLUSTERED 
 (
-	[ChiTietFolioId] ASC
+	[ChiTietPhieuTinhTienId] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemChiTietFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [TC].[GetItemChiTietPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
--- 2. Bo sung TVF GetItemChiTietFolio & cap nhat GetListChiTietFolio (kem DonViTinh, NhomDichVu)
-CREATE OR ALTER FUNCTION [dbo].[GetItemChiTietFolio]
+-- 2. Bo sung TVF GetItemChiTietPhieuTinhTien & cap nhat GetListChiTietPhieuTinhTien (kem DonViTinh, NhomDichVu)
+CREATE OR ALTER FUNCTION [TC].[GetItemChiTietPhieuTinhTien]
 (
     @Key NVARCHAR(50)
 )
@@ -669,8 +679,8 @@ RETURNS TABLE
 AS
 RETURN
 (
-    SELECT ct.[ChiTietFolioId]
-        ,ct.[FolioId]
+    SELECT ct.[ChiTietPhieuTinhTienId]
+        ,ct.[PhieuTinhTienId]
         ,ct.[LoaiDong]
         ,ct.[DichVuId]
         ,dv.[TenDichVu]
@@ -684,9 +694,9 @@ RETURN
         ,ct.[NgayNghiepVu]
         ,ct.[CreateBy]
         ,ct.[CreateDate]
-    FROM [dbo].[ChiTietFolio] ct WITH (NOLOCK)
-    LEFT JOIN [dbo].[DichVu] dv WITH (NOLOCK) ON ct.[DichVuId] = dv.[DichVuId]
-    WHERE ct.[ChiTietFolioId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
+    FROM [TC].[ChiTietPhieuTinhTien] ct WITH (NOLOCK)
+    LEFT JOIN [DM].[DichVu] dv WITH (NOLOCK) ON ct.[DichVuId] = dv.[DichVuId]
+    WHERE ct.[ChiTietPhieuTinhTienId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
@@ -893,14 +903,14 @@ RETURN
     FROM [dbo].[Role] WITH (NOLOCK)
 );
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DM].[GetItemDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 1. DichVu
-CREATE OR ALTER FUNCTION [dbo].[GetItemDichVu]
+CREATE OR ALTER FUNCTION [DM].[GetItemDichVu]
 (
     @Key NVARCHAR(50)
 )
@@ -914,18 +924,18 @@ RETURN
         ,[DonGia]
         ,[NhomDichVu]
         ,[TrangThai]
-    FROM [dbo].[DichVu] WITH (NOLOCK)
+    FROM [DM].[DichVu] WITH (NOLOCK)
     WHERE [DichVuId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DM].[GetListDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListDichVu]
+CREATE OR ALTER FUNCTION [DM].[GetListDichVu]
 (
     @TuKhoa     NVARCHAR(100) = NULL,
     @NhomDichVu INT           = NULL,
@@ -941,21 +951,21 @@ RETURN
         ,[DonGia]
         ,[NhomDichVu]
         ,[TrangThai]
-    FROM [dbo].[DichVu] WITH (NOLOCK)
+    FROM [DM].[DichVu] WITH (NOLOCK)
     WHERE (@TuKhoa IS NULL OR [TenDichVu] LIKE N'%' + @TuKhoa + N'%')
       AND (@NhomDichVu IS NULL OR [NhomDichVu] = @NhomDichVu)
       AND (@TrangThai IS NULL OR [TrangThai] = @TrangThai)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DP].[GetItemKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 2. KhachHang (GetItem tra full VARBINARY(MAX); GetList chi tra co BIT)
-CREATE OR ALTER FUNCTION [dbo].[GetItemKhachHang]
+CREATE OR ALTER FUNCTION [DP].[GetItemKhachHang]
 (
     @Key NVARCHAR(50)
 )
@@ -975,18 +985,18 @@ RETURN
         ,CAST(CASE WHEN [CccdMatSau] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatSau]
         ,[GhiChu]
         ,[TrangThai]
-    FROM [dbo].[KhachHang] WITH (NOLOCK)
+    FROM [DP].[KhachHang] WITH (NOLOCK)
     WHERE [KhachHangId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DP].[GetListKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListKhachHang]
+CREATE OR ALTER FUNCTION [DP].[GetListKhachHang]
 (
     @TuKhoa    NVARCHAR(120) = NULL,
     @TrangThai INT           = NULL
@@ -1005,7 +1015,7 @@ RETURN
         ,CAST(CASE WHEN [CccdMatSau] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatSau]
         ,[GhiChu]
         ,[TrangThai]
-    FROM [dbo].[KhachHang] WITH (NOLOCK)
+    FROM [DP].[KhachHang] WITH (NOLOCK)
     WHERE (@TuKhoa IS NULL
             OR [HoTen] LIKE N'%' + @TuKhoa + N'%'
             OR [SoDienThoai] LIKE N'%' + @TuKhoa + N'%'
@@ -1014,14 +1024,14 @@ RETURN
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DP].[GetItemDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 3. DatPhong
-CREATE OR ALTER FUNCTION [dbo].[GetItemDatPhong]
+CREATE OR ALTER FUNCTION [DP].[GetItemDatPhong]
 (
     @Key NVARCHAR(50)
 )
@@ -1041,20 +1051,20 @@ RETURN
         ,dp.[TrangThai]
         ,dp.[LyDoHuy]
         ,dp.[GhiChu]
-    FROM [dbo].[DatPhong] dp WITH (NOLOCK)
-    INNER JOIN [dbo].[KhachHang] kh WITH (NOLOCK) ON dp.[KhachHangId] = kh.[KhachHangId]
+    FROM [DP].[DatPhong] dp WITH (NOLOCK)
+    INNER JOIN [DP].[KhachHang] kh WITH (NOLOCK) ON dp.[KhachHangId] = kh.[KhachHangId]
     WHERE dp.[DatPhongId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
        OR dp.[MaDatPhong] = @Key
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DP].[GetListDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListDatPhong]
+CREATE OR ALTER FUNCTION [DP].[GetListDatPhong]
 (
     @TuKhoa    NVARCHAR(100) = NULL,
     @TrangThai INT           = NULL,
@@ -1077,8 +1087,8 @@ RETURN
         ,dp.[TrangThai]
         ,dp.[LyDoHuy]
         ,dp.[GhiChu]
-    FROM [dbo].[DatPhong] dp WITH (NOLOCK)
-    INNER JOIN [dbo].[KhachHang] kh WITH (NOLOCK) ON dp.[KhachHangId] = kh.[KhachHangId]
+    FROM [DP].[DatPhong] dp WITH (NOLOCK)
+    INNER JOIN [DP].[KhachHang] kh WITH (NOLOCK) ON dp.[KhachHangId] = kh.[KhachHangId]
     WHERE (@TuKhoa IS NULL
             OR dp.[MaDatPhong] LIKE N'%' + @TuKhoa + N'%'
             OR kh.[HoTen] LIKE N'%' + @TuKhoa + N'%'
@@ -1089,12 +1099,12 @@ RETURN
 );
 
 GO
-/****** Object:  Table [dbo].[LuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [LT].[LuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[LuuTru](
+CREATE TABLE [LT].[LuuTru](
 	[LuuTruId] [uniqueidentifier] NOT NULL,
 	[DatPhongId] [uniqueidentifier] NULL,
 	[PhongId] [uniqueidentifier] NOT NULL,
@@ -1118,14 +1128,14 @@ CREATE TABLE [dbo].[LuuTru](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemLuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [LT].[GetItemLuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 5. LuuTru
-CREATE OR ALTER FUNCTION [dbo].[GetItemLuuTru]
+CREATE OR ALTER FUNCTION [LT].[GetItemLuuTru]
 (
     @Key NVARCHAR(50)
 )
@@ -1151,22 +1161,22 @@ RETURN
         ,lt.[CoXuatHoaDon]
         ,lt.[TrangThai]
         ,lt.[GhiChu]
-    FROM [dbo].[LuuTru] lt WITH (NOLOCK)
-    INNER JOIN [dbo].[Phong] p WITH (NOLOCK) ON lt.[PhongId] = p.[PhongId]
-    INNER JOIN [dbo].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
-    INNER JOIN [dbo].[KhachHang] kh WITH (NOLOCK) ON lt.[KhachHangId] = kh.[KhachHangId]
-    LEFT JOIN [dbo].[DatPhong] dp WITH (NOLOCK) ON lt.[DatPhongId] = dp.[DatPhongId]
+    FROM [LT].[LuuTru] lt WITH (NOLOCK)
+    INNER JOIN [DM].[Phong] p WITH (NOLOCK) ON lt.[PhongId] = p.[PhongId]
+    INNER JOIN [DM].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
+    INNER JOIN [DP].[KhachHang] kh WITH (NOLOCK) ON lt.[KhachHangId] = kh.[KhachHangId]
+    LEFT JOIN [DP].[DatPhong] dp WITH (NOLOCK) ON lt.[DatPhongId] = dp.[DatPhongId]
     WHERE lt.[LuuTruId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListLuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [LT].[GetListLuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListLuuTru]
+CREATE OR ALTER FUNCTION [LT].[GetListLuuTru]
 (
     @TuKhoa       NVARCHAR(100)    = NULL,
     @PhongId      UNIQUEIDENTIFIER = NULL,
@@ -1195,11 +1205,11 @@ RETURN
         ,lt.[CoXuatHoaDon]
         ,lt.[TrangThai]
         ,lt.[GhiChu]
-    FROM [dbo].[LuuTru] lt WITH (NOLOCK)
-    INNER JOIN [dbo].[Phong] p WITH (NOLOCK) ON lt.[PhongId] = p.[PhongId]
-    INNER JOIN [dbo].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
-    INNER JOIN [dbo].[KhachHang] kh WITH (NOLOCK) ON lt.[KhachHangId] = kh.[KhachHangId]
-    LEFT JOIN [dbo].[DatPhong] dp WITH (NOLOCK) ON lt.[DatPhongId] = dp.[DatPhongId]
+    FROM [LT].[LuuTru] lt WITH (NOLOCK)
+    INNER JOIN [DM].[Phong] p WITH (NOLOCK) ON lt.[PhongId] = p.[PhongId]
+    INNER JOIN [DM].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
+    INNER JOIN [DP].[KhachHang] kh WITH (NOLOCK) ON lt.[KhachHangId] = kh.[KhachHangId]
+    LEFT JOIN [DP].[DatPhong] dp WITH (NOLOCK) ON lt.[DatPhongId] = dp.[DatPhongId]
     WHERE (@TuKhoa IS NULL
             OR p.[SoPhong] LIKE N'%' + @TuKhoa + N'%'
             OR kh.[HoTen] LIKE N'%' + @TuKhoa + N'%'
@@ -1210,12 +1220,12 @@ RETURN
 );
 
 GO
-/****** Object:  Table [dbo].[LichSuDoiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [LT].[LichSuDoiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[LichSuDoiPhong](
+CREATE TABLE [LT].[LichSuDoiPhong](
 	[LichSuDoiPhongId] [uniqueidentifier] NOT NULL,
 	[LuuTruId] [uniqueidentifier] NOT NULL,
 	[TuPhongId] [uniqueidentifier] NOT NULL,
@@ -1229,14 +1239,14 @@ CREATE TABLE [dbo].[LichSuDoiPhong](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListLichSuDoiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [LT].[GetListLichSuDoiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 6. LichSuDoiPhong
-CREATE OR ALTER FUNCTION [dbo].[GetListLichSuDoiPhong]
+CREATE OR ALTER FUNCTION [LT].[GetListLichSuDoiPhong]
 (
     @LuuTruId UNIQUEIDENTIFIER = NULL
 )
@@ -1253,19 +1263,19 @@ RETURN
         ,ls.[LyDo]
         ,ls.[CreateBy]
         ,ls.[CreateDate]
-    FROM [dbo].[LichSuDoiPhong] ls WITH (NOLOCK)
-    INNER JOIN [dbo].[Phong] pt WITH (NOLOCK) ON ls.[TuPhongId] = pt.[PhongId]
-    INNER JOIN [dbo].[Phong] pd WITH (NOLOCK) ON ls.[DenPhongId] = pd.[PhongId]
+    FROM [LT].[LichSuDoiPhong] ls WITH (NOLOCK)
+    INNER JOIN [DM].[Phong] pt WITH (NOLOCK) ON ls.[TuPhongId] = pt.[PhongId]
+    INNER JOIN [DM].[Phong] pd WITH (NOLOCK) ON ls.[DenPhongId] = pd.[PhongId]
     WHERE (@LuuTruId IS NULL OR ls.[LuuTruId] = @LuuTruId)
 );
 
 GO
-/****** Object:  Table [dbo].[CaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [TC].[CaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[CaThuNgan](
+CREATE TABLE [TC].[CaThuNgan](
 	[CaThuNganId] [uniqueidentifier] NOT NULL,
 	[NguoiDung] [nvarchar](50) NOT NULL,
 	[ThoiGianMo] [datetime] NOT NULL,
@@ -1286,14 +1296,14 @@ CREATE TABLE [dbo].[CaThuNgan](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemCaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [TC].[GetItemCaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 7. CaThuNgan
-CREATE OR ALTER FUNCTION [dbo].[GetItemCaThuNgan]
+CREATE OR ALTER FUNCTION [TC].[GetItemCaThuNgan]
 (
     @Key NVARCHAR(50)
 )
@@ -1311,18 +1321,18 @@ RETURN
         ,[ChenhLech]
         ,[TrangThai]
         ,[GhiChu]
-    FROM [dbo].[CaThuNgan] WITH (NOLOCK)
+    FROM [TC].[CaThuNgan] WITH (NOLOCK)
     WHERE [CaThuNganId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListCaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [TC].[GetListCaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListCaThuNgan]
+CREATE OR ALTER FUNCTION [TC].[GetListCaThuNgan]
 (
     @NguoiDung NVARCHAR(50) = NULL,
     @TrangThai INT          = NULL
@@ -1341,19 +1351,19 @@ RETURN
         ,[ChenhLech]
         ,[TrangThai]
         ,[GhiChu]
-    FROM [dbo].[CaThuNgan] WITH (NOLOCK)
+    FROM [TC].[CaThuNgan] WITH (NOLOCK)
     WHERE (@NguoiDung IS NULL OR [NguoiDung] = @NguoiDung)
       AND (@TrangThai IS NULL OR [TrangThai] = @TrangThai)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DM].[GetItemLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetItemLoaiPhong]
+CREATE OR ALTER FUNCTION [DM].[GetItemLoaiPhong]
 (
     @Key NVARCHAR(50)
 )
@@ -1370,18 +1380,18 @@ RETURN
         ,[SoKhachToiDa]
         ,[MoTa]
         ,[TrangThai]
-    FROM [dbo].[LoaiPhong] WITH (NOLOCK)
+    FROM [DM].[LoaiPhong] WITH (NOLOCK)
     WHERE [LoaiPhongId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  Table [dbo].[Folio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [TC].[PhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[Folio](
-	[FolioId] [uniqueidentifier] NOT NULL,
+CREATE TABLE [TC].[PhieuTinhTien](
+	[PhieuTinhTienId] [uniqueidentifier] NOT NULL,
 	[LuuTruId] [uniqueidentifier] NOT NULL,
 	[NgayNghiepVu] [date] NOT NULL,
 	[TrangThai] [int] NOT NULL,
@@ -1390,31 +1400,31 @@ CREATE TABLE [dbo].[Folio](
 	[CreateDate] [datetime] NULL,
 	[ModifyBy] [nvarchar](50) NULL,
 	[ModifyDate] [datetime] NULL,
- CONSTRAINT [PK_Folio] PRIMARY KEY CLUSTERED 
+ CONSTRAINT [PK_PhieuTinhTien] PRIMARY KEY CLUSTERED 
 (
-	[FolioId] ASC
+	[PhieuTinhTienId] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY],
- CONSTRAINT [UQ_Folio_LuuTru] UNIQUE NONCLUSTERED 
+ CONSTRAINT [UQ_PhieuTinhTien_LuuTru] UNIQUE NONCLUSTERED 
 (
 	[LuuTruId] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  Table [dbo].[ThanhToan]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [TC].[ThanhToan]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[ThanhToan](
+CREATE TABLE [TC].[ThanhToan](
 	[ThanhToanId] [uniqueidentifier] NOT NULL,
-	[FolioId] [uniqueidentifier] NULL,
+	[PhieuTinhTienId] [uniqueidentifier] NULL,
 	[DatPhongId] [uniqueidentifier] NULL,
 	[CaThuNganId] [uniqueidentifier] NULL,
 	[LoaiGiaoDich] [int] NOT NULL,
 	[PhuongThuc] [int] NOT NULL,
 	[SoTien] [decimal](18, 0) NOT NULL,
 	[GiaoDichGocId] [uniqueidentifier] NULL,
-	[LyDo] [nvarchar](500) NULL,
+	[GhiChu] [nvarchar](500) NULL,
 	[NgayNghiepVu] [date] NOT NULL,
 	[CreateBy] [nvarchar](50) NOT NULL,
 	[CreateDate] [datetime] NOT NULL,
@@ -1424,14 +1434,14 @@ CREATE TABLE [dbo].[ThanhToan](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [TC].[GetItemPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 8. Folio (kem tong hop chi phi / da thu bao gom PhanBoCoc / con no)
-CREATE OR ALTER FUNCTION [dbo].[GetItemFolio]
+CREATE OR ALTER FUNCTION [TC].[GetItemPhieuTinhTien]
 (
     @Key NVARCHAR(50)
 )
@@ -1439,7 +1449,7 @@ RETURNS TABLE
 AS
 RETURN
 (
-    SELECT f.[FolioId]
+    SELECT f.[PhieuTinhTienId]
         ,f.[LuuTruId]
         ,lt.[PhongId]
         ,p.[SoPhong]
@@ -1448,26 +1458,26 @@ RETURN
         ,f.[NgayNghiepVu]
         ,f.[TrangThai]
         ,f.[GhiChu]
-        ,ISNULL((SELECT SUM(ct.[ThanhTien]) FROM [dbo].[ChiTietFolio] ct WITH (NOLOCK) WHERE ct.[FolioId] = f.[FolioId]), 0) AS [TongChiPhi]
+        ,ISNULL((SELECT SUM(ct.[ThanhTien]) FROM [TC].[ChiTietPhieuTinhTien] ct WITH (NOLOCK) WHERE ct.[PhieuTinhTienId] = f.[PhieuTinhTienId]), 0) AS [TongChiPhi]
         ,ISNULL((SELECT SUM(CASE WHEN tt.[LoaiGiaoDich] = 3 THEN -tt.[SoTien] ELSE tt.[SoTien] END)
-                 FROM [dbo].[ThanhToan] tt WITH (NOLOCK) WHERE tt.[FolioId] = f.[FolioId]), 0)
-         + ISNULL((SELECT SUM(pb.[SoTien]) FROM [dbo].[PhanBoCoc] pb WITH (NOLOCK) WHERE pb.[FolioId] = f.[FolioId]), 0) AS [TongDaThu]
-    FROM [dbo].[Folio] f WITH (NOLOCK)
-    INNER JOIN [dbo].[LuuTru] lt WITH (NOLOCK) ON f.[LuuTruId] = lt.[LuuTruId]
-    INNER JOIN [dbo].[Phong] p WITH (NOLOCK) ON lt.[PhongId] = p.[PhongId]
-    INNER JOIN [dbo].[KhachHang] kh WITH (NOLOCK) ON lt.[KhachHangId] = kh.[KhachHangId]
-    WHERE f.[FolioId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
+                 FROM [TC].[ThanhToan] tt WITH (NOLOCK) WHERE tt.[PhieuTinhTienId] = f.[PhieuTinhTienId]), 0)
+         + ISNULL((SELECT SUM(pb.[SoTien]) FROM [TC].[PhanBoCoc] pb WITH (NOLOCK) WHERE pb.[PhieuTinhTienId] = f.[PhieuTinhTienId]), 0) AS [TongDaThu]
+    FROM [TC].[PhieuTinhTien] f WITH (NOLOCK)
+    INNER JOIN [LT].[LuuTru] lt WITH (NOLOCK) ON f.[LuuTruId] = lt.[LuuTruId]
+    INNER JOIN [DM].[Phong] p WITH (NOLOCK) ON lt.[PhongId] = p.[PhongId]
+    INNER JOIN [DP].[KhachHang] kh WITH (NOLOCK) ON lt.[KhachHangId] = kh.[KhachHangId]
+    WHERE f.[PhieuTinhTienId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
        OR f.[LuuTruId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DM].[GetListLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListLoaiPhong]
+CREATE OR ALTER FUNCTION [DM].[GetListLoaiPhong]
 (
     @TuKhoa    NVARCHAR(100) = NULL,
     @TrangThai INT           = NULL
@@ -1485,19 +1495,19 @@ RETURN
         ,[SoKhachToiDa]
         ,[MoTa]
         ,[TrangThai]
-    FROM [dbo].[LoaiPhong] WITH (NOLOCK)
+    FROM [DM].[LoaiPhong] WITH (NOLOCK)
     WHERE (@TuKhoa IS NULL OR [TenLoaiPhong] LIKE N'%' + @TuKhoa + N'%')
         AND (@TrangThai IS NULL OR [TrangThai] = @TrangThai)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [TC].[GetListPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListFolio]
+CREATE OR ALTER FUNCTION [TC].[GetListPhieuTinhTien]
 (
     @NgayNghiepVu DATE = NULL,
     @TrangThai    INT  = NULL
@@ -1506,7 +1516,7 @@ RETURNS TABLE
 AS
 RETURN
 (
-    SELECT f.[FolioId]
+    SELECT f.[PhieuTinhTienId]
         ,f.[LuuTruId]
         ,lt.[PhongId]
         ,p.[SoPhong]
@@ -1515,26 +1525,26 @@ RETURN
         ,f.[NgayNghiepVu]
         ,f.[TrangThai]
         ,f.[GhiChu]
-        ,ISNULL((SELECT SUM(ct.[ThanhTien]) FROM [dbo].[ChiTietFolio] ct WITH (NOLOCK) WHERE ct.[FolioId] = f.[FolioId]), 0) AS [TongChiPhi]
+        ,ISNULL((SELECT SUM(ct.[ThanhTien]) FROM [TC].[ChiTietPhieuTinhTien] ct WITH (NOLOCK) WHERE ct.[PhieuTinhTienId] = f.[PhieuTinhTienId]), 0) AS [TongChiPhi]
         ,ISNULL((SELECT SUM(CASE WHEN tt.[LoaiGiaoDich] = 3 THEN -tt.[SoTien] ELSE tt.[SoTien] END)
-                 FROM [dbo].[ThanhToan] tt WITH (NOLOCK) WHERE tt.[FolioId] = f.[FolioId]), 0)
-         + ISNULL((SELECT SUM(pb.[SoTien]) FROM [dbo].[PhanBoCoc] pb WITH (NOLOCK) WHERE pb.[FolioId] = f.[FolioId]), 0) AS [TongDaThu]
-    FROM [dbo].[Folio] f WITH (NOLOCK)
-    INNER JOIN [dbo].[LuuTru] lt WITH (NOLOCK) ON f.[LuuTruId] = lt.[LuuTruId]
-    INNER JOIN [dbo].[Phong] p WITH (NOLOCK) ON lt.[PhongId] = p.[PhongId]
-    INNER JOIN [dbo].[KhachHang] kh WITH (NOLOCK) ON lt.[KhachHangId] = kh.[KhachHangId]
+                 FROM [TC].[ThanhToan] tt WITH (NOLOCK) WHERE tt.[PhieuTinhTienId] = f.[PhieuTinhTienId]), 0)
+         + ISNULL((SELECT SUM(pb.[SoTien]) FROM [TC].[PhanBoCoc] pb WITH (NOLOCK) WHERE pb.[PhieuTinhTienId] = f.[PhieuTinhTienId]), 0) AS [TongDaThu]
+    FROM [TC].[PhieuTinhTien] f WITH (NOLOCK)
+    INNER JOIN [LT].[LuuTru] lt WITH (NOLOCK) ON f.[LuuTruId] = lt.[LuuTruId]
+    INNER JOIN [DM].[Phong] p WITH (NOLOCK) ON lt.[PhongId] = p.[PhongId]
+    INNER JOIN [DP].[KhachHang] kh WITH (NOLOCK) ON lt.[KhachHangId] = kh.[KhachHangId]
     WHERE (@NgayNghiepVu IS NULL OR f.[NgayNghiepVu] = @NgayNghiepVu)
       AND (@TrangThai IS NULL OR f.[TrangThai] = @TrangThai)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetItemPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DM].[GetItemPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetItemPhong]
+CREATE OR ALTER FUNCTION [DM].[GetItemPhong]
 (
     @Key NVARCHAR(50)
 )
@@ -1549,29 +1559,29 @@ RETURN
         ,lp.[TenLoaiPhong]
         ,p.[TrangThaiPhong]
         ,p.[GhiChu]
-    FROM [dbo].[Phong] p WITH (NOLOCK)
-    LEFT JOIN [dbo].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
+    FROM [DM].[Phong] p WITH (NOLOCK)
+    LEFT JOIN [DM].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
     WHERE p.[PhongId] = TRY_CONVERT(UNIQUEIDENTIFIER, @Key)
         OR p.[SoPhong] = @Key
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListChiTietFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [TC].[GetListChiTietPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListChiTietFolio]
+CREATE OR ALTER FUNCTION [TC].[GetListChiTietPhieuTinhTien]
 (
-    @FolioId UNIQUEIDENTIFIER = NULL
+    @PhieuTinhTienId UNIQUEIDENTIFIER = NULL
 )
 RETURNS TABLE
 AS
 RETURN
 (
-    SELECT ct.[ChiTietFolioId]
-        ,ct.[FolioId]
+    SELECT ct.[ChiTietPhieuTinhTienId]
+        ,ct.[PhieuTinhTienId]
         ,ct.[LoaiDong]
         ,ct.[DichVuId]
         ,dv.[TenDichVu]
@@ -1585,19 +1595,19 @@ RETURN
         ,ct.[NgayNghiepVu]
         ,ct.[CreateBy]
         ,ct.[CreateDate]
-    FROM [dbo].[ChiTietFolio] ct WITH (NOLOCK)
-    LEFT JOIN [dbo].[DichVu] dv WITH (NOLOCK) ON ct.[DichVuId] = dv.[DichVuId]
-    WHERE (@FolioId IS NULL OR ct.[FolioId] = @FolioId)
+    FROM [TC].[ChiTietPhieuTinhTien] ct WITH (NOLOCK)
+    LEFT JOIN [DM].[DichVu] dv WITH (NOLOCK) ON ct.[DichVuId] = dv.[DichVuId]
+    WHERE (@PhieuTinhTienId IS NULL OR ct.[PhieuTinhTienId] = @PhieuTinhTienId)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [DM].[GetListPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListPhong]
+CREATE OR ALTER FUNCTION [DM].[GetListPhong]
 (
     @TuKhoa         NVARCHAR(20)     = NULL,
     @LoaiPhongId    UNIQUEIDENTIFIER = NULL,
@@ -1617,24 +1627,24 @@ RETURN
         ,lp.[GiaNgay]
         ,p.[TrangThaiPhong]
         ,p.[GhiChu]
-    FROM [dbo].[Phong] p WITH (NOLOCK)
-    LEFT JOIN [dbo].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
+    FROM [DM].[Phong] p WITH (NOLOCK)
+    LEFT JOIN [DM].[LoaiPhong] lp WITH (NOLOCK) ON p.[LoaiPhongId] = lp.[LoaiPhongId]
     WHERE (@TuKhoa IS NULL OR p.[SoPhong] LIKE N'%' + @TuKhoa + N'%')
         AND (@LoaiPhongId IS NULL OR p.[LoaiPhongId] = @LoaiPhongId)
         AND (@TrangThaiPhong IS NULL OR p.[TrangThaiPhong] = @TrangThaiPhong)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListThanhToan]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [TC].[GetListThanhToan]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 10. ThanhToan
-CREATE OR ALTER FUNCTION [dbo].[GetListThanhToan]
+CREATE OR ALTER FUNCTION [TC].[GetListThanhToan]
 (
-    @FolioId     UNIQUEIDENTIFIER = NULL,
+    @PhieuTinhTienId     UNIQUEIDENTIFIER = NULL,
     @DatPhongId  UNIQUEIDENTIFIER = NULL,
     @CaThuNganId UNIQUEIDENTIFIER = NULL
 )
@@ -1643,31 +1653,31 @@ AS
 RETURN
 (
     SELECT tt.[ThanhToanId]
-        ,tt.[FolioId]
+        ,tt.[PhieuTinhTienId]
         ,tt.[DatPhongId]
         ,tt.[CaThuNganId]
         ,tt.[LoaiGiaoDich]
         ,tt.[PhuongThuc]
         ,tt.[SoTien]
         ,tt.[GiaoDichGocId]
-        ,tt.[LyDo]
+        ,tt.[GhiChu]
         ,tt.[NgayNghiepVu]
         ,tt.[CreateBy]
         ,tt.[CreateDate]
-    FROM [dbo].[ThanhToan] tt WITH (NOLOCK)
-    WHERE (@FolioId IS NULL OR tt.[FolioId] = @FolioId)
+    FROM [TC].[ThanhToan] tt WITH (NOLOCK)
+    WHERE (@PhieuTinhTienId IS NULL OR tt.[PhieuTinhTienId] = @PhieuTinhTienId)
       AND (@DatPhongId IS NULL OR tt.[DatPhongId] = @DatPhongId)
       AND (@CaThuNganId IS NULL OR tt.[CaThuNganId] = @CaThuNganId)
 );
 
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListLichSuTrangThaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [LT].[GetListLichSuTrangThaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER FUNCTION [dbo].[GetListLichSuTrangThaiPhong]
+CREATE OR ALTER FUNCTION [LT].[GetListLichSuTrangThaiPhong]
 (
     @PhongId UNIQUEIDENTIFIER = NULL
 )
@@ -1686,18 +1696,18 @@ RETURN
         ,l.[GhiChu]
         ,l.[CreateBy]
         ,l.[CreateDate]
-    FROM [dbo].[LichSuTrangThaiPhong] l WITH (NOLOCK)
-    LEFT JOIN [dbo].[Phong] p WITH (NOLOCK) ON l.[PhongId] = p.[PhongId]
+    FROM [LT].[LichSuTrangThaiPhong] l WITH (NOLOCK)
+    LEFT JOIN [DM].[Phong] p WITH (NOLOCK) ON l.[PhongId] = p.[PhongId]
     WHERE (@PhongId IS NULL OR l.[PhongId] = @PhongId)
 );
 
 GO
-/****** Object:  Table [dbo].[NhatKyHoatDong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  Table [GS].[NhatKyHoatDong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-CREATE TABLE [dbo].[NhatKyHoatDong](
+CREATE TABLE [GS].[NhatKyHoatDong](
 	[NhatKyId] [uniqueidentifier] NOT NULL,
 	[TenBang] [nvarchar](50) NOT NULL,
 	[BanGhiId] [uniqueidentifier] NULL,
@@ -1713,14 +1723,14 @@ CREATE TABLE [dbo].[NhatKyHoatDong](
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 ) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
-/****** Object:  UserDefinedFunction [dbo].[GetListNhatKyHoatDong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  UserDefinedFunction [GS].[GetListNhatKyHoatDong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 11. NhatKyHoatDong
-CREATE OR ALTER FUNCTION [dbo].[GetListNhatKyHoatDong]
+CREATE OR ALTER FUNCTION [GS].[GetListNhatKyHoatDong]
 (
     @TuNgay        DATE          = NULL,
     @DenNgay       DATE          = NULL,
@@ -1741,7 +1751,7 @@ RETURN
         ,[DuLieuMoi]
         ,[CreateBy]
         ,[CreateDate]
-    FROM [dbo].[NhatKyHoatDong] WITH (NOLOCK)
+    FROM [GS].[NhatKyHoatDong] WITH (NOLOCK)
     WHERE (@TuNgay IS NULL OR CAST([CreateDate] AS DATE) >= @TuNgay)
       AND (@DenNgay IS NULL OR CAST([CreateDate] AS DATE) <= @DenNgay)
       AND (@TenBang IS NULL OR [TenBang] = @TenBang)
@@ -1751,7 +1761,7 @@ RETURN
 
 GO
 /****** Object:  Index [UX_CanhBaoDoiSoat_OpenPhongLoai]    Script Date: 11/27/2026 11:17:15 AM ******/
-CREATE UNIQUE NONCLUSTERED INDEX [UX_CanhBaoDoiSoat_OpenPhongLoai] ON [dbo].[CanhBaoDoiSoat]
+CREATE UNIQUE NONCLUSTERED INDEX [UX_CanhBaoDoiSoat_OpenPhongLoai] ON [GS].[CanhBaoDoiSoat]
 (
 	[PhongId] ASC,
 	[LoaiCanhBao] ASC
@@ -1762,7 +1772,7 @@ GO
 SET ANSI_PADDING ON
 GO
 /****** Object:  Index [UX_CaThuNgan_OpenUser]    Script Date: 11/27/2026 11:17:15 AM ******/
-CREATE UNIQUE NONCLUSTERED INDEX [UX_CaThuNgan_OpenUser] ON [dbo].[CaThuNgan]
+CREATE UNIQUE NONCLUSTERED INDEX [UX_CaThuNgan_OpenUser] ON [TC].[CaThuNgan]
 (
 	[NguoiDung] ASC
 )
@@ -1770,13 +1780,13 @@ WHERE ([TrangThai]=(1))
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
 /****** Object:  Index [IX_LichSuTrangThaiPhong_PhongId]    Script Date: 11/27/2026 11:17:15 AM ******/
-CREATE NONCLUSTERED INDEX [IX_LichSuTrangThaiPhong_PhongId] ON [dbo].[LichSuTrangThaiPhong]
+CREATE NONCLUSTERED INDEX [IX_LichSuTrangThaiPhong_PhongId] ON [LT].[LichSuTrangThaiPhong]
 (
 	[PhongId] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
 /****** Object:  Index [UX_LuuTru_ActivePhong]    Script Date: 11/27/2026 11:17:15 AM ******/
-CREATE UNIQUE NONCLUSTERED INDEX [UX_LuuTru_ActivePhong] ON [dbo].[LuuTru]
+CREATE UNIQUE NONCLUSTERED INDEX [UX_LuuTru_ActivePhong] ON [LT].[LuuTru]
 (
 	[PhongId] ASC
 )
@@ -1784,7 +1794,7 @@ WHERE ([TrangThai]=(1))
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
 /****** Object:  Index [UX_LuuTruKhach_Chinh]    Script Date: 11/27/2026 11:17:15 AM ******/
-CREATE UNIQUE NONCLUSTERED INDEX [UX_LuuTruKhach_Chinh] ON [dbo].[LuuTruKhach]
+CREATE UNIQUE NONCLUSTERED INDEX [UX_LuuTruKhach_Chinh] ON [LT].[LuuTruKhach]
 (
 	[LuuTruId] ASC
 )
@@ -1792,297 +1802,297 @@ WHERE ([LaKhachChinh]=(1))
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
 /****** Object:  Index [IX_NhatKyHoatDong_CreateDate]    Script Date: 11/27/2026 11:17:15 AM ******/
-CREATE NONCLUSTERED INDEX [IX_NhatKyHoatDong_CreateDate] ON [dbo].[NhatKyHoatDong]
+CREATE NONCLUSTERED INDEX [IX_NhatKyHoatDong_CreateDate] ON [GS].[NhatKyHoatDong]
 (
 	[CreateDate] DESC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
 /****** Object:  Index [IX_Phong_LoaiPhongId]    Script Date: 11/27/2026 11:17:15 AM ******/
-CREATE NONCLUSTERED INDEX [IX_Phong_LoaiPhongId] ON [dbo].[Phong]
+CREATE NONCLUSTERED INDEX [IX_Phong_LoaiPhongId] ON [DM].[Phong]
 (
 	[LoaiPhongId] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
 /****** Object:  Index [UX_ThanhToan_HoanTienGoc]    Script Date: 11/27/2026 11:17:15 AM ******/
-CREATE UNIQUE NONCLUSTERED INDEX [UX_ThanhToan_HoanTienGoc] ON [dbo].[ThanhToan]
+CREATE UNIQUE NONCLUSTERED INDEX [UX_ThanhToan_HoanTienGoc] ON [TC].[ThanhToan]
 (
 	[GiaoDichGocId] ASC
 )
 WHERE ([GiaoDichGocId] IS NOT NULL)
 WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, SORT_IN_TEMPDB = OFF, IGNORE_DUP_KEY = OFF, DROP_EXISTING = OFF, ONLINE = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON, OPTIMIZE_FOR_SEQUENTIAL_KEY = OFF) ON [PRIMARY]
 GO
-ALTER TABLE [dbo].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_Id]  DEFAULT (newid()) FOR [CanhBaoId]
+ALTER TABLE [GS].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_Id]  DEFAULT (newid()) FOR [CanhBaoId]
 GO
-ALTER TABLE [dbo].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_MucDo]  DEFAULT ((2)) FOR [MucDo]
+ALTER TABLE [GS].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_MucDo]  DEFAULT ((2)) FOR [MucDo]
 GO
-ALTER TABLE [dbo].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
+ALTER TABLE [GS].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
 GO
-ALTER TABLE [dbo].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_ThoiGianPhatHien]  DEFAULT (getdate()) FOR [ThoiGianPhatHien]
+ALTER TABLE [GS].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_ThoiGianPhatHien]  DEFAULT (getdate()) FOR [ThoiGianPhatHien]
 GO
-ALTER TABLE [dbo].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [GS].[CanhBaoDoiSoat] ADD  CONSTRAINT [DF_CanhBaoDoiSoat_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_Id]  DEFAULT (newid()) FOR [CaThuNganId]
+ALTER TABLE [TC].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_Id]  DEFAULT (newid()) FOR [CaThuNganId]
 GO
-ALTER TABLE [dbo].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_ThoiGianMo]  DEFAULT (getdate()) FOR [ThoiGianMo]
+ALTER TABLE [TC].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_ThoiGianMo]  DEFAULT (getdate()) FOR [ThoiGianMo]
 GO
-ALTER TABLE [dbo].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_TienDauCa]  DEFAULT ((0)) FOR [TienDauCa]
+ALTER TABLE [TC].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_TienDauCa]  DEFAULT ((0)) FOR [TienDauCa]
 GO
-ALTER TABLE [dbo].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_TienMatDuKien]  DEFAULT ((0)) FOR [TienMatDuKien]
+ALTER TABLE [TC].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_TienMatDuKien]  DEFAULT ((0)) FOR [TienMatDuKien]
 GO
-ALTER TABLE [dbo].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
+ALTER TABLE [TC].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
 GO
-ALTER TABLE [dbo].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [TC].[CaThuNgan] ADD  CONSTRAINT [DF_CaThuNgan_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_Id]  DEFAULT (newid()) FOR [ChiTietDatPhongId]
+ALTER TABLE [DP].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_Id]  DEFAULT (newid()) FOR [ChiTietDatPhongId]
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_HinhThucThue]  DEFAULT ((3)) FOR [HinhThucThue]
+ALTER TABLE [DP].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_HinhThucThue]  DEFAULT ((3)) FOR [HinhThucThue]
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_DonGiaDuKien]  DEFAULT ((0)) FOR [DonGiaDuKien]
+ALTER TABLE [DP].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_DonGiaDuKien]  DEFAULT ((0)) FOR [DonGiaDuKien]
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_TrangThai]  DEFAULT ((0)) FOR [TrangThai]
+ALTER TABLE [DP].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_TrangThai]  DEFAULT ((0)) FOR [TrangThai]
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [DP].[ChiTietDatPhong] ADD  CONSTRAINT [DF_ChiTietDatPhong_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[ChiTietFolio] ADD  CONSTRAINT [DF_ChiTietFolio_Id]  DEFAULT (newid()) FOR [ChiTietFolioId]
+ALTER TABLE [TC].[ChiTietPhieuTinhTien] ADD  CONSTRAINT [DF_ChiTietPhieuTinhTien_Id]  DEFAULT (newid()) FOR [ChiTietPhieuTinhTienId]
 GO
-ALTER TABLE [dbo].[ChiTietFolio] ADD  CONSTRAINT [DF_ChiTietFolio_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [TC].[ChiTietPhieuTinhTien] ADD  CONSTRAINT [DF_ChiTietPhieuTinhTien_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_DatPhongId]  DEFAULT (newid()) FOR [DatPhongId]
+ALTER TABLE [DP].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_DatPhongId]  DEFAULT (newid()) FOR [DatPhongId]
 GO
-ALTER TABLE [dbo].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_NguonDat]  DEFAULT ((1)) FOR [NguonDat]
+ALTER TABLE [DP].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_NguonDat]  DEFAULT ((1)) FOR [NguonDat]
 GO
-ALTER TABLE [dbo].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_TongTienCoc]  DEFAULT ((0)) FOR [TongTienCoc]
+ALTER TABLE [DP].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_TongTienCoc]  DEFAULT ((0)) FOR [TongTienCoc]
 GO
-ALTER TABLE [dbo].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_TrangThai]  DEFAULT ((0)) FOR [TrangThai]
+ALTER TABLE [DP].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_TrangThai]  DEFAULT ((0)) FOR [TrangThai]
 GO
-ALTER TABLE [dbo].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [DP].[DatPhong] ADD  CONSTRAINT [DF_DatPhong_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[DichVu] ADD  CONSTRAINT [DF_DichVu_DichVuId]  DEFAULT (newid()) FOR [DichVuId]
+ALTER TABLE [DM].[DichVu] ADD  CONSTRAINT [DF_DichVu_DichVuId]  DEFAULT (newid()) FOR [DichVuId]
 GO
-ALTER TABLE [dbo].[DichVu] ADD  CONSTRAINT [DF_DichVu_DonGia]  DEFAULT ((0)) FOR [DonGia]
+ALTER TABLE [DM].[DichVu] ADD  CONSTRAINT [DF_DichVu_DonGia]  DEFAULT ((0)) FOR [DonGia]
 GO
-ALTER TABLE [dbo].[DichVu] ADD  CONSTRAINT [DF_DichVu_NhomDichVu]  DEFAULT ((1)) FOR [NhomDichVu]
+ALTER TABLE [DM].[DichVu] ADD  CONSTRAINT [DF_DichVu_NhomDichVu]  DEFAULT ((1)) FOR [NhomDichVu]
 GO
-ALTER TABLE [dbo].[DichVu] ADD  CONSTRAINT [DF_DichVu_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
+ALTER TABLE [DM].[DichVu] ADD  CONSTRAINT [DF_DichVu_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
 GO
-ALTER TABLE [dbo].[DichVu] ADD  CONSTRAINT [DF_DichVu_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [DM].[DichVu] ADD  CONSTRAINT [DF_DichVu_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[Folio] ADD  CONSTRAINT [DF_Folio_Id]  DEFAULT (newid()) FOR [FolioId]
+ALTER TABLE [TC].[PhieuTinhTien] ADD  CONSTRAINT [DF_PhieuTinhTien_Id]  DEFAULT (newid()) FOR [PhieuTinhTienId]
 GO
-ALTER TABLE [dbo].[Folio] ADD  CONSTRAINT [DF_Folio_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
+ALTER TABLE [TC].[PhieuTinhTien] ADD  CONSTRAINT [DF_PhieuTinhTien_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
 GO
-ALTER TABLE [dbo].[Folio] ADD  CONSTRAINT [DF_Folio_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [TC].[PhieuTinhTien] ADD  CONSTRAINT [DF_PhieuTinhTien_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[KhachHang] ADD  CONSTRAINT [DF_KhachHang_KhachHangId]  DEFAULT (newid()) FOR [KhachHangId]
+ALTER TABLE [DP].[KhachHang] ADD  CONSTRAINT [DF_KhachHang_KhachHangId]  DEFAULT (newid()) FOR [KhachHangId]
 GO
-ALTER TABLE [dbo].[KhachHang] ADD  CONSTRAINT [DF_KhachHang_QuocTich]  DEFAULT (N'Việt Nam') FOR [QuocTich]
+ALTER TABLE [DP].[KhachHang] ADD  CONSTRAINT [DF_KhachHang_QuocTich]  DEFAULT (N'Việt Nam') FOR [QuocTich]
 GO
-ALTER TABLE [dbo].[KhachHang] ADD  CONSTRAINT [DF_KhachHang_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
+ALTER TABLE [DP].[KhachHang] ADD  CONSTRAINT [DF_KhachHang_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
 GO
-ALTER TABLE [dbo].[KhachHang] ADD  CONSTRAINT [DF_KhachHang_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [DP].[KhachHang] ADD  CONSTRAINT [DF_KhachHang_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[LichSuDoiPhong] ADD  CONSTRAINT [DF_LichSuDoiPhong_Id]  DEFAULT (newid()) FOR [LichSuDoiPhongId]
+ALTER TABLE [LT].[LichSuDoiPhong] ADD  CONSTRAINT [DF_LichSuDoiPhong_Id]  DEFAULT (newid()) FOR [LichSuDoiPhongId]
 GO
-ALTER TABLE [dbo].[LichSuDoiPhong] ADD  CONSTRAINT [DF_LichSuDoiPhong_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [LT].[LichSuDoiPhong] ADD  CONSTRAINT [DF_LichSuDoiPhong_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[LichSuTrangThaiPhong] ADD  CONSTRAINT [DF_LichSuTrangThaiPhong_LichSuId]  DEFAULT (newid()) FOR [LichSuId]
+ALTER TABLE [LT].[LichSuTrangThaiPhong] ADD  CONSTRAINT [DF_LichSuTrangThaiPhong_LichSuId]  DEFAULT (newid()) FOR [LichSuId]
 GO
-ALTER TABLE [dbo].[LoaiPhong] ADD  CONSTRAINT [DF_LoaiPhong_LoaiPhongId]  DEFAULT (newid()) FOR [LoaiPhongId]
+ALTER TABLE [DM].[LoaiPhong] ADD  CONSTRAINT [DF_LoaiPhong_LoaiPhongId]  DEFAULT (newid()) FOR [LoaiPhongId]
 GO
-ALTER TABLE [dbo].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_LuuTruId]  DEFAULT (newid()) FOR [LuuTruId]
+ALTER TABLE [LT].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_LuuTruId]  DEFAULT (newid()) FOR [LuuTruId]
 GO
-ALTER TABLE [dbo].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_DonGiaApDung]  DEFAULT ((0)) FOR [DonGiaApDung]
+ALTER TABLE [LT].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_DonGiaApDung]  DEFAULT ((0)) FOR [DonGiaApDung]
 GO
-ALTER TABLE [dbo].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_GioNhanPhong]  DEFAULT (getdate()) FOR [GioNhanPhong]
+ALTER TABLE [LT].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_GioNhanPhong]  DEFAULT (getdate()) FOR [GioNhanPhong]
 GO
-ALTER TABLE [dbo].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_SoNguoiO]  DEFAULT ((1)) FOR [SoNguoiO]
+ALTER TABLE [LT].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_SoNguoiO]  DEFAULT ((1)) FOR [SoNguoiO]
 GO
-ALTER TABLE [dbo].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_CoXuatHoaDon]  DEFAULT ((0)) FOR [CoXuatHoaDon]
+ALTER TABLE [LT].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_CoXuatHoaDon]  DEFAULT ((0)) FOR [CoXuatHoaDon]
 GO
-ALTER TABLE [dbo].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
+ALTER TABLE [LT].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_TrangThai]  DEFAULT ((1)) FOR [TrangThai]
 GO
-ALTER TABLE [dbo].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [LT].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[LuuTruKhach] ADD  CONSTRAINT [DF_LuuTruKhach_Id]  DEFAULT (newid()) FOR [LuuTruKhachId]
+ALTER TABLE [LT].[LuuTruKhach] ADD  CONSTRAINT [DF_LuuTruKhach_Id]  DEFAULT (newid()) FOR [LuuTruKhachId]
 GO
-ALTER TABLE [dbo].[LuuTruKhach] ADD  CONSTRAINT [DF_LuuTruKhach_LaKhachChinh]  DEFAULT ((0)) FOR [LaKhachChinh]
+ALTER TABLE [LT].[LuuTruKhach] ADD  CONSTRAINT [DF_LuuTruKhach_LaKhachChinh]  DEFAULT ((0)) FOR [LaKhachChinh]
 GO
-ALTER TABLE [dbo].[LuuTruKhach] ADD  CONSTRAINT [DF_LuuTruKhach_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [LT].[LuuTruKhach] ADD  CONSTRAINT [DF_LuuTruKhach_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[NhatKyHoatDong] ADD  CONSTRAINT [DF_NhatKyHoatDong_Id]  DEFAULT (newid()) FOR [NhatKyId]
+ALTER TABLE [GS].[NhatKyHoatDong] ADD  CONSTRAINT [DF_NhatKyHoatDong_Id]  DEFAULT (newid()) FOR [NhatKyId]
 GO
-ALTER TABLE [dbo].[NhatKyHoatDong] ADD  CONSTRAINT [DF_NhatKyHoatDong_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [GS].[NhatKyHoatDong] ADD  CONSTRAINT [DF_NhatKyHoatDong_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[PhanBoCoc] ADD  CONSTRAINT [DF_PhanBoCoc_Id]  DEFAULT (newid()) FOR [PhanBoCocId]
+ALTER TABLE [TC].[PhanBoCoc] ADD  CONSTRAINT [DF_PhanBoCoc_Id]  DEFAULT (newid()) FOR [PhanBoCocId]
 GO
-ALTER TABLE [dbo].[PhanBoCoc] ADD  CONSTRAINT [DF_PhanBoCoc_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [TC].[PhanBoCoc] ADD  CONSTRAINT [DF_PhanBoCoc_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
-ALTER TABLE [dbo].[Phong] ADD  CONSTRAINT [DF_Phong_PhongId]  DEFAULT (newid()) FOR [PhongId]
+ALTER TABLE [DM].[Phong] ADD  CONSTRAINT [DF_Phong_PhongId]  DEFAULT (newid()) FOR [PhongId]
 GO
-ALTER TABLE [dbo].[ThanhToan] ADD  CONSTRAINT [DF_ThanhToan_Id]  DEFAULT (newid()) FOR [ThanhToanId]
+ALTER TABLE [TC].[ThanhToan] ADD  CONSTRAINT [DF_ThanhToan_Id]  DEFAULT (newid()) FOR [ThanhToanId]
 GO
-ALTER TABLE [dbo].[ThanhToan] ADD  CONSTRAINT [DF_ThanhToan_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
+ALTER TABLE [TC].[ThanhToan] ADD  CONSTRAINT [DF_ThanhToan_CreateDate]  DEFAULT (getdate()) FOR [CreateDate]
 GO
 ALTER TABLE [dbo].[UserAccount] ADD  CONSTRAINT [DF_UserAccount_SecurityStamp]  DEFAULT (newid()) FOR [SecurityStamp]
 GO
 ALTER TABLE [dbo].[UserRole] ADD  CONSTRAINT [DF_UserRole_UserRoleId]  DEFAULT (newid()) FOR [UserRoleId]
 GO
-ALTER TABLE [dbo].[CanhBaoDoiSoat]  WITH CHECK ADD  CONSTRAINT [FK_CanhBaoDoiSoat_Phong] FOREIGN KEY([PhongId])
-REFERENCES [dbo].[Phong] ([PhongId])
+ALTER TABLE [GS].[CanhBaoDoiSoat]  WITH CHECK ADD  CONSTRAINT [FK_CanhBaoDoiSoat_Phong] FOREIGN KEY([PhongId])
+REFERENCES [DM].[Phong] ([PhongId])
 GO
-ALTER TABLE [dbo].[CanhBaoDoiSoat] CHECK CONSTRAINT [FK_CanhBaoDoiSoat_Phong]
+ALTER TABLE [GS].[CanhBaoDoiSoat] CHECK CONSTRAINT [FK_CanhBaoDoiSoat_Phong]
 GO
-ALTER TABLE [dbo].[CaThuNgan]  WITH CHECK ADD  CONSTRAINT [FK_CaThuNgan_UserAccount] FOREIGN KEY([NguoiDung])
+ALTER TABLE [TC].[CaThuNgan]  WITH CHECK ADD  CONSTRAINT [FK_CaThuNgan_UserAccount] FOREIGN KEY([NguoiDung])
 REFERENCES [dbo].[UserAccount] ([UserName])
 GO
-ALTER TABLE [dbo].[CaThuNgan] CHECK CONSTRAINT [FK_CaThuNgan_UserAccount]
+ALTER TABLE [TC].[CaThuNgan] CHECK CONSTRAINT [FK_CaThuNgan_UserAccount]
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietDatPhong_DatPhong] FOREIGN KEY([DatPhongId])
-REFERENCES [dbo].[DatPhong] ([DatPhongId])
+ALTER TABLE [DP].[ChiTietDatPhong]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietDatPhong_DatPhong] FOREIGN KEY([DatPhongId])
+REFERENCES [DP].[DatPhong] ([DatPhongId])
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong] CHECK CONSTRAINT [FK_ChiTietDatPhong_DatPhong]
+ALTER TABLE [DP].[ChiTietDatPhong] CHECK CONSTRAINT [FK_ChiTietDatPhong_DatPhong]
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietDatPhong_Phong] FOREIGN KEY([PhongId])
-REFERENCES [dbo].[Phong] ([PhongId])
+ALTER TABLE [DP].[ChiTietDatPhong]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietDatPhong_Phong] FOREIGN KEY([PhongId])
+REFERENCES [DM].[Phong] ([PhongId])
 GO
-ALTER TABLE [dbo].[ChiTietDatPhong] CHECK CONSTRAINT [FK_ChiTietDatPhong_Phong]
+ALTER TABLE [DP].[ChiTietDatPhong] CHECK CONSTRAINT [FK_ChiTietDatPhong_Phong]
 GO
-ALTER TABLE [dbo].[ChiTietFolio]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietFolio_DichVu] FOREIGN KEY([DichVuId])
-REFERENCES [dbo].[DichVu] ([DichVuId])
+ALTER TABLE [TC].[ChiTietPhieuTinhTien]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietPhieuTinhTien_DichVu] FOREIGN KEY([DichVuId])
+REFERENCES [DM].[DichVu] ([DichVuId])
 GO
-ALTER TABLE [dbo].[ChiTietFolio] CHECK CONSTRAINT [FK_ChiTietFolio_DichVu]
+ALTER TABLE [TC].[ChiTietPhieuTinhTien] CHECK CONSTRAINT [FK_ChiTietPhieuTinhTien_DichVu]
 GO
-ALTER TABLE [dbo].[ChiTietFolio]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietFolio_Folio] FOREIGN KEY([FolioId])
-REFERENCES [dbo].[Folio] ([FolioId])
+ALTER TABLE [TC].[ChiTietPhieuTinhTien]  WITH CHECK ADD  CONSTRAINT [FK_ChiTietPhieuTinhTien_PhieuTinhTien] FOREIGN KEY([PhieuTinhTienId])
+REFERENCES [TC].[PhieuTinhTien] ([PhieuTinhTienId])
 GO
-ALTER TABLE [dbo].[ChiTietFolio] CHECK CONSTRAINT [FK_ChiTietFolio_Folio]
+ALTER TABLE [TC].[ChiTietPhieuTinhTien] CHECK CONSTRAINT [FK_ChiTietPhieuTinhTien_PhieuTinhTien]
 GO
-ALTER TABLE [dbo].[DatPhong]  WITH CHECK ADD  CONSTRAINT [FK_DatPhong_KhachHang] FOREIGN KEY([KhachHangId])
-REFERENCES [dbo].[KhachHang] ([KhachHangId])
+ALTER TABLE [DP].[DatPhong]  WITH CHECK ADD  CONSTRAINT [FK_DatPhong_KhachHang] FOREIGN KEY([KhachHangId])
+REFERENCES [DP].[KhachHang] ([KhachHangId])
 GO
-ALTER TABLE [dbo].[DatPhong] CHECK CONSTRAINT [FK_DatPhong_KhachHang]
+ALTER TABLE [DP].[DatPhong] CHECK CONSTRAINT [FK_DatPhong_KhachHang]
 GO
-ALTER TABLE [dbo].[Folio]  WITH CHECK ADD  CONSTRAINT [FK_Folio_LuuTru] FOREIGN KEY([LuuTruId])
-REFERENCES [dbo].[LuuTru] ([LuuTruId])
+ALTER TABLE [TC].[PhieuTinhTien]  WITH CHECK ADD  CONSTRAINT [FK_PhieuTinhTien_LuuTru] FOREIGN KEY([LuuTruId])
+REFERENCES [LT].[LuuTru] ([LuuTruId])
 GO
-ALTER TABLE [dbo].[Folio] CHECK CONSTRAINT [FK_Folio_LuuTru]
+ALTER TABLE [TC].[PhieuTinhTien] CHECK CONSTRAINT [FK_PhieuTinhTien_LuuTru]
 GO
-ALTER TABLE [dbo].[LichSuDoiPhong]  WITH CHECK ADD  CONSTRAINT [FK_LichSuDoiPhong_DenPhong] FOREIGN KEY([DenPhongId])
-REFERENCES [dbo].[Phong] ([PhongId])
+ALTER TABLE [LT].[LichSuDoiPhong]  WITH CHECK ADD  CONSTRAINT [FK_LichSuDoiPhong_DenPhong] FOREIGN KEY([DenPhongId])
+REFERENCES [DM].[Phong] ([PhongId])
 GO
-ALTER TABLE [dbo].[LichSuDoiPhong] CHECK CONSTRAINT [FK_LichSuDoiPhong_DenPhong]
+ALTER TABLE [LT].[LichSuDoiPhong] CHECK CONSTRAINT [FK_LichSuDoiPhong_DenPhong]
 GO
-ALTER TABLE [dbo].[LichSuDoiPhong]  WITH CHECK ADD  CONSTRAINT [FK_LichSuDoiPhong_LuuTru] FOREIGN KEY([LuuTruId])
-REFERENCES [dbo].[LuuTru] ([LuuTruId])
+ALTER TABLE [LT].[LichSuDoiPhong]  WITH CHECK ADD  CONSTRAINT [FK_LichSuDoiPhong_LuuTru] FOREIGN KEY([LuuTruId])
+REFERENCES [LT].[LuuTru] ([LuuTruId])
 GO
-ALTER TABLE [dbo].[LichSuDoiPhong] CHECK CONSTRAINT [FK_LichSuDoiPhong_LuuTru]
+ALTER TABLE [LT].[LichSuDoiPhong] CHECK CONSTRAINT [FK_LichSuDoiPhong_LuuTru]
 GO
-ALTER TABLE [dbo].[LichSuDoiPhong]  WITH CHECK ADD  CONSTRAINT [FK_LichSuDoiPhong_TuPhong] FOREIGN KEY([TuPhongId])
-REFERENCES [dbo].[Phong] ([PhongId])
+ALTER TABLE [LT].[LichSuDoiPhong]  WITH CHECK ADD  CONSTRAINT [FK_LichSuDoiPhong_TuPhong] FOREIGN KEY([TuPhongId])
+REFERENCES [DM].[Phong] ([PhongId])
 GO
-ALTER TABLE [dbo].[LichSuDoiPhong] CHECK CONSTRAINT [FK_LichSuDoiPhong_TuPhong]
+ALTER TABLE [LT].[LichSuDoiPhong] CHECK CONSTRAINT [FK_LichSuDoiPhong_TuPhong]
 GO
-ALTER TABLE [dbo].[LichSuTrangThaiPhong]  WITH CHECK ADD  CONSTRAINT [FK_LichSuTrangThaiPhong_Phong] FOREIGN KEY([PhongId])
-REFERENCES [dbo].[Phong] ([PhongId])
+ALTER TABLE [LT].[LichSuTrangThaiPhong]  WITH CHECK ADD  CONSTRAINT [FK_LichSuTrangThaiPhong_Phong] FOREIGN KEY([PhongId])
+REFERENCES [DM].[Phong] ([PhongId])
 GO
-ALTER TABLE [dbo].[LichSuTrangThaiPhong] CHECK CONSTRAINT [FK_LichSuTrangThaiPhong_Phong]
+ALTER TABLE [LT].[LichSuTrangThaiPhong] CHECK CONSTRAINT [FK_LichSuTrangThaiPhong_Phong]
 GO
-ALTER TABLE [dbo].[LuuTru]  WITH CHECK ADD  CONSTRAINT [FK_LuuTru_DatPhong] FOREIGN KEY([DatPhongId])
-REFERENCES [dbo].[DatPhong] ([DatPhongId])
+ALTER TABLE [LT].[LuuTru]  WITH CHECK ADD  CONSTRAINT [FK_LuuTru_DatPhong] FOREIGN KEY([DatPhongId])
+REFERENCES [DP].[DatPhong] ([DatPhongId])
 GO
-ALTER TABLE [dbo].[LuuTru] CHECK CONSTRAINT [FK_LuuTru_DatPhong]
+ALTER TABLE [LT].[LuuTru] CHECK CONSTRAINT [FK_LuuTru_DatPhong]
 GO
-ALTER TABLE [dbo].[LuuTru]  WITH CHECK ADD  CONSTRAINT [FK_LuuTru_KhachHang] FOREIGN KEY([KhachHangId])
-REFERENCES [dbo].[KhachHang] ([KhachHangId])
+ALTER TABLE [LT].[LuuTru]  WITH CHECK ADD  CONSTRAINT [FK_LuuTru_KhachHang] FOREIGN KEY([KhachHangId])
+REFERENCES [DP].[KhachHang] ([KhachHangId])
 GO
-ALTER TABLE [dbo].[LuuTru] CHECK CONSTRAINT [FK_LuuTru_KhachHang]
+ALTER TABLE [LT].[LuuTru] CHECK CONSTRAINT [FK_LuuTru_KhachHang]
 GO
-ALTER TABLE [dbo].[LuuTru]  WITH CHECK ADD  CONSTRAINT [FK_LuuTru_Phong] FOREIGN KEY([PhongId])
-REFERENCES [dbo].[Phong] ([PhongId])
+ALTER TABLE [LT].[LuuTru]  WITH CHECK ADD  CONSTRAINT [FK_LuuTru_Phong] FOREIGN KEY([PhongId])
+REFERENCES [DM].[Phong] ([PhongId])
 GO
-ALTER TABLE [dbo].[LuuTru] CHECK CONSTRAINT [FK_LuuTru_Phong]
+ALTER TABLE [LT].[LuuTru] CHECK CONSTRAINT [FK_LuuTru_Phong]
 GO
-ALTER TABLE [dbo].[LuuTruKhach]  WITH CHECK ADD  CONSTRAINT [FK_LuuTruKhach_KhachHang] FOREIGN KEY([KhachHangId])
-REFERENCES [dbo].[KhachHang] ([KhachHangId])
+ALTER TABLE [LT].[LuuTruKhach]  WITH CHECK ADD  CONSTRAINT [FK_LuuTruKhach_KhachHang] FOREIGN KEY([KhachHangId])
+REFERENCES [DP].[KhachHang] ([KhachHangId])
 GO
-ALTER TABLE [dbo].[LuuTruKhach] CHECK CONSTRAINT [FK_LuuTruKhach_KhachHang]
+ALTER TABLE [LT].[LuuTruKhach] CHECK CONSTRAINT [FK_LuuTruKhach_KhachHang]
 GO
-ALTER TABLE [dbo].[LuuTruKhach]  WITH CHECK ADD  CONSTRAINT [FK_LuuTruKhach_LuuTru] FOREIGN KEY([LuuTruId])
-REFERENCES [dbo].[LuuTru] ([LuuTruId])
+ALTER TABLE [LT].[LuuTruKhach]  WITH CHECK ADD  CONSTRAINT [FK_LuuTruKhach_LuuTru] FOREIGN KEY([LuuTruId])
+REFERENCES [LT].[LuuTru] ([LuuTruId])
 GO
-ALTER TABLE [dbo].[LuuTruKhach] CHECK CONSTRAINT [FK_LuuTruKhach_LuuTru]
+ALTER TABLE [LT].[LuuTruKhach] CHECK CONSTRAINT [FK_LuuTruKhach_LuuTru]
 GO
-ALTER TABLE [dbo].[PhanBoCoc]  WITH CHECK ADD  CONSTRAINT [FK_PhanBoCoc_DatPhong] FOREIGN KEY([DatPhongId])
-REFERENCES [dbo].[DatPhong] ([DatPhongId])
+ALTER TABLE [TC].[PhanBoCoc]  WITH CHECK ADD  CONSTRAINT [FK_PhanBoCoc_DatPhong] FOREIGN KEY([DatPhongId])
+REFERENCES [DP].[DatPhong] ([DatPhongId])
 GO
-ALTER TABLE [dbo].[PhanBoCoc] CHECK CONSTRAINT [FK_PhanBoCoc_DatPhong]
+ALTER TABLE [TC].[PhanBoCoc] CHECK CONSTRAINT [FK_PhanBoCoc_DatPhong]
 GO
-ALTER TABLE [dbo].[PhanBoCoc]  WITH CHECK ADD  CONSTRAINT [FK_PhanBoCoc_Folio] FOREIGN KEY([FolioId])
-REFERENCES [dbo].[Folio] ([FolioId])
+ALTER TABLE [TC].[PhanBoCoc]  WITH CHECK ADD  CONSTRAINT [FK_PhanBoCoc_PhieuTinhTien] FOREIGN KEY([PhieuTinhTienId])
+REFERENCES [TC].[PhieuTinhTien] ([PhieuTinhTienId])
 GO
-ALTER TABLE [dbo].[PhanBoCoc] CHECK CONSTRAINT [FK_PhanBoCoc_Folio]
+ALTER TABLE [TC].[PhanBoCoc] CHECK CONSTRAINT [FK_PhanBoCoc_PhieuTinhTien]
 GO
-ALTER TABLE [dbo].[Phong]  WITH CHECK ADD  CONSTRAINT [FK_Phong_LoaiPhong] FOREIGN KEY([LoaiPhongId])
-REFERENCES [dbo].[LoaiPhong] ([LoaiPhongId])
+ALTER TABLE [DM].[Phong]  WITH CHECK ADD  CONSTRAINT [FK_Phong_LoaiPhong] FOREIGN KEY([LoaiPhongId])
+REFERENCES [DM].[LoaiPhong] ([LoaiPhongId])
 GO
-ALTER TABLE [dbo].[Phong] CHECK CONSTRAINT [FK_Phong_LoaiPhong]
+ALTER TABLE [DM].[Phong] CHECK CONSTRAINT [FK_Phong_LoaiPhong]
 GO
-ALTER TABLE [dbo].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [FK_ThanhToan_CaThuNgan] FOREIGN KEY([CaThuNganId])
-REFERENCES [dbo].[CaThuNgan] ([CaThuNganId])
+ALTER TABLE [TC].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [FK_ThanhToan_CaThuNgan] FOREIGN KEY([CaThuNganId])
+REFERENCES [TC].[CaThuNgan] ([CaThuNganId])
 GO
-ALTER TABLE [dbo].[ThanhToan] CHECK CONSTRAINT [FK_ThanhToan_CaThuNgan]
+ALTER TABLE [TC].[ThanhToan] CHECK CONSTRAINT [FK_ThanhToan_CaThuNgan]
 GO
-ALTER TABLE [dbo].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [FK_ThanhToan_DatPhong] FOREIGN KEY([DatPhongId])
-REFERENCES [dbo].[DatPhong] ([DatPhongId])
+ALTER TABLE [TC].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [FK_ThanhToan_DatPhong] FOREIGN KEY([DatPhongId])
+REFERENCES [DP].[DatPhong] ([DatPhongId])
 GO
-ALTER TABLE [dbo].[ThanhToan] CHECK CONSTRAINT [FK_ThanhToan_DatPhong]
+ALTER TABLE [TC].[ThanhToan] CHECK CONSTRAINT [FK_ThanhToan_DatPhong]
 GO
-ALTER TABLE [dbo].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [FK_ThanhToan_Folio] FOREIGN KEY([FolioId])
-REFERENCES [dbo].[Folio] ([FolioId])
+ALTER TABLE [TC].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [FK_ThanhToan_PhieuTinhTien] FOREIGN KEY([PhieuTinhTienId])
+REFERENCES [TC].[PhieuTinhTien] ([PhieuTinhTienId])
 GO
-ALTER TABLE [dbo].[ThanhToan] CHECK CONSTRAINT [FK_ThanhToan_Folio]
+ALTER TABLE [TC].[ThanhToan] CHECK CONSTRAINT [FK_ThanhToan_PhieuTinhTien]
 GO
-ALTER TABLE [dbo].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [FK_ThanhToan_Goc] FOREIGN KEY([GiaoDichGocId])
-REFERENCES [dbo].[ThanhToan] ([ThanhToanId])
+ALTER TABLE [TC].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [FK_ThanhToan_Goc] FOREIGN KEY([GiaoDichGocId])
+REFERENCES [TC].[ThanhToan] ([ThanhToanId])
 GO
-ALTER TABLE [dbo].[ThanhToan] CHECK CONSTRAINT [FK_ThanhToan_Goc]
+ALTER TABLE [TC].[ThanhToan] CHECK CONSTRAINT [FK_ThanhToan_Goc]
 GO
-ALTER TABLE [dbo].[ChiTietFolio]  WITH CHECK ADD  CONSTRAINT [CK_ChiTietFolio_LyDoDieuChinh] CHECK  ((NOT ([LoaiDong]=(6) OR [LoaiDong]=(5)) OR [LyDoDieuChinh] IS NOT NULL AND len(ltrim(rtrim([LyDoDieuChinh])))>(0)))
+ALTER TABLE [TC].[ChiTietPhieuTinhTien]  WITH CHECK ADD  CONSTRAINT [CK_ChiTietPhieuTinhTien_LyDoDieuChinh] CHECK  ((NOT ([LoaiDong]=(6) OR [LoaiDong]=(5)) OR [LyDoDieuChinh] IS NOT NULL AND len(ltrim(rtrim([LyDoDieuChinh])))>(0)))
 GO
-ALTER TABLE [dbo].[ChiTietFolio] CHECK CONSTRAINT [CK_ChiTietFolio_LyDoDieuChinh]
+ALTER TABLE [TC].[ChiTietPhieuTinhTien] CHECK CONSTRAINT [CK_ChiTietPhieuTinhTien_LyDoDieuChinh]
 GO
-ALTER TABLE [dbo].[ChiTietFolio]  WITH CHECK ADD  CONSTRAINT [CK_ChiTietFolio_SoLuong] CHECK  (([SoLuong]>(0)))
+ALTER TABLE [TC].[ChiTietPhieuTinhTien]  WITH CHECK ADD  CONSTRAINT [CK_ChiTietPhieuTinhTien_SoLuong] CHECK  (([SoLuong]>(0)))
 GO
-ALTER TABLE [dbo].[ChiTietFolio] CHECK CONSTRAINT [CK_ChiTietFolio_SoLuong]
+ALTER TABLE [TC].[ChiTietPhieuTinhTien] CHECK CONSTRAINT [CK_ChiTietPhieuTinhTien_SoLuong]
 GO
-ALTER TABLE [dbo].[ChiTietFolio]  WITH CHECK ADD  CONSTRAINT [CK_ChiTietFolio_ThanhTien] CHECK  (([ThanhTien]=round([SoLuong]*[DonGia],(0))))
+ALTER TABLE [TC].[ChiTietPhieuTinhTien]  WITH CHECK ADD  CONSTRAINT [CK_ChiTietPhieuTinhTien_ThanhTien] CHECK  (([ThanhTien]=round([SoLuong]*[DonGia],(0))))
 GO
-ALTER TABLE [dbo].[ChiTietFolio] CHECK CONSTRAINT [CK_ChiTietFolio_ThanhTien]
+ALTER TABLE [TC].[ChiTietPhieuTinhTien] CHECK CONSTRAINT [CK_ChiTietPhieuTinhTien_ThanhTien]
 GO
-ALTER TABLE [dbo].[PhanBoCoc]  WITH CHECK ADD  CONSTRAINT [CK_PhanBoCoc_SoTien] CHECK  (([SoTien]>(0)))
+ALTER TABLE [TC].[PhanBoCoc]  WITH CHECK ADD  CONSTRAINT [CK_PhanBoCoc_SoTien] CHECK  (([SoTien]>(0)))
 GO
-ALTER TABLE [dbo].[PhanBoCoc] CHECK CONSTRAINT [CK_PhanBoCoc_SoTien]
+ALTER TABLE [TC].[PhanBoCoc] CHECK CONSTRAINT [CK_PhanBoCoc_SoTien]
 GO
-ALTER TABLE [dbo].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [CK_ThanhToan_LienKet] CHECK  (([FolioId] IS NOT NULL OR [DatPhongId] IS NOT NULL))
+ALTER TABLE [TC].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [CK_ThanhToan_LienKet] CHECK  (([PhieuTinhTienId] IS NOT NULL OR [DatPhongId] IS NOT NULL))
 GO
-ALTER TABLE [dbo].[ThanhToan] CHECK CONSTRAINT [CK_ThanhToan_LienKet]
+ALTER TABLE [TC].[ThanhToan] CHECK CONSTRAINT [CK_ThanhToan_LienKet]
 GO
-ALTER TABLE [dbo].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [CK_ThanhToan_SoTien] CHECK  (([SoTien]>(0)))
+ALTER TABLE [TC].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [CK_ThanhToan_SoTien] CHECK  (([SoTien]>(0)))
 GO
-ALTER TABLE [dbo].[ThanhToan] CHECK CONSTRAINT [CK_ThanhToan_SoTien]
+ALTER TABLE [TC].[ThanhToan] CHECK CONSTRAINT [CK_ThanhToan_SoTien]
 GO
-ALTER TABLE [dbo].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [CK_ThanhToan_TienMatCanCa] CHECK  (([PhuongThuc]<>(1) OR [CaThuNganId] IS NOT NULL))
+ALTER TABLE [TC].[ThanhToan]  WITH CHECK ADD  CONSTRAINT [CK_ThanhToan_TienMatCanCa] CHECK  (([PhuongThuc]<>(1) OR [CaThuNganId] IS NOT NULL))
 GO
-ALTER TABLE [dbo].[ThanhToan] CHECK CONSTRAINT [CK_ThanhToan_TienMatCanCa]
+ALTER TABLE [TC].[ThanhToan] CHECK CONSTRAINT [CK_ThanhToan_TienMatCanCa]
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemCanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [GS].[CreateItemCanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 12. CanhBaoDoiSoat
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemCanhBaoDoiSoat]
+CREATE OR ALTER PROCEDURE [GS].[CreateItemCanhBaoDoiSoat]
 (
     @CanhBaoId   UNIQUEIDENTIFIER OUTPUT,
     @PhongId     UNIQUEIDENTIFIER = NULL,
@@ -2099,12 +2109,12 @@ BEGIN
     BEGIN TRY
         DECLARE @ExistingId UNIQUEIDENTIFIER;
         SELECT @ExistingId = [CanhBaoId]
-        FROM [dbo].[CanhBaoDoiSoat]
+        FROM [GS].[CanhBaoDoiSoat]
         WHERE [PhongId] = @PhongId AND [LoaiCanhBao] = ISNULL(@LoaiCanhBao, 1) AND [TrangThai] = 1;
 
         IF @ExistingId IS NOT NULL
         BEGIN
-            UPDATE [dbo].[CanhBaoDoiSoat]
+            UPDATE [GS].[CanhBaoDoiSoat]
             SET [MoTa] = COALESCE(@MoTa, [MoTa]),
                 [MucDo] = COALESCE(@MucDo, [MucDo]),
                 [NguoiBao] = @CurrentUser,
@@ -2122,7 +2132,7 @@ BEGIN
         IF @CanhBaoId IS NULL OR @CanhBaoId = '00000000-0000-0000-0000-000000000000'
             SET @CanhBaoId = NEWID();
 
-        INSERT INTO [dbo].[CanhBaoDoiSoat]
+        INSERT INTO [GS].[CanhBaoDoiSoat]
             ([CanhBaoId],[PhongId],[LoaiCanhBao],[MucDo],[MoTa],[TrangThai],[NguoiBao],[ThoiGianPhatHien],[CreateBy],[CreateDate])
         VALUES
             (@CanhBaoId,@PhongId,ISNULL(@LoaiCanhBao,1),ISNULL(@MucDo,2),@MoTa,1,@CurrentUser,GETDATE(),@CurrentUser,GETDATE());
@@ -2141,14 +2151,14 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemCaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[CreateItemCaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 7. CaThuNgan
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemCaThuNgan]
+CREATE OR ALTER PROCEDURE [TC].[CreateItemCaThuNgan]
 (
     @CaThuNganId UNIQUEIDENTIFIER OUTPUT,
     @NguoiDung   NVARCHAR(50)  = NULL,
@@ -2163,7 +2173,7 @@ BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
         DECLARE @Owner NVARCHAR(50) = COALESCE(@NguoiDung, @CurrentUser);
-        IF EXISTS (SELECT 1 FROM [dbo].[CaThuNgan] WHERE [NguoiDung] = @Owner AND [TrangThai] = 1)
+        IF EXISTS (SELECT 1 FROM [TC].[CaThuNgan] WHERE [NguoiDung] = @Owner AND [TrangThai] = 1)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Nhân viên này đang có một ca thu ngân chưa đóng.';
@@ -2173,7 +2183,7 @@ BEGIN
         IF @CaThuNganId IS NULL OR @CaThuNganId = '00000000-0000-0000-0000-000000000000'
             SET @CaThuNganId = NEWID();
 
-        INSERT INTO [dbo].[CaThuNgan]
+        INSERT INTO [TC].[CaThuNgan]
             ([CaThuNganId],[NguoiDung],[ThoiGianMo],[TienDauCa],[TienMatDuKien],[TrangThai],[GhiChu],[CreateBy],[CreateDate])
         VALUES
             (@CaThuNganId,@Owner,GETDATE(),ISNULL(@TienDauCa,0),ISNULL(@TienDauCa,0),1,@GhiChu,@CurrentUser,GETDATE());
@@ -2192,13 +2202,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DP].[CreateItemChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemChiTietDatPhong]
+CREATE OR ALTER PROCEDURE [DP].[CreateItemChiTietDatPhong]
 (
     @ChiTietDatPhongId UNIQUEIDENTIFIER OUTPUT,
     @DatPhongId        UNIQUEIDENTIFIER = NULL,
@@ -2217,7 +2227,7 @@ BEGIN
         IF @ChiTietDatPhongId IS NULL OR @ChiTietDatPhongId = '00000000-0000-0000-0000-000000000000'
             SET @ChiTietDatPhongId = NEWID();
 
-        INSERT INTO [dbo].[ChiTietDatPhong]
+        INSERT INTO [DP].[ChiTietDatPhong]
             ([ChiTietDatPhongId],[DatPhongId],[PhongId],[HinhThucThue],[DonGiaDuKien],[TrangThai],[CreateBy],[CreateDate])
         VALUES
             (@ChiTietDatPhongId,@DatPhongId,@PhongId,ISNULL(@HinhThucThue,3),ISNULL(@DonGiaDuKien,0),ISNULL(@TrangThai,0),@CurrentUser,GETDATE());
@@ -2236,7 +2246,7 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemChiTietFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[CreateItemChiTietPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -2247,10 +2257,10 @@ GO
 -- Create date: 2026-11-27
 -- Description:	Thêm mới dòng chi tiết Folio
 -- =============================================
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemChiTietFolio]
+CREATE OR ALTER PROCEDURE [TC].[CreateItemChiTietPhieuTinhTien]
 (
-    @ChiTietFolioId UNIQUEIDENTIFIER OUTPUT,
-    @FolioId        UNIQUEIDENTIFIER = NULL,
+    @ChiTietPhieuTinhTienId UNIQUEIDENTIFIER OUTPUT,
+    @PhieuTinhTienId        UNIQUEIDENTIFIER = NULL,
     @LoaiDong       INT              = NULL,
     @DichVuId       UNIQUEIDENTIFIER = NULL,
     @DienGiai       NVARCHAR(200)    = NULL,
@@ -2281,16 +2291,16 @@ BEGIN
         -- =====================================
         -- 2. INSERT DATA
         -- =====================================
-        IF @ChiTietFolioId IS NULL OR @ChiTietFolioId = '00000000-0000-0000-0000-000000000000'
-            SET @ChiTietFolioId = NEWID();
+        IF @ChiTietPhieuTinhTienId IS NULL OR @ChiTietPhieuTinhTienId = '00000000-0000-0000-0000-000000000000'
+            SET @ChiTietPhieuTinhTienId = NEWID();
 
         DECLARE @Price DECIMAL(18, 0) = ISNULL(@DonGia, 0);
         DECLARE @Amount DECIMAL(18, 0) = ROUND(@Qty * @Price, 0);
 
-        INSERT INTO [dbo].[ChiTietFolio]
+        INSERT INTO [TC].[ChiTietPhieuTinhTien]
         (
-            [ChiTietFolioId],
-            [FolioId],
+            [ChiTietPhieuTinhTienId],
+            [PhieuTinhTienId],
             [LoaiDong],
             [DichVuId],
             [DienGiai],
@@ -2304,8 +2314,8 @@ BEGIN
         )
         VALUES
         (
-            @ChiTietFolioId,
-            @FolioId,
+            @ChiTietPhieuTinhTienId,
+            @PhieuTinhTienId,
             ISNULL(@LoaiDong, 1),
             @DichVuId,
             @DienGiai,
@@ -2319,8 +2329,8 @@ BEGIN
         );
 
         SET @ResultCode = 1;
-        SET @ResultMessage = N'Ghi nhận chi tiết Folio thành công';
-        SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage, @ChiTietFolioId AS NewId;
+        SET @ResultMessage = N'Ghi nhận chi tiết phiếu tính tiền thành công';
+        SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage, @ChiTietPhieuTinhTienId AS NewId;
     END TRY
     BEGIN CATCH
         DECLARE @ErrMsg NVARCHAR(4000) = ERROR_MESSAGE();
@@ -2340,7 +2350,7 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DP].[CreateItemDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -2351,7 +2361,7 @@ GO
 -- Create date: 2026-11-27
 -- Description:	Tạo phiếu đặt phòng mới (hỗ trợ tự sinh mã qua GetNewMaDatPhong)
 -- =============================================
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemDatPhong]
+CREATE OR ALTER PROCEDURE [DP].[CreateItemDatPhong]
 (
     @DatPhongId     UNIQUEIDENTIFIER OUTPUT,
     @MaDatPhong     NVARCHAR(30)     = NULL OUTPUT,
@@ -2374,11 +2384,11 @@ BEGIN
         -- 1. VALIDATION
         -- =====================================
         IF NULLIF(LTRIM(RTRIM(@MaDatPhong)), N'') IS NULL
-            SET @MaDatPhong = [dbo].[GetNewMaDatPhong]();
+            SET @MaDatPhong = [DP].[GetNewMaDatPhong]();
         ELSE
             SET @MaDatPhong = LTRIM(RTRIM(@MaDatPhong));
 
-        IF EXISTS (SELECT 1 FROM [dbo].[DatPhong] WHERE [MaDatPhong] = @MaDatPhong)
+        IF EXISTS (SELECT 1 FROM [DP].[DatPhong] WHERE [MaDatPhong] = @MaDatPhong)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Mã đặt phòng đã tồn tại.';
@@ -2392,7 +2402,7 @@ BEGIN
         IF @DatPhongId IS NULL OR @DatPhongId = '00000000-0000-0000-0000-000000000000'
             SET @DatPhongId = NEWID();
 
-        INSERT INTO [dbo].[DatPhong]
+        INSERT INTO [DP].[DatPhong]
         (
             [DatPhongId],
             [MaDatPhong],
@@ -2443,14 +2453,14 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[CreateItemDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 1. DichVu
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemDichVu]
+CREATE OR ALTER PROCEDURE [DM].[CreateItemDichVu]
 (
     @DichVuId   UNIQUEIDENTIFIER OUTPUT,
     @TenDichVu  NVARCHAR(100) = NULL,
@@ -2466,7 +2476,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM [dbo].[DichVu] WHERE [TenDichVu] = @TenDichVu)
+        IF EXISTS (SELECT 1 FROM [DM].[DichVu] WHERE [TenDichVu] = @TenDichVu)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Tên dịch vụ đã tồn tại.';
@@ -2476,7 +2486,7 @@ BEGIN
         IF @DichVuId IS NULL OR @DichVuId = '00000000-0000-0000-0000-000000000000'
             SET @DichVuId = NEWID();
 
-        INSERT INTO [dbo].[DichVu]
+        INSERT INTO [DM].[DichVu]
             ([DichVuId],[TenDichVu],[DonViTinh],[DonGia],[NhomDichVu],[TrangThai],[CreateBy],[CreateDate])
         VALUES
             (@DichVuId,@TenDichVu,@DonViTinh,ISNULL(@DonGia,0),ISNULL(@NhomDichVu,1),ISNULL(@TrangThai,1),@CurrentUser,GETDATE());
@@ -2495,16 +2505,16 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[CreateItemPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 8. Folio
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemFolio]
+CREATE OR ALTER PROCEDURE [TC].[CreateItemPhieuTinhTien]
 (
-    @FolioId      UNIQUEIDENTIFIER OUTPUT,
+    @PhieuTinhTienId      UNIQUEIDENTIFIER OUTPUT,
     @LuuTruId     UNIQUEIDENTIFIER = NULL,
     @NgayNghiepVu DATE             = NULL,
     @GhiChu       NVARCHAR(500)    = NULL,
@@ -2516,23 +2526,23 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM [dbo].[Folio] WHERE [LuuTruId] = @LuuTruId)
+        IF EXISTS (SELECT 1 FROM [TC].[PhieuTinhTien] WHERE [LuuTruId] = @LuuTruId)
         BEGIN
             SET @ResultCode = -1;
-            SET @ResultMessage = N'Hồ sơ lưu trú này đã có Folio.';
+            SET @ResultMessage = N'Hồ sơ lưu trú này đã có phiếu tính tiền.';
             RETURN;
         END
 
-        IF @FolioId IS NULL OR @FolioId = '00000000-0000-0000-0000-000000000000'
-            SET @FolioId = NEWID();
+        IF @PhieuTinhTienId IS NULL OR @PhieuTinhTienId = '00000000-0000-0000-0000-000000000000'
+            SET @PhieuTinhTienId = NEWID();
 
-        INSERT INTO [dbo].[Folio]
-            ([FolioId],[LuuTruId],[NgayNghiepVu],[TrangThai],[GhiChu],[CreateBy],[CreateDate])
+        INSERT INTO [TC].[PhieuTinhTien]
+            ([PhieuTinhTienId],[LuuTruId],[NgayNghiepVu],[TrangThai],[GhiChu],[CreateBy],[CreateDate])
         VALUES
-            (@FolioId,@LuuTruId,COALESCE(@NgayNghiepVu, CAST(GETDATE() AS DATE)),1,@GhiChu,@CurrentUser,GETDATE());
+            (@PhieuTinhTienId,@LuuTruId,COALESCE(@NgayNghiepVu, CAST(GETDATE() AS DATE)),1,@GhiChu,@CurrentUser,GETDATE());
 
         SET @ResultCode = 1;
-        SET @ResultMessage = N'Tạo Folio thành công';
+        SET @ResultMessage = N'Tạo phiếu tính tiền thành công';
     END TRY
     BEGIN CATCH
         DECLARE @ErrMsg NVARCHAR(4000) = ERROR_MESSAGE();
@@ -2545,14 +2555,14 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DP].[CreateItemKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 2. KhachHang
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemKhachHang]
+CREATE OR ALTER PROCEDURE [DP].[CreateItemKhachHang]
 (
     @KhachHangId  UNIQUEIDENTIFIER OUTPUT,
     @HoTen        NVARCHAR(120)  = NULL,
@@ -2573,7 +2583,7 @@ BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
         IF @SoGiayTo IS NOT NULL AND LTRIM(RTRIM(@SoGiayTo)) <> N''
-           AND EXISTS (SELECT 1 FROM [dbo].[KhachHang] WHERE [SoGiayTo] = @SoGiayTo)
+           AND EXISTS (SELECT 1 FROM [DP].[KhachHang] WHERE [SoGiayTo] = @SoGiayTo)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Số CCCD/giấy tờ đã tồn tại trong hệ thống.';
@@ -2583,7 +2593,7 @@ BEGIN
         IF @KhachHangId IS NULL OR @KhachHangId = '00000000-0000-0000-0000-000000000000'
             SET @KhachHangId = NEWID();
 
-        INSERT INTO [dbo].[KhachHang]
+        INSERT INTO [DP].[KhachHang]
             ([KhachHangId],[HoTen],[SoDienThoai],[SoGiayTo],[GioiTinh],[QuocTich],[CccdMatTruoc],[CccdMatSau],[GhiChu],[TrangThai],[CreateBy],[CreateDate])
         VALUES
             (@KhachHangId,@HoTen,@SoDienThoai,@SoGiayTo,@GioiTinh,COALESCE(@QuocTich, N'Việt Nam'),@CccdMatTruoc,@CccdMatSau,@GhiChu,ISNULL(@TrangThai,1),@CurrentUser,GETDATE());
@@ -2602,14 +2612,14 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemLichSuDoiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [LT].[CreateItemLichSuDoiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 6. LichSuDoiPhong (bat bien)
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemLichSuDoiPhong]
+CREATE OR ALTER PROCEDURE [LT].[CreateItemLichSuDoiPhong]
 (
     @LichSuDoiPhongId UNIQUEIDENTIFIER OUTPUT,
     @LuuTruId         UNIQUEIDENTIFIER = NULL,
@@ -2627,7 +2637,7 @@ BEGIN
         IF @LichSuDoiPhongId IS NULL OR @LichSuDoiPhongId = '00000000-0000-0000-0000-000000000000'
             SET @LichSuDoiPhongId = NEWID();
 
-        INSERT INTO [dbo].[LichSuDoiPhong]
+        INSERT INTO [LT].[LichSuDoiPhong]
             ([LichSuDoiPhongId],[LuuTruId],[TuPhongId],[DenPhongId],[LyDo],[CreateBy],[CreateDate])
         VALUES
             (@LichSuDoiPhongId,@LuuTruId,@TuPhongId,@DenPhongId,@LyDo,@CurrentUser,GETDATE());
@@ -2646,13 +2656,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemLichSuTrangThaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [LT].[CreateItemLichSuTrangThaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemLichSuTrangThaiPhong]
+CREATE OR ALTER PROCEDURE [LT].[CreateItemLichSuTrangThaiPhong]
 (
     @LichSuId UNIQUEIDENTIFIER OUTPUT,
     @PhongId UNIQUEIDENTIFIER = NULL,
@@ -2673,7 +2683,7 @@ BEGIN
         IF @LichSuId IS NULL OR @LichSuId = '00000000-0000-0000-0000-000000000000'
             SET @LichSuId = NEWID();
 
-        INSERT INTO [dbo].[LichSuTrangThaiPhong]
+        INSERT INTO [LT].[LichSuTrangThaiPhong]
             ([LichSuId]
             ,[PhongId]
             ,[TuTrangThai]
@@ -2712,13 +2722,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[CreateItemLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemLoaiPhong]
+CREATE OR ALTER PROCEDURE [DM].[CreateItemLoaiPhong]
 (
     @LoaiPhongId UNIQUEIDENTIFIER OUTPUT,
     @TenLoaiPhong NVARCHAR(100) = NULL,
@@ -2737,7 +2747,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM [dbo].[LoaiPhong] WHERE [TenLoaiPhong] = @TenLoaiPhong)
+        IF EXISTS (SELECT 1 FROM [DM].[LoaiPhong] WHERE [TenLoaiPhong] = @TenLoaiPhong)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Tên loại phòng đã tồn tại.';
@@ -2747,7 +2757,7 @@ BEGIN
         IF @LoaiPhongId IS NULL OR @LoaiPhongId = '00000000-0000-0000-0000-000000000000'
             SET @LoaiPhongId = NEWID();
 
-        INSERT INTO [dbo].[LoaiPhong]
+        INSERT INTO [DM].[LoaiPhong]
             ([LoaiPhongId]
             ,[TenLoaiPhong]
             ,[GiaGio]
@@ -2788,14 +2798,14 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemLuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [LT].[CreateItemLuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 5. LuuTru (khong co DeleteItemLuuTru - moi luot nhan phong deu phai luu vet)
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemLuuTru]
+CREATE OR ALTER PROCEDURE [LT].[CreateItemLuuTru]
 (
     @LuuTruId     UNIQUEIDENTIFIER OUTPUT,
     @DatPhongId   UNIQUEIDENTIFIER = NULL,
@@ -2817,7 +2827,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM [dbo].[LuuTru] WHERE [PhongId] = @PhongId AND [TrangThai] = 1)
+        IF EXISTS (SELECT 1 FROM [LT].[LuuTru] WHERE [PhongId] = @PhongId AND [TrangThai] = 1)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Phòng này đang có khách lưu trú chưa trả phòng.';
@@ -2827,7 +2837,7 @@ BEGIN
         IF @LuuTruId IS NULL OR @LuuTruId = '00000000-0000-0000-0000-000000000000'
             SET @LuuTruId = NEWID();
 
-        INSERT INTO [dbo].[LuuTru]
+        INSERT INTO [LT].[LuuTru]
             ([LuuTruId],[DatPhongId],[PhongId],[KhachHangId],[HinhThucThue],[DonGiaApDung],[GioNhanPhong],[GioTraDuKien],[SoNguoiO],[CoXuatHoaDon],[TrangThai],[GhiChu],[CreateBy],[CreateDate])
         VALUES
             (@LuuTruId,@DatPhongId,@PhongId,@KhachHangId,ISNULL(@HinhThucThue,3),ISNULL(@DonGiaApDung,0),COALESCE(@GioNhanPhong,GETDATE()),@GioTraDuKien,ISNULL(@SoNguoiO,1),ISNULL(@CoXuatHoaDon,0),ISNULL(@TrangThai,1),@GhiChu,@CurrentUser,GETDATE());
@@ -2846,14 +2856,14 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemLuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [LT].[CreateItemLuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 13. LuuTruKhach
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemLuuTruKhach]
+CREATE OR ALTER PROCEDURE [LT].[CreateItemLuuTruKhach]
 (
     @LuuTruKhachId UNIQUEIDENTIFIER OUTPUT,
     @LuuTruId      UNIQUEIDENTIFIER = NULL,
@@ -2867,7 +2877,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF EXISTS (SELECT 1 FROM [dbo].[LuuTruKhach] WHERE [LuuTruId] = @LuuTruId AND [KhachHangId] = @KhachHangId)
+        IF EXISTS (SELECT 1 FROM [LT].[LuuTruKhach] WHERE [LuuTruId] = @LuuTruId AND [KhachHangId] = @KhachHangId)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Khách hàng này đã có trong danh sách khách ở của phòng.';
@@ -2877,7 +2887,7 @@ BEGIN
         IF @LuuTruKhachId IS NULL OR @LuuTruKhachId = '00000000-0000-0000-0000-000000000000'
             SET @LuuTruKhachId = NEWID();
 
-        INSERT INTO [dbo].[LuuTruKhach]
+        INSERT INTO [LT].[LuuTruKhach]
             ([LuuTruKhachId],[LuuTruId],[KhachHangId],[LaKhachChinh],[CreateBy],[CreateDate])
         VALUES
             (@LuuTruKhachId,@LuuTruId,@KhachHangId,ISNULL(@LaKhachChinh, 0),@CurrentUser,GETDATE());
@@ -2896,14 +2906,14 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemNhatKyHoatDong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [GS].[CreateItemNhatKyHoatDong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 11. NhatKyHoatDong (bat bien - chi co Create)
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemNhatKyHoatDong]
+CREATE OR ALTER PROCEDURE [GS].[CreateItemNhatKyHoatDong]
 (
     @NhatKyId    UNIQUEIDENTIFIER OUTPUT,
     @TenBang     NVARCHAR(50)   = NULL,
@@ -2923,7 +2933,7 @@ BEGIN
         IF @NhatKyId IS NULL OR @NhatKyId = '00000000-0000-0000-0000-000000000000'
             SET @NhatKyId = NEWID();
 
-        INSERT INTO [dbo].[NhatKyHoatDong]
+        INSERT INTO [GS].[NhatKyHoatDong]
             ([NhatKyId],[TenBang],[BanGhiId],[HanhDong],[NoiDung],[DuLieuCu],[DuLieuMoi],[CreateBy],[CreateDate])
         VALUES
             (@NhatKyId,@TenBang,@BanGhiId,@HanhDong,@NoiDung,@DuLieuCu,@DuLieuMoi,@CurrentUser,GETDATE());
@@ -2942,18 +2952,18 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemPhanBoCoc]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[CreateItemPhanBoCoc]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 14. PhanBoCoc
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemPhanBoCoc]
+CREATE OR ALTER PROCEDURE [TC].[CreateItemPhanBoCoc]
 (
     @PhanBoCocId UNIQUEIDENTIFIER OUTPUT,
     @DatPhongId  UNIQUEIDENTIFIER = NULL,
-    @FolioId     UNIQUEIDENTIFIER = NULL,
+    @PhieuTinhTienId     UNIQUEIDENTIFIER = NULL,
     @SoTien      DECIMAL(18, 0)   = NULL,
     @CurrentUser NVARCHAR(50),
     @ResultCode  INT OUTPUT,
@@ -2966,13 +2976,13 @@ BEGIN
         IF @PhanBoCocId IS NULL OR @PhanBoCocId = '00000000-0000-0000-0000-000000000000'
             SET @PhanBoCocId = NEWID();
 
-        INSERT INTO [dbo].[PhanBoCoc]
-            ([PhanBoCocId],[DatPhongId],[FolioId],[SoTien],[CreateBy],[CreateDate])
+        INSERT INTO [TC].[PhanBoCoc]
+            ([PhanBoCocId],[DatPhongId],[PhieuTinhTienId],[SoTien],[CreateBy],[CreateDate])
         VALUES
-            (@PhanBoCocId,@DatPhongId,@FolioId,ISNULL(@SoTien, 0),@CurrentUser,GETDATE());
+            (@PhanBoCocId,@DatPhongId,@PhieuTinhTienId,ISNULL(@SoTien, 0),@CurrentUser,GETDATE());
 
         SET @ResultCode = 1;
-        SET @ResultMessage = N'Phân bổ tiền cọc vào Folio thành công';
+        SET @ResultMessage = N'Phân bổ tiền cọc vào phiếu tính tiền thành công';
     END TRY
     BEGIN CATCH
         DECLARE @ErrMsg NVARCHAR(4000) = ERROR_MESSAGE();
@@ -2985,13 +2995,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[CreateItemPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemPhong]
+CREATE OR ALTER PROCEDURE [DM].[CreateItemPhong]
 (
     @PhongId UNIQUEIDENTIFIER OUTPUT,
     @SoPhong NVARCHAR(20) = NULL,
@@ -3008,7 +3018,7 @@ BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
         IF EXISTS (
-            SELECT 1 FROM [dbo].[Phong]
+            SELECT 1 FROM [DM].[Phong]
             WHERE [SoPhong] = @SoPhong
               AND ISNULL([Tang], -1) = ISNULL(@Tang, -1)
         )
@@ -3021,7 +3031,7 @@ BEGIN
         IF @PhongId IS NULL OR @PhongId = '00000000-0000-0000-0000-000000000000'
             SET @PhongId = NEWID();
 
-        INSERT INTO [dbo].[Phong]
+        INSERT INTO [DM].[Phong]
             ([PhongId]
             ,[SoPhong]
             ,[Tang]
@@ -3115,24 +3125,24 @@ BEGIN
     END CATCH
 END
 GO
-/****** Object:  StoredProcedure [dbo].[CreateItemThanhToan]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[CreateItemThanhToan]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
 -- 10. ThanhToan (bat bien - chi co Create)
-CREATE OR ALTER PROCEDURE [dbo].[CreateItemThanhToan]
+CREATE OR ALTER PROCEDURE [TC].[CreateItemThanhToan]
 (
     @ThanhToanId   UNIQUEIDENTIFIER OUTPUT,
-    @FolioId       UNIQUEIDENTIFIER = NULL,
+    @PhieuTinhTienId       UNIQUEIDENTIFIER = NULL,
     @DatPhongId    UNIQUEIDENTIFIER = NULL,
     @CaThuNganId   UNIQUEIDENTIFIER = NULL,
     @LoaiGiaoDich  INT              = NULL,
     @PhuongThuc    INT              = NULL,
     @SoTien        DECIMAL(18, 0)   = NULL,
     @GiaoDichGocId UNIQUEIDENTIFIER = NULL,
-    @LyDo          NVARCHAR(500)    = NULL,
+    @GhiChu          NVARCHAR(500)    = NULL,
     @NgayNghiepVu  DATE             = NULL,
     @CurrentUser   NVARCHAR(50),
     @ResultCode    INT OUTPUT,
@@ -3145,10 +3155,10 @@ BEGIN
         IF @ThanhToanId IS NULL OR @ThanhToanId = '00000000-0000-0000-0000-000000000000'
             SET @ThanhToanId = NEWID();
 
-        INSERT INTO [dbo].[ThanhToan]
-            ([ThanhToanId],[FolioId],[DatPhongId],[CaThuNganId],[LoaiGiaoDich],[PhuongThuc],[SoTien],[GiaoDichGocId],[LyDo],[NgayNghiepVu],[CreateBy],[CreateDate])
+        INSERT INTO [TC].[ThanhToan]
+            ([ThanhToanId],[PhieuTinhTienId],[DatPhongId],[CaThuNganId],[LoaiGiaoDich],[PhuongThuc],[SoTien],[GiaoDichGocId],[GhiChu],[NgayNghiepVu],[CreateBy],[CreateDate])
         VALUES
-            (@ThanhToanId,@FolioId,@DatPhongId,@CaThuNganId,ISNULL(@LoaiGiaoDich,1),ISNULL(@PhuongThuc,1),ISNULL(@SoTien,0),@GiaoDichGocId,@LyDo,COALESCE(@NgayNghiepVu, CAST(GETDATE() AS DATE)),@CurrentUser,GETDATE());
+            (@ThanhToanId,@PhieuTinhTienId,@DatPhongId,@CaThuNganId,ISNULL(@LoaiGiaoDich,1),ISNULL(@PhuongThuc,1),ISNULL(@SoTien,0),@GiaoDichGocId,@GhiChu,COALESCE(@NgayNghiepVu, CAST(GETDATE() AS DATE)),@CurrentUser,GETDATE());
 
         SET @ResultCode = 1;
         SET @ResultMessage = N'Ghi nhận giao dịch thanh toán thành công';
@@ -3323,7 +3333,7 @@ BEGIN
     END CATCH
 END
 GO
-/****** Object:  StoredProcedure [dbo].[DeleteItemChiTietFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[DeleteItemChiTietPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -3334,9 +3344,9 @@ GO
 -- Create date: 2026-11-27
 -- Description:	Xóa dòng chi tiết Folio
 -- =============================================
-CREATE OR ALTER PROCEDURE [dbo].[DeleteItemChiTietFolio]
+CREATE OR ALTER PROCEDURE [TC].[DeleteItemChiTietPhieuTinhTien]
 (
-    @ChiTietFolioId UNIQUEIDENTIFIER,
+    @ChiTietPhieuTinhTienId UNIQUEIDENTIFIER,
     @CurrentUser    NVARCHAR(50)  = NULL,
     @ResultCode     INT OUTPUT,
     @ResultMessage  NVARCHAR(200) OUTPUT
@@ -3348,10 +3358,10 @@ BEGIN
         -- =====================================
         -- 1. VALIDATION
         -- =====================================
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[ChiTietFolio] WHERE [ChiTietFolioId] = @ChiTietFolioId)
+        IF NOT EXISTS (SELECT 1 FROM [TC].[ChiTietPhieuTinhTien] WHERE [ChiTietPhieuTinhTienId] = @ChiTietPhieuTinhTienId)
         BEGIN
             SET @ResultCode = -2;
-            SET @ResultMessage = N'Không tìm thấy dòng chi tiết Folio cần xóa.';
+            SET @ResultMessage = N'Không tìm thấy dòng chi tiết phiếu tính tiền cần xóa.';
             SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage;
             RETURN;
         END
@@ -3359,11 +3369,11 @@ BEGIN
         -- =====================================
         -- 2. DELETE DATA
         -- =====================================
-        DELETE FROM [dbo].[ChiTietFolio]
-        WHERE [ChiTietFolioId] = @ChiTietFolioId;
+        DELETE FROM [TC].[ChiTietPhieuTinhTien]
+        WHERE [ChiTietPhieuTinhTienId] = @ChiTietPhieuTinhTienId;
 
         SET @ResultCode = 1;
-        SET @ResultMessage = N'Xóa dòng chi tiết Folio thành công.';
+        SET @ResultMessage = N'Xóa dòng chi tiết phiếu tính tiền thành công.';
         SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage;
     END TRY
     BEGIN CATCH
@@ -3384,13 +3394,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[DeleteItemDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[DeleteItemDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[DeleteItemDichVu]
+CREATE OR ALTER PROCEDURE [DM].[DeleteItemDichVu]
 (
     @DichVuId UNIQUEIDENTIFIER,
     @ResultCode INT OUTPUT,
@@ -3400,21 +3410,21 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[DichVu] WHERE [DichVuId] = @DichVuId)
+        IF NOT EXISTS (SELECT 1 FROM [DM].[DichVu] WHERE [DichVuId] = @DichVuId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy dịch vụ cần xóa';
             RETURN;
         END
 
-        IF EXISTS (SELECT 1 FROM [dbo].[ChiTietFolio] WHERE [DichVuId] = @DichVuId)
+        IF EXISTS (SELECT 1 FROM [TC].[ChiTietPhieuTinhTien] WHERE [DichVuId] = @DichVuId)
         BEGIN
             SET @ResultCode = -3;
             SET @ResultMessage = N'Dịch vụ đã phát sinh hóa đơn, không thể xóa.';
             RETURN;
         END
 
-        DELETE [dbo].[DichVu] WHERE [DichVuId] = @DichVuId;
+        DELETE [DM].[DichVu] WHERE [DichVuId] = @DichVuId;
 
         SET @ResultCode = 1;
         SET @ResultMessage = N'Xóa dịch vụ thành công';
@@ -3430,13 +3440,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[DeleteItemKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DP].[DeleteItemKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[DeleteItemKhachHang]
+CREATE OR ALTER PROCEDURE [DP].[DeleteItemKhachHang]
 (
     @KhachHangId UNIQUEIDENTIFIER,
     @ResultCode INT OUTPUT,
@@ -3446,22 +3456,22 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[KhachHang] WHERE [KhachHangId] = @KhachHangId)
+        IF NOT EXISTS (SELECT 1 FROM [DP].[KhachHang] WHERE [KhachHangId] = @KhachHangId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy khách hàng cần xóa';
             RETURN;
         END
 
-        IF EXISTS (SELECT 1 FROM [dbo].[DatPhong] WHERE [KhachHangId] = @KhachHangId)
-           OR EXISTS (SELECT 1 FROM [dbo].[LuuTru] WHERE [KhachHangId] = @KhachHangId)
+        IF EXISTS (SELECT 1 FROM [DP].[DatPhong] WHERE [KhachHangId] = @KhachHangId)
+           OR EXISTS (SELECT 1 FROM [LT].[LuuTru] WHERE [KhachHangId] = @KhachHangId)
         BEGIN
             SET @ResultCode = -3;
             SET @ResultMessage = N'Khách hàng đã có lịch sử đặt phòng hoặc lưu trú, không thể xóa.';
             RETURN;
         END
 
-        DELETE [dbo].[KhachHang] WHERE [KhachHangId] = @KhachHangId;
+        DELETE [DP].[KhachHang] WHERE [KhachHangId] = @KhachHangId;
 
         SET @ResultCode = 1;
         SET @ResultMessage = N'Xóa khách hàng thành công';
@@ -3477,13 +3487,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[DeleteItemLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[DeleteItemLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[DeleteItemLoaiPhong]
+CREATE OR ALTER PROCEDURE [DM].[DeleteItemLoaiPhong]
 (
     @LoaiPhongId UNIQUEIDENTIFIER,
     @ResultCode INT OUTPUT,
@@ -3493,21 +3503,21 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[LoaiPhong] WHERE [LoaiPhongId] = @LoaiPhongId)
+        IF NOT EXISTS (SELECT 1 FROM [DM].[LoaiPhong] WHERE [LoaiPhongId] = @LoaiPhongId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy bản ghi cần xóa';
             RETURN;
         END
 
-        IF EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [LoaiPhongId] = @LoaiPhongId)
+        IF EXISTS (SELECT 1 FROM [DM].[Phong] WHERE [LoaiPhongId] = @LoaiPhongId)
         BEGIN
             SET @ResultCode = -3;
             SET @ResultMessage = N'Loại phòng đang có phòng sử dụng, không thể xóa.';
             RETURN;
         END
 
-        DELETE [dbo].[LoaiPhong]
+        DELETE [DM].[LoaiPhong]
         WHERE [LoaiPhongId] = @LoaiPhongId;
 
         SET @ResultCode = 1;
@@ -3527,13 +3537,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[DeleteItemLuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [LT].[DeleteItemLuuTruKhach]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[DeleteItemLuuTruKhach]
+CREATE OR ALTER PROCEDURE [LT].[DeleteItemLuuTruKhach]
 (
     @LuuTruKhachId UNIQUEIDENTIFIER,
     @ResultCode    INT OUTPUT,
@@ -3543,21 +3553,21 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[LuuTruKhach] WHERE [LuuTruKhachId] = @LuuTruKhachId)
+        IF NOT EXISTS (SELECT 1 FROM [LT].[LuuTruKhach] WHERE [LuuTruKhachId] = @LuuTruKhachId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy khách trong lượt lưu trú';
             RETURN;
         END
 
-        IF EXISTS (SELECT 1 FROM [dbo].[LuuTruKhach] WHERE [LuuTruKhachId] = @LuuTruKhachId AND [LaKhachChinh] = 1)
+        IF EXISTS (SELECT 1 FROM [LT].[LuuTruKhach] WHERE [LuuTruKhachId] = @LuuTruKhachId AND [LaKhachChinh] = 1)
         BEGIN
             SET @ResultCode = -3;
             SET @ResultMessage = N'Không thể gỡ khách đại diện chính của phòng.';
             RETURN;
         END
 
-        DELETE [dbo].[LuuTruKhach] WHERE [LuuTruKhachId] = @LuuTruKhachId;
+        DELETE [LT].[LuuTruKhach] WHERE [LuuTruKhachId] = @LuuTruKhachId;
 
         SET @ResultCode = 1;
         SET @ResultMessage = N'Đã gỡ khách ở cùng khỏi danh sách phòng';
@@ -3573,13 +3583,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[DeleteItemPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[DeleteItemPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[DeleteItemPhong]
+CREATE OR ALTER PROCEDURE [DM].[DeleteItemPhong]
 (
     @PhongId UNIQUEIDENTIFIER,
     @ResultCode INT OUTPUT,
@@ -3589,21 +3599,21 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [PhongId] = @PhongId)
+        IF NOT EXISTS (SELECT 1 FROM [DM].[Phong] WHERE [PhongId] = @PhongId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy bản ghi cần xóa';
             RETURN;
         END
 
-        IF EXISTS (SELECT 1 FROM [dbo].[LichSuTrangThaiPhong] WHERE [PhongId] = @PhongId)
+        IF EXISTS (SELECT 1 FROM [LT].[LichSuTrangThaiPhong] WHERE [PhongId] = @PhongId)
         BEGIN
             SET @ResultCode = -3;
             SET @ResultMessage = N'Phòng đã phát sinh lịch sử trạng thái, không thể xóa.';
             RETURN;
         END
 
-        DELETE [dbo].[Phong]
+        DELETE [DM].[Phong]
         WHERE [PhongId] = @PhongId;
 
         SET @ResultCode = 1;
@@ -3888,13 +3898,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemCanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [GS].[UpdateItemCanhBaoDoiSoat]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemCanhBaoDoiSoat]
+CREATE OR ALTER PROCEDURE [GS].[UpdateItemCanhBaoDoiSoat]
 (
     @CanhBaoId   UNIQUEIDENTIFIER,
     @TrangThai   INT           = NULL,
@@ -3907,14 +3917,14 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[CanhBaoDoiSoat] WHERE [CanhBaoId] = @CanhBaoId)
+        IF NOT EXISTS (SELECT 1 FROM [GS].[CanhBaoDoiSoat] WHERE [CanhBaoId] = @CanhBaoId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy cảnh báo đối soát';
             RETURN;
         END
 
-        UPDATE [dbo].[CanhBaoDoiSoat]
+        UPDATE [GS].[CanhBaoDoiSoat]
         SET [TrangThai]    = COALESCE(@TrangThai, [TrangThai]),
             [GhiChuXuLy]   = COALESCE(@GhiChuXuLy, [GhiChuXuLy]),
             [NguoiXuLy]    = @CurrentUser,
@@ -3937,13 +3947,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemCaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[UpdateItemCaThuNgan]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemCaThuNgan]
+CREATE OR ALTER PROCEDURE [TC].[UpdateItemCaThuNgan]
 (
     @CaThuNganId   UNIQUEIDENTIFIER,
     @TienMatThucTe DECIMAL(18,0) = NULL,
@@ -3956,14 +3966,14 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[CaThuNgan] WHERE [CaThuNganId] = @CaThuNganId)
+        IF NOT EXISTS (SELECT 1 FROM [TC].[CaThuNgan] WHERE [CaThuNganId] = @CaThuNganId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy ca thu ngân';
             RETURN;
         END
 
-        IF EXISTS (SELECT 1 FROM [dbo].[CaThuNgan] WHERE [CaThuNganId] = @CaThuNganId AND [TrangThai] <> 1)
+        IF EXISTS (SELECT 1 FROM [TC].[CaThuNgan] WHERE [CaThuNganId] = @CaThuNganId AND [TrangThai] <> 1)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Ca thu ngân này đã được đóng trước đó.';
@@ -3971,18 +3981,18 @@ BEGIN
         END
 
         DECLARE @TienDauCa DECIMAL(18,0);
-        SELECT @TienDauCa = [TienDauCa] FROM [dbo].[CaThuNgan] WHERE [CaThuNganId] = @CaThuNganId;
+        SELECT @TienDauCa = [TienDauCa] FROM [TC].[CaThuNgan] WHERE [CaThuNganId] = @CaThuNganId;
 
         DECLARE @PhatSinhTienMat DECIMAL(18,0) = ISNULL((
             SELECT SUM(CASE WHEN [LoaiGiaoDich] = 3 THEN -[SoTien] ELSE [SoTien] END)
-            FROM [dbo].[ThanhToan]
+            FROM [TC].[ThanhToan]
             WHERE [CaThuNganId] = @CaThuNganId AND [PhuongThuc] = 1
         ), 0);
 
         DECLARE @DuKien DECIMAL(18,0) = @TienDauCa + @PhatSinhTienMat;
         DECLARE @ThucTe DECIMAL(18,0) = ISNULL(@TienMatThucTe, @DuKien);
 
-        UPDATE [dbo].[CaThuNgan]
+        UPDATE [TC].[CaThuNgan]
         SET [ThoiGianDong]  = GETDATE(),
             [TienMatDuKien] = @DuKien,
             [TienMatThucTe] = @ThucTe,
@@ -4007,13 +4017,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DP].[UpdateItemChiTietDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemChiTietDatPhong]
+CREATE OR ALTER PROCEDURE [DP].[UpdateItemChiTietDatPhong]
 (
     @ChiTietDatPhongId UNIQUEIDENTIFIER,
     @HinhThucThue      INT           = NULL,
@@ -4027,14 +4037,14 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[ChiTietDatPhong] WHERE [ChiTietDatPhongId] = @ChiTietDatPhongId)
+        IF NOT EXISTS (SELECT 1 FROM [DP].[ChiTietDatPhong] WHERE [ChiTietDatPhongId] = @ChiTietDatPhongId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy chi tiết đặt phòng cần cập nhật';
             RETURN;
         END
 
-        UPDATE [dbo].[ChiTietDatPhong]
+        UPDATE [DP].[ChiTietDatPhong]
         SET [HinhThucThue] = COALESCE(@HinhThucThue, [HinhThucThue]),
             [DonGiaDuKien] = COALESCE(@DonGiaDuKien, [DonGiaDuKien]),
             [TrangThai]    = COALESCE(@TrangThai, [TrangThai]),
@@ -4056,7 +4066,7 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemChiTietFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[UpdateItemChiTietPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -4067,9 +4077,9 @@ GO
 -- Create date: 2026-11-27
 -- Description:	Cập nhật dòng chi tiết Folio (giữ COALESCE & tính lại Thành tiền)
 -- =============================================
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemChiTietFolio]
+CREATE OR ALTER PROCEDURE [TC].[UpdateItemChiTietPhieuTinhTien]
 (
-    @ChiTietFolioId UNIQUEIDENTIFIER,
+    @ChiTietPhieuTinhTienId UNIQUEIDENTIFIER,
     @DienGiai       NVARCHAR(200)  = NULL,
     @SoLuong        DECIMAL(10, 2) = NULL,
     @DonGia         DECIMAL(18, 0) = NULL,
@@ -4095,13 +4105,13 @@ BEGIN
             @ExistingQty      = [SoLuong],
             @ExistingPrice    = [DonGia],
             @ExistingLyDo     = [LyDoDieuChinh]
-        FROM [dbo].[ChiTietFolio]
-        WHERE [ChiTietFolioId] = @ChiTietFolioId;
+        FROM [TC].[ChiTietPhieuTinhTien]
+        WHERE [ChiTietPhieuTinhTienId] = @ChiTietPhieuTinhTienId;
 
         IF @ExistingLoaiDong IS NULL
         BEGIN
             SET @ResultCode = -2;
-            SET @ResultMessage = N'Không tìm thấy dòng chi tiết Folio cần cập nhật.';
+            SET @ResultMessage = N'Không tìm thấy dòng chi tiết phiếu tính tiền cần cập nhật.';
             SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage;
             RETURN;
         END
@@ -4129,16 +4139,16 @@ BEGIN
         -- =====================================
         -- 2. UPDATE DATA
         -- =====================================
-        UPDATE [dbo].[ChiTietFolio]
+        UPDATE [TC].[ChiTietPhieuTinhTien]
         SET [DienGiai]      = COALESCE(NULLIF(LTRIM(RTRIM(@DienGiai)), N''), [DienGiai]),
             [SoLuong]       = @NewQty,
             [DonGia]        = @NewPrice,
             [ThanhTien]     = ROUND(@NewQty * @NewPrice, 0),
             [LyDoDieuChinh] = @NewLyDo
-        WHERE [ChiTietFolioId] = @ChiTietFolioId;
+        WHERE [ChiTietPhieuTinhTienId] = @ChiTietPhieuTinhTienId;
 
         SET @ResultCode = 1;
-        SET @ResultMessage = N'Cập nhật chi tiết Folio thành công.';
+        SET @ResultMessage = N'Cập nhật chi tiết phiếu tính tiền thành công.';
         SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage;
     END TRY
     BEGIN CATCH
@@ -4159,13 +4169,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DP].[UpdateItemDatPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemDatPhong]
+CREATE OR ALTER PROCEDURE [DP].[UpdateItemDatPhong]
 (
     @DatPhongId     UNIQUEIDENTIFIER,
     @NgayNhanDuKien DATETIME      = NULL,
@@ -4182,14 +4192,14 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[DatPhong] WHERE [DatPhongId] = @DatPhongId)
+        IF NOT EXISTS (SELECT 1 FROM [DP].[DatPhong] WHERE [DatPhongId] = @DatPhongId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy phiếu đặt phòng cần cập nhật';
             RETURN;
         END
 
-        UPDATE [dbo].[DatPhong]
+        UPDATE [DP].[DatPhong]
         SET [NgayNhanDuKien] = COALESCE(@NgayNhanDuKien, [NgayNhanDuKien]),
             [NgayTraDuKien]  = COALESCE(@NgayTraDuKien, [NgayTraDuKien]),
             [TongTienCoc]    = COALESCE(@TongTienCoc, [TongTienCoc]),
@@ -4214,13 +4224,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[UpdateItemDichVu]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemDichVu]
+CREATE OR ALTER PROCEDURE [DM].[UpdateItemDichVu]
 (
     @DichVuId   UNIQUEIDENTIFIER,
     @TenDichVu  NVARCHAR(100) = NULL,
@@ -4236,21 +4246,21 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[DichVu] WHERE [DichVuId] = @DichVuId)
+        IF NOT EXISTS (SELECT 1 FROM [DM].[DichVu] WHERE [DichVuId] = @DichVuId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy dịch vụ cần cập nhật';
             RETURN;
         END
 
-        IF @TenDichVu IS NOT NULL AND EXISTS (SELECT 1 FROM [dbo].[DichVu] WHERE [TenDichVu] = @TenDichVu AND [DichVuId] <> @DichVuId)
+        IF @TenDichVu IS NOT NULL AND EXISTS (SELECT 1 FROM [DM].[DichVu] WHERE [TenDichVu] = @TenDichVu AND [DichVuId] <> @DichVuId)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Tên dịch vụ đã tồn tại.';
             RETURN;
         END
 
-        UPDATE [dbo].[DichVu]
+        UPDATE [DM].[DichVu]
         SET [TenDichVu]  = COALESCE(@TenDichVu, [TenDichVu]),
             [DonViTinh]  = COALESCE(@DonViTinh, [DonViTinh]),
             [DonGia]     = COALESCE(@DonGia, [DonGia]),
@@ -4274,15 +4284,15 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemFolio]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [TC].[UpdateItemPhieuTinhTien]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemFolio]
+CREATE OR ALTER PROCEDURE [TC].[UpdateItemPhieuTinhTien]
 (
-    @FolioId     UNIQUEIDENTIFIER,
+    @PhieuTinhTienId     UNIQUEIDENTIFIER,
     @TrangThai   INT           = NULL,
     @GhiChu      NVARCHAR(500) = NULL,
     @CurrentUser NVARCHAR(50),
@@ -4293,22 +4303,22 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[Folio] WHERE [FolioId] = @FolioId)
+        IF NOT EXISTS (SELECT 1 FROM [TC].[PhieuTinhTien] WHERE [PhieuTinhTienId] = @PhieuTinhTienId)
         BEGIN
             SET @ResultCode = -2;
-            SET @ResultMessage = N'Không tìm thấy Folio cần cập nhật';
+            SET @ResultMessage = N'Không tìm thấy phiếu tính tiền cần cập nhật';
             RETURN;
         END
 
-        UPDATE [dbo].[Folio]
+        UPDATE [TC].[PhieuTinhTien]
         SET [TrangThai]  = COALESCE(@TrangThai, [TrangThai]),
             [GhiChu]     = COALESCE(@GhiChu, [GhiChu]),
             [ModifyBy]   = @CurrentUser,
             [ModifyDate] = GETDATE()
-        WHERE [FolioId] = @FolioId;
+        WHERE [PhieuTinhTienId] = @PhieuTinhTienId;
 
         SET @ResultCode = 1;
-        SET @ResultMessage = N'Cập nhật Folio thành công';
+        SET @ResultMessage = N'Cập nhật phiếu tính tiền thành công';
     END TRY
     BEGIN CATCH
         DECLARE @ErrMsg NVARCHAR(4000) = ERROR_MESSAGE();
@@ -4321,13 +4331,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DP].[UpdateItemKhachHang]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemKhachHang]
+CREATE OR ALTER PROCEDURE [DP].[UpdateItemKhachHang]
 (
     @KhachHangId  UNIQUEIDENTIFIER,
     @HoTen        NVARCHAR(120)  = NULL,
@@ -4347,7 +4357,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[KhachHang] WHERE [KhachHangId] = @KhachHangId)
+        IF NOT EXISTS (SELECT 1 FROM [DP].[KhachHang] WHERE [KhachHangId] = @KhachHangId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy khách hàng cần cập nhật';
@@ -4355,14 +4365,14 @@ BEGIN
         END
 
         IF @SoGiayTo IS NOT NULL AND LTRIM(RTRIM(@SoGiayTo)) <> N''
-           AND EXISTS (SELECT 1 FROM [dbo].[KhachHang] WHERE [SoGiayTo] = @SoGiayTo AND [KhachHangId] <> @KhachHangId)
+           AND EXISTS (SELECT 1 FROM [DP].[KhachHang] WHERE [SoGiayTo] = @SoGiayTo AND [KhachHangId] <> @KhachHangId)
         BEGIN
             SET @ResultCode = -1;
             SET @ResultMessage = N'Số CCCD/giấy tờ đã thuộc về khách hàng khác.';
             RETURN;
         END
 
-        UPDATE [dbo].[KhachHang]
+        UPDATE [DP].[KhachHang]
         SET [HoTen]        = COALESCE(@HoTen, [HoTen]),
             [SoDienThoai]  = COALESCE(@SoDienThoai, [SoDienThoai]),
             [SoGiayTo]     = COALESCE(@SoGiayTo, [SoGiayTo]),
@@ -4390,13 +4400,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[UpdateItemLoaiPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemLoaiPhong]
+CREATE OR ALTER PROCEDURE [DM].[UpdateItemLoaiPhong]
 (
     @LoaiPhongId UNIQUEIDENTIFIER,
     @TenLoaiPhong NVARCHAR(100) = NULL,
@@ -4415,7 +4425,7 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[LoaiPhong] WHERE [LoaiPhongId] = @LoaiPhongId)
+        IF NOT EXISTS (SELECT 1 FROM [DM].[LoaiPhong] WHERE [LoaiPhongId] = @LoaiPhongId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy bản ghi cần cập nhật';
@@ -4423,7 +4433,7 @@ BEGIN
         END
 
         IF @TenLoaiPhong IS NOT NULL AND EXISTS (
-            SELECT 1 FROM [dbo].[LoaiPhong]
+            SELECT 1 FROM [DM].[LoaiPhong]
             WHERE [TenLoaiPhong] = @TenLoaiPhong AND [LoaiPhongId] <> @LoaiPhongId
         )
         BEGIN
@@ -4432,7 +4442,7 @@ BEGIN
             RETURN;
         END
 
-        UPDATE [dbo].[LoaiPhong]
+        UPDATE [DM].[LoaiPhong]
         SET TenLoaiPhong = COALESCE(@TenLoaiPhong, TenLoaiPhong),
             GiaGio = COALESCE(@GiaGio, GiaGio),
             GiaQuaDem = COALESCE(@GiaQuaDem, GiaQuaDem),
@@ -4461,13 +4471,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemLuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [LT].[UpdateItemLuuTru]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemLuuTru]
+CREATE OR ALTER PROCEDURE [LT].[UpdateItemLuuTru]
 (
     @LuuTruId     UNIQUEIDENTIFIER,
     @PhongId      UNIQUEIDENTIFIER = NULL,
@@ -4487,14 +4497,14 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        IF NOT EXISTS (SELECT 1 FROM [dbo].[LuuTru] WHERE [LuuTruId] = @LuuTruId)
+        IF NOT EXISTS (SELECT 1 FROM [LT].[LuuTru] WHERE [LuuTruId] = @LuuTruId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy hồ sơ lưu trú cần cập nhật';
             RETURN;
         END
 
-        UPDATE [dbo].[LuuTru]
+        UPDATE [LT].[LuuTru]
         SET [PhongId]      = COALESCE(@PhongId, [PhongId]),
             [HinhThucThue] = COALESCE(@HinhThucThue, [HinhThucThue]),
             [DonGiaApDung] = COALESCE(@DonGiaApDung, [DonGiaApDung]),
@@ -4522,13 +4532,13 @@ BEGIN
 END
 
 GO
-/****** Object:  StoredProcedure [dbo].[UpdateItemPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
+/****** Object:  StoredProcedure [DM].[UpdateItemPhong]    Script Date: 11/27/2026 11:17:15 AM ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER OFF
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[UpdateItemPhong]
+CREATE OR ALTER PROCEDURE [DM].[UpdateItemPhong]
 (
     @PhongId UNIQUEIDENTIFIER,
     @SoPhong NVARCHAR(20) = NULL,
@@ -4549,10 +4559,10 @@ BEGIN
 
         SELECT @TargetSoPhong = COALESCE(@SoPhong, [SoPhong]),
                @TargetTang = COALESCE(@Tang, [Tang])
-        FROM [dbo].[Phong]
+        FROM [DM].[Phong]
         WHERE [PhongId] = @PhongId;
 
-        IF @TargetSoPhong IS NULL AND NOT EXISTS (SELECT 1 FROM [dbo].[Phong] WHERE [PhongId] = @PhongId)
+        IF @TargetSoPhong IS NULL AND NOT EXISTS (SELECT 1 FROM [DM].[Phong] WHERE [PhongId] = @PhongId)
         BEGIN
             SET @ResultCode = -2;
             SET @ResultMessage = N'Không tìm thấy bản ghi cần cập nhật';
@@ -4560,7 +4570,7 @@ BEGIN
         END
 
         IF EXISTS (
-            SELECT 1 FROM [dbo].[Phong]
+            SELECT 1 FROM [DM].[Phong]
             WHERE [SoPhong] = @TargetSoPhong
               AND ISNULL([Tang], -1) = ISNULL(@TargetTang, -1)
               AND [PhongId] <> @PhongId
@@ -4571,7 +4581,7 @@ BEGIN
             RETURN;
         END
 
-        UPDATE [dbo].[Phong]
+        UPDATE [DM].[Phong]
         SET SoPhong = COALESCE(@SoPhong, SoPhong),
             Tang = COALESCE(@Tang, Tang),
             LoaiPhongId = COALESCE(@LoaiPhongId, LoaiPhongId),

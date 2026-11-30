@@ -96,6 +96,13 @@ public class LuuTruController : BaseMvcController
         return Json(res);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> CheckOutPreview(Guid luuTruId, CancellationToken cancellationToken = default)
+    {
+        var res = await _luuTruService.GetCheckOutPreviewAsync(CurrentUserName, luuTruId, cancellationToken);
+        return res.Success ? Json(res) : StatusCode(res.Code, res);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckOut(

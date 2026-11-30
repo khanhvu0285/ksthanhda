@@ -16,38 +16,40 @@
             </div>
             <div class="modal-body p-3">
                 <div id="cccdQrStatus" class="alert alert-info py-2 px-3 small mb-2">
-                    Hệ thống <strong>tự động quét liên tục</strong>: giữ thẻ cách camera <strong>20–30 cm</strong> cho chữ &amp; mã QR rõ nét, tránh bóng đèn chói vào thẻ.
+                    Chọn ảnh CCCD có mã QR, bấm <strong>Chụp ảnh</strong> để mở camera, hoặc quét bằng đầu đọc QR bên dưới.
                 </div>
 
-                <div class="cccd-qr-stage mb-2" id="cccdQrVideoWrap">
+                <div class="cccd-qr-stage mb-2 d-none" id="cccdQrVideoWrap">
                     <video id="cccdQrVideo" playsinline muted autoplay></video>
-                    <div class="cccd-qr-reticle" aria-hidden="true"><span></span></div>
+                    <img id="cccdQrImgPreview" alt="Ảnh CCCD đang quét" class="d-none" />
+                    <div class="cccd-qr-reticle" id="cccdQrReticle" aria-hidden="true"><span></span></div>
                     <div id="cccdQrCameraMsg" class="cccd-qr-camera-msg d-none"></div>
                 </div>
 
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    <button type="button" class="btn btn-sm btn-outline-primary flex-fill" id="cccdQrToggleCamBtn">
-                        Tạm dừng camera
+                <div class="d-flex gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-primary fw-semibold flex-fill d-none d-md-inline-flex align-items-center justify-content-center" id="cccdQrSnapBtn">
+                        Chụp ảnh (Camera)
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="cccdQrSwitchCamBtn">
-                        Đổi camera
-                    </button>
-                    <label class="btn btn-sm btn-success fw-semibold flex-fill mb-0" for="cccdQrImageInput">
-                        Chọn / Chụp ảnh CCCD
+                    <label class="btn btn-sm btn-primary fw-semibold flex-fill d-md-none text-center mb-0" for="cccdQrMobileCamInput">
+                        Chụp ảnh
                     </label>
-                    <input type="file" id="cccdQrImageInput" accept="image/*" class="d-none" />
+                    <label class="btn btn-sm btn-success fw-semibold flex-fill text-center mb-0" for="cccdQrImageInput">
+                        Chọn ảnh CCCD
+                    </label>
+                    <input type="file" id="cccdQrImageInput" accept="image/*" class="visually-hidden" />
+                    <input type="file" id="cccdQrMobileCamInput" accept="image/*" capture="environment" class="visually-hidden" />
                 </div>
 
                 <div class="border-top pt-2">
                     <label class="form-label small fw-semibold text-secondary mb-1" for="cccdQrManualInput">
-                        Nếu webcam laptop bị mờ: dùng điện thoại chụp ảnh chọn ở trên, hoặc quét bằng đầu đọc QR / dán chuỗi
+                        Hoặc quét bằng đầu đọc QR / dán chuỗi QR CCCD
                     </label>
                     <div class="input-group input-group-sm">
                         <input type="text"
                                id="cccdQrManualInput"
                                class="form-control"
                                autocomplete="off"
-                               placeholder="Dán chuỗi QR CCCD (079...|...|...) hoặc bấm vào đây để quét đầu đọc QR" />
+                               placeholder="Dán chuỗi QR CCCD (079...|...|...) hoặc bấm vào đây để quét" />
                         <button type="button" class="btn btn-outline-primary fw-semibold" id="cccdQrApplyManualBtn">
                             Áp dụng chuỗi
                         </button>

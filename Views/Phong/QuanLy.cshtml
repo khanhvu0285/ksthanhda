@@ -1,0 +1,283 @@
+@model Hotel.Models.ViewModels.Phongs.PhongIndexViewModel
+@using Hotel.Common
+@{
+    ViewData["Title"] = "Quản lý danh mục phòng";
+    var totalRooms = Model.Items.Count;
+    var totalFloors = Model.Items.Select(x => x.Tang ?? 0).Distinct().Count();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/phong.css" asp-append-version="true" />
+}
+
+<div class="phong-page">
+    <svg class="phong-svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="phong-i-door" viewBox="0 0 24 24"><path d="M4 21h16" /><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17" /><path d="M14 12h.01" /></symbol>
+        <symbol id="phong-i-layers" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></symbol>
+        <symbol id="phong-i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l3 2" /></symbol>
+        <symbol id="phong-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="phong-i-filter" viewBox="0 0 24 24"><path d="M4 4h16l-6 8v6l-4 2v-8L4 4Z" /></symbol>
+        <symbol id="phong-i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></symbol>
+        <symbol id="phong-i-edit" viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></symbol>
+        <symbol id="phong-i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15" /><path d="M10 11v6M14 11v6" /></symbol>
+        <symbol id="phong-i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" /></symbol>
+    </svg>
+
+    <section class="phong-hero" aria-labelledby="phongCatalogTitle">
+        <span class="phong-hero-glow" aria-hidden="true"></span>
+        <div class="phong-hero-main">
+            <h1 class="phong-hero-title" id="phongCatalogTitle">Quản lý danh mục phòng</h1>
+            <div class="phong-hero-meta">
+                <span class="phong-meta-pill">
+                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-door" /></svg>
+                    <strong>@totalRooms</strong> phòng
+                </span>
+                <span class="phong-meta-pill">
+                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-layers" /></svg>
+                    <strong>@totalFloors</strong> tầng
+                </span>
+            </div>
+        </div>
+        <div class="phong-hero-side">
+            <div class="phong-hero-actions">
+                <a asp-action="Index" class="phong-hero-btn">Xem Sơ đồ phòng</a>
+                <button type="button"
+                        class="phong-hero-btn js-open-history-modal"
+                        data-phongid=""
+                        data-sophong="Tất cả phòng"
+                        data-historyurl="@Url.Action("History", "Phong")">
+                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-history" /></svg>
+                    Lịch sử
+                </button>
+                <button type="button" class="phong-hero-btn phong-hero-btn-solid js-open-create-phong">
+                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-plus" /></svg>
+                    Thêm phòng mới
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section class="phong-toolbar mb-3" aria-label="Bộ lọc danh mục phòng">
+        <form method="get" asp-action="QuanLy" id="phongFilterForm" class="row g-2 align-items-end">
+            <div class="col-12 col-lg-3">
+                <label class="form-label" for="phongSearchInput">Tìm kiếm</label>
+                <div class="phong-search">
+                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-search" /></svg>
+                    <input type="text"
+                           id="phongSearchInput"
+                           name="tuKhoa"
+                           value="@Model.TuKhoa"
+                           class="form-control"
+                           autocomplete="off"
+                           placeholder="Số phòng hoặc ghi chú..." />
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <label class="form-label" for="phongLoaiPhongFilter">Loại phòng</label>
+                <select id="phongLoaiPhongFilter" name="loaiPhongIdFilter" class="form-select">
+                    <option value="">Tất cả loại phòng</option>
+                    @foreach (var lp in Model.LoaiPhongOptions)
+                    {
+                        <option value="@lp.Value" selected="@(Model.LoaiPhongIdFilter?.ToString() == lp.Value)">@lp.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-lg-3">
+                <label class="form-label" for="phongTrangThaiFilter">Trạng thái</label>
+                <select id="phongTrangThaiFilter" name="trangThaiPhongFilter" class="form-select">
+                    <option value="">Tất cả trạng thái</option>
+                    @foreach (var st in Model.TrangThaiOptions)
+                    {
+                        <option value="@st.Value" selected="@(Model.TrangThaiPhongFilter?.ToString() == st.Value)">@st.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-fill phong-btn-filter">
+                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-filter" /></svg>
+                    Lọc
+                </button>
+                <a asp-action="QuanLy" class="phong-btn-clear">Xóa</a>
+            </div>
+        </form>
+    </section>
+
+    <div class="app-card p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Phòng</th>
+                        <th>Tầng</th>
+                        <th>Loại phòng</th>
+                        <th class="text-end">Theo giờ</th>
+                        <th class="text-end">Qua đêm</th>
+                        <th class="text-end">Theo ngày</th>
+                        <th>Trạng thái</th>
+                        <th>Ghi chú</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">
+                                Chưa có phòng nào phù hợp bộ lọc.
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var room in Model.Items.OrderBy(r => r.Tang ?? 0).ThenBy(r => r.SoPhong))
+                        {
+                            var statusInt = room.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong;
+                            var statusText = EnumExtensions.GetTrangThaiPhongDescription(statusInt);
+                            <tr>
+                                <td class="fw-bold">P.@room.SoPhong</td>
+                                <td>Tầng @(room.Tang ?? 1)</td>
+                                <td>@(room.TenLoaiPhong ?? "---")</td>
+                                <td class="text-end">@((room.GiaGio ?? 0m).ToString("#,##0")) đ</td>
+                                <td class="text-end">@((room.GiaQuaDem ?? 0m).ToString("#,##0")) đ</td>
+                                <td class="text-end fw-semibold">@((room.GiaNgay ?? 0m).ToString("#,##0")) đ</td>
+                                <td><span class="badge bg-light text-dark border">@statusText</span></td>
+                                <td class="small text-muted">@(string.IsNullOrWhiteSpace(room.GhiChu) ? "---" : room.GhiChu)</td>
+                                <td class="text-center text-nowrap">
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary js-open-status-modal"
+                                                data-id="@room.PhongId"
+                                                data-sophong="@room.SoPhong"
+                                                data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)"
+                                                data-trangthai="@statusInt">
+                                            Trạng thái
+                                        </button>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary js-open-edit-phong"
+                                                data-id="@room.PhongId"
+                                                data-sophong="@room.SoPhong"
+                                                data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)"
+                                                data-tang="@(room.Tang ?? 1)"
+                                                data-loaiphongid="@room.LoaiPhongId"
+                                                data-trangthai="@statusInt"
+                                                data-ghichu="@room.GhiChu">
+                                            Sửa
+                                        </button>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger js-open-delete-phong"
+                                                data-id="@room.PhongId"
+                                                data-sophong="@room.SoPhong"
+                                                data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)">
+                                            Xóa
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Thêm / Sửa Phòng (Admin) -->
+    <div class="modal fade" id="savePhongModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="Save" method="post" id="savePhongForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">
+                            <span class="phong-modal-icon">
+                                <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-plus" /></svg>
+                            </span>
+                            <span id="savePhongModalTitle">Thêm phòng mới</span>
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="savePhongError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="PhongId" id="savePhongId" />
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">SỐ PHÒNG <span class="text-danger">*</span></label>
+                                <input type="text" name="SoPhong" id="saveSoPhong" class="form-control" maxlength="20" placeholder="VD: 101, 202A" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold text-secondary">TẦNG <span class="text-danger">*</span></label>
+                                <input type="number" name="Tang" id="saveTang" class="form-control" min="0" max="100" value="1" required />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-secondary">LOẠI PHÒNG <span class="text-danger">*</span></label>
+                            <select name="LoaiPhongId" id="saveLoaiPhongId" class="form-select" required>
+                                <option value="">-- Chọn loại phòng --</option>
+                                @foreach (var lp in Model.LoaiPhongOptions)
+                                {
+                                    <option value="@lp.Value">@lp.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-secondary">TRẠNG THÁI</label>
+                            <select name="TrangThaiPhong" id="saveTrangThaiPhong" class="form-select">
+                                @foreach (var st in Model.TrangThaiOptions)
+                                {
+                                    <option value="@st.Value">@st.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="form-label small fw-bold text-secondary">GHI CHÚ PHÒNG</label>
+                            <textarea name="GhiChu" id="savePhongGhiChu" rows="2" class="form-control" maxlength="500" placeholder="VD: Gần thang máy, 2 giường đơn..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                        <button type="submit" class="btn btn-primary fw-semibold" id="savePhongSubmitBtn">Lưu thông tin</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xóa Phòng (Admin) -->
+    <div class="modal fade" id="deletePhongModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <form asp-action="Delete" method="post" id="deletePhongForm">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold text-danger">
+                            <span class="phong-modal-icon is-danger">
+                                <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-trash" /></svg>
+                            </span>
+                            Xác nhận xóa phòng
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="deletePhongError" class="alert alert-danger d-none py-2 small"></div>
+                        <input type="hidden" name="phongId" id="deletePhongId" />
+                        <p class="mb-0 small">
+                            Bạn có chắc muốn xóa phòng <strong id="deletePhongLabel"></strong>?
+                            Phòng chỉ xóa được khi chưa phát sinh lịch sử trạng thái hoặc lưu trú.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-sm btn-danger fw-semibold" id="deletePhongSubmitBtn">Xóa phòng</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <partial name="_PhongStatusHistoryModals" model="Model" />
+</div>
+
+@section Scripts {
+    <script src="~/js/phong.js" asp-append-version="true"></script>
+}

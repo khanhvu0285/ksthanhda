@@ -38,6 +38,29 @@ public class PhongController : BaseMvcController
         return View(result.Data);
     }
 
+    [HttpGet]
+    [Authorize(Policy = Policies.AdminOnly)]
+    public async Task<IActionResult> QuanLy(
+        string? tuKhoa,
+        Guid? loaiPhongIdFilter,
+        int? trangThaiPhongFilter,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _phongService.GetIndexAsync(
+            CurrentUserName,
+            tuKhoa,
+            loaiPhongIdFilter,
+            trangThaiPhongFilter,
+            cancellationToken);
+
+        if (!result.Success || result.Data is null)
+        {
+            return MapFailureResult(result);
+        }
+
+        return View("QuanLy", result.Data);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(
@@ -144,6 +167,80 @@ public class PhongController : BaseMvcController
         });
 
         return Json(Result<object>.Ok(rows));
+    }
+
+    [HttpGet]
+    [Authorize(Policy = Policies.FrontDesk)]
+    public async Task<IActionResult> StayDetail(
+        Guid luuTruId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _phongService.GetStayDetailAsync(CurrentUserName, luuTruId, cancellationToken);
+        if (!result.Success || result.Data is null)
+        {
+            return StatusCode(result.Code, Result.Fail(result.Code, result.Message ?? "Không thể tải chi tiết khách & dịch vụ phòng."));
+        }
+
+        var d = result.Data;
+        var stay = new
+        {
+            luuTruId = d.LuuTru.LuuTruId,
+            phieuTinhTienId = d.PhieuTinhTien.PhieuTinhTienId,
+            roomLabel = RoomDisplayHelper.FormatRoom(d.LuuTru.SoPhong ?? d.PhieuTinhTien.SoPhong, d.LuuTru.Tang ?? d.PhieuTinhTien.Tang),
+            hinhThucText = d.ThoiGianOInfo?.HinhThucThueText ?? EnumExtensions.GetHinhThucThueDescription(d.LuuTru.HinhThucThue),
+            donViText = d.ThoiGianOInfo?.DonViText ?? RoomChargeService.ResolveUnitText(d.LuuTru.HinhThucThue),
+            thoiGianDaO = d.ThoiGianOInfo?.ThoiGianDaO ?? "---",
+            soLuongTinhTien = d.ThoiGianOInfo?.SoLuongTinhTien ?? 1m,
+            isOvertime = d.ThoiGianOInfo?.IsOvertime ?? false,
+            quaGioText = d.ThoiGianOInfo?.QuaGioText ?? string.Empty,
+            donGiaApDung = d.LuuTru.DonGiaApDung ?? 0m,
+            gioNhanText = d.LuuTru.GioNhanPhong.HasValue ? d.LuuTru.GioNhanPhong.Value.ToString("HH:mm dd/MM/yyyy") : "---",
+            gioTraDuKienText = d.LuuTru.GioTraDuKien.HasValue ? d.LuuTru.GioTraDuKien.Value.ToString("HH:mm dd/MM/yyyy") : "---",
+            soNguoiO = d.LuuTru.SoNguoiO ?? d.KhachTrongPhongs.Count,
+            coXuatHoaDon = d.LuuTru.CoXuatHoaDon,
+            ghiChu = d.LuuTru.GhiChu ?? string.Empty,
+            tongChiPhi = d.PhieuTinhTien.TongChiPhi,
+            tongDaThu = d.PhieuTinhTien.TongDaThu,
+            conNo = d.PhieuTinhTien.ConNo,
+            phieuTinhTienUrl = Url.Action("ChiTiet", "PhieuTinhTien", new { id = d.LuuTru.LuuTruId })
+        };
+
+        var guests = d.KhachTrongPhongs.Select(g => new
+        {
+            khachHangId = g.KhachHangId,
+            hoTen = g.HoTen ?? "---",
+            laKhachChinh = g.LaKhachChinh,
+            namSinh = g.NgaySinh.HasValue ? g.NgaySinh.Value.Year.ToString() : "---",
+            gioiTinhText = EnumExtensions.GetGioiTinhDescription(g.GioiTinh),
+            quocTich = string.IsNullOrWhiteSpace(g.QuocTich) ? "Việt Nam" : g.QuocTich,
+            soDienThoai = string.IsNullOrWhiteSpace(g.SoDienThoai) ? "---" : g.SoDienThoai,
+            soGiayTo = string.IsNullOrWhiteSpace(g.SoGiayTo) ? "---" : g.SoGiayTo,
+            ghiChu = g.GhiChu ?? string.Empty,
+            coCccdMatTruoc = g.CoCccdMatTruoc,
+            coCccdMatSau = g.CoCccdMatSau,
+            cccdImageUrl = Url.Action("AnhCccd", "KhachHang")
+        });
+
+        var items = d.ChiTiet.Select(c => new
+        {
+            chiTietPhieuTinhTienId = c.ChiTietPhieuTinhTienId,
+            loaiDong = c.LoaiDong ?? 0,
+            loaiDongText = EnumExtensions.GetDescription(c.LoaiDong.HasValue && Enum.IsDefined(typeof(LoaiDongPhieuTinhTienEnum), c.LoaiDong.Value)
+                ? (LoaiDongPhieuTinhTienEnum)c.LoaiDong.Value
+                : LoaiDongPhieuTinhTienEnum.DichVu),
+            isService = c.LoaiDong is (int)LoaiDongPhieuTinhTienEnum.DichVu or (int)LoaiDongPhieuTinhTienEnum.PhuThuKhac or (int)LoaiDongPhieuTinhTienEnum.PhuThuQuaGio,
+            tenDichVu = c.TenDichVu ?? c.DienGiai ?? "---",
+            donViTinh = c.DonViTinh ?? string.Empty,
+            dienGiai = c.DienGiai ?? string.Empty,
+            soLuong = c.SoLuong ?? 0m,
+            donGia = c.DonGia ?? 0m,
+            thanhTien = c.ThanhTien ?? 0m,
+            lyDoDieuChinh = c.LyDoDieuChinh ?? string.Empty,
+            thoiGianText = c.CreateDate.HasValue ? c.CreateDate.Value.ToString("HH:mm dd/MM/yyyy") : "---",
+            createBy = c.CreateBy ?? "---"
+        });
+
+        return Json(Result<object>.Ok(new { stay, guests, items }));
     }
 
     private static string MapHanhDongNguon(string? source) => source switch

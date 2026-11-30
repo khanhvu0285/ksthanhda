@@ -9,7 +9,7 @@ namespace Hotel.Services;
 public sealed class CaThuNganService : ICaThuNganService
 {
     private readonly ICaThuNganRepository _caThuNgans;
-    private readonly IFolioRepository _folios;
+    private readonly IPhieuTinhTienRepository _phieuTinhTiens;
     private readonly INhatKyService _nhatKy;
     private readonly IUserAccountRepository _userAccounts;
     private readonly CurrentUserRoleCache _roleCache;
@@ -18,7 +18,7 @@ public sealed class CaThuNganService : ICaThuNganService
 
     public CaThuNganService(
         ICaThuNganRepository caThuNgans,
-        IFolioRepository folios,
+        IPhieuTinhTienRepository phieuTinhTiens,
         INhatKyService nhatKy,
         IUserAccountRepository userAccounts,
         CurrentUserRoleCache roleCache,
@@ -26,7 +26,7 @@ public sealed class CaThuNganService : ICaThuNganService
         TransactionHelper transactionHelper)
     {
         _caThuNgans = caThuNgans;
-        _folios = folios;
+        _phieuTinhTiens = phieuTinhTiens;
         _nhatKy = nhatKy;
         _userAccounts = userAccounts;
         _roleCache = roleCache;
@@ -53,7 +53,7 @@ public sealed class CaThuNganService : ICaThuNganService
             cancellationToken: cancellationToken);
         var myOpenShift = openShifts.FirstOrDefault();
 
-        var payments = await _folios.GetListThanhToanAsync(cancellationToken: cancellationToken);
+        var payments = await _phieuTinhTiens.GetListThanhToanAsync(cancellationToken: cancellationToken);
 
         decimal tienMatPhatSinh = 0m;
         decimal chuyenKhoanPhatSinh = 0m;

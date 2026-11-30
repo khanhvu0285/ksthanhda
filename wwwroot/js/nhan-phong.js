@@ -24,6 +24,10 @@
         });
     }
 
+    if (window.HotelCompanyInvoice) {
+        window.HotelCompanyInvoice.bind({ checkboxId: 'npCoXuatHoaDon', prefix: 'np' });
+    }
+
     function syncPrimaryGuestUi() {
         if (khSelectEl && quickBoxEl) {
             quickBoxEl.classList.toggle('d-none', !!khSelectEl.value);
@@ -51,6 +55,9 @@
             scanBtnEl: document.getElementById('npPrimaryQrScanBtn'),
             hoTenEl: document.getElementById('npTenKhachMoi'),
             soGiayToEl: document.getElementById('npCccdMoi'),
+            gioiTinhEl: document.getElementById('npGioiTinhMoi'),
+            namSinhEl: document.getElementById('npNamSinhMoi'),
+            ngaySinhEl: document.getElementById('npNgaySinhMoi'),
             fileTruocEl: document.getElementById('npFileCccdTruoc'),
             onBeforeFill: function () {
                 if (khSelectEl && khSelectEl.value) {
@@ -70,6 +77,9 @@
             soNguoiInputId: 'npSoNguoiO',
             primarySelectId: khSelectEl ? 'npKhachHangId' : null,
             primaryNameInputId: 'npTenKhachMoi',
+            primaryGioiTinhInputId: 'npGioiTinhMoi',
+            primaryNamSinhInputId: 'npNamSinhMoi',
+            primaryNgaySinhInputId: 'npNgaySinhMoi',
             primarySdtInputId: 'npSdtMoi',
             primaryCccdInputId: 'npCccdMoi',
             primaryFileTruocInputId: 'npFileCccdTruoc',

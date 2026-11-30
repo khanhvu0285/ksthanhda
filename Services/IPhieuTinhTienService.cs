@@ -1,34 +1,34 @@
 using Hotel.Common;
-using Hotel.Models.ViewModels.Folios;
+using Hotel.Models.ViewModels.PhieuTinhTiens;
 
 namespace Hotel.Services;
 
-public interface IFolioService
+public interface IPhieuTinhTienService
 {
-    Task<Result<FolioIndexViewModel>> GetIndexAsync(
+    Task<Result<PhieuTinhTienIndexViewModel>> GetIndexAsync(
         string currentUser,
         DateTime? ngayFilter,
         int? trangThaiFilter,
         CancellationToken cancellationToken = default);
 
-    Task<Result<FolioDetailViewModel>> GetDetailAsync(
+    Task<Result<PhieuTinhTienDetailViewModel>> GetDetailAsync(
         string currentUser,
         Guid keyId,
         CancellationToken cancellationToken = default);
 
     Task<Result<Guid>> ThemDongAsync(
         string currentUser,
-        ThemDongFolioViewModel model,
+        ThemDongPhieuTinhTienViewModel model,
         CancellationToken cancellationToken = default);
 
     Task<Result> SuaDongAsync(
         string currentUser,
-        SuaDongFolioViewModel model,
+        SuaDongPhieuTinhTienViewModel model,
         CancellationToken cancellationToken = default);
 
     Task<Result> XoaDongAsync(
         string currentUser,
-        XoaDongFolioViewModel model,
+        XoaDongPhieuTinhTienViewModel model,
         CancellationToken cancellationToken = default);
 
     Task<Result<Guid>> GhiNhanThanhToanAsync(

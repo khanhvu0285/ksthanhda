@@ -1795,6 +1795,116 @@
     color: #047857;
 }
 
+.phong-room-card--clickable {
+    cursor: pointer;
+}
+
+.phong-room-card--clickable:hover .phong-guest-panel.is-stay {
+    border-color: #93c5fd;
+    background: #f0f7ff;
+}
+
+.phong-stay-hint {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #2563eb;
+    white-space: nowrap;
+}
+
+.psd-left-box {
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px;
+    background: #f8fafc;
+}
+
+.psd-summary-card {
+    border-top: 1px dashed #cbd5e1;
+    padding-top: 12px;
+}
+
+.psd-summary-title {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #475569;
+    margin-bottom: 8px;
+}
+
+.psd-summary-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.psd-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+}
+
+.psd-summary-row span:first-child {
+    color: #64748b;
+}
+
+.psd-summary-row strong {
+    color: #0f172a;
+    text-align: right;
+}
+
+.psd-guest-card {
+    border: 1px solid #dbeafe;
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: #fff;
+    margin-bottom: 10px;
+    box-shadow: 0 6px 16px -14px rgba(37, 99, 235, 0.35);
+}
+
+.psd-guest-card:last-child {
+    margin-bottom: 0;
+}
+
+.psd-guest-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.psd-guest-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    font-size: 0.82rem;
+}
+
+.psd-field-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+}
+
+.psd-field-val {
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+}
+
+@media (max-width: 575.98px) {
+    .psd-guest-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .phong-page *,
     .phong-page *::before,

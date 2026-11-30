@@ -1,0 +1,101 @@
+@model Hotel.Models.ViewModels.Phongs.PhongIndexViewModel
+@using Hotel.Common
+
+<!-- Modal Đổi Trạng Thái Phòng -->
+<div class="modal fade" id="changeStatusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="ChangeStatus" method="post" id="changeStatusForm">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">
+                        <span class="phong-modal-icon">
+                            <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-refresh" /></svg>
+                        </span>
+                        Đổi trạng thái phòng <span id="statusPhongLabel"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="changeStatusError" class="alert alert-danger d-none py-2 small"></div>
+                    <input type="hidden" name="PhongId" id="statusPhongId" />
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">TRẠNG THÁI MỚI <span class="text-danger">*</span></label>
+                        <select name="TrangThaiMoi" id="statusTrangThaiMoi" class="form-select" required>
+                            @if (Model.ChiBuongPhong)
+                            {
+                                <option value="@((int)TrangThaiPhongEnum.ChoDonPhong)">Chờ dọn phòng</option>
+                                <option value="@((int)TrangThaiPhongEnum.DangVeSinh)">Đang vệ sinh</option>
+                                <option value="@((int)TrangThaiPhongEnum.SanSangDonKhach)">Sẵn sàng đón khách</option>
+                            }
+                            else if (!Model.CoQuyenQuanTri)
+                            {
+                                @foreach (var st in Enum.GetValues<TrangThaiPhongEnum>().Where(x => x != TrangThaiPhongEnum.NgungSuDung))
+                                {
+                                    <option value="@((int)st)">@st.GetDescription()</option>
+                                }
+                            }
+                            else
+                            {
+                                @foreach (var st in Enum.GetValues<TrangThaiPhongEnum>())
+                                {
+                                    <option value="@((int)st)">@st.GetDescription()</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold text-secondary">GHI CHÚ / LÝ DO CHUYỂN TRẠNG THÁI</label>
+                        <textarea name="GhiChu" id="statusGhiChu" rows="2" class="form-control" maxlength="500" placeholder="VD: Đã dọn xong, Sửa điều hòa..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary fw-semibold" id="changeStatusSubmitBtn">Xác nhận cập nhật</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Lịch Sử Trạng Thái Phòng -->
+<div class="modal fade" id="historyPhongModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">
+                    <span class="phong-modal-icon">
+                        <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-history" /></svg>
+                    </span>
+                    Lịch sử trạng thái — <span id="historyPhongLabel"></span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div id="historyPhongError" class="alert alert-danger d-none py-2 small"></div>
+                <div id="historyPhongLoading" class="text-center text-muted py-3 d-none">Đang tải lịch sử...</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 40px;">#</th>
+                                <th>Thời gian</th>
+                                <th>Phòng</th>
+                                <th>Từ trạng thái</th>
+                                <th>Sang trạng thái</th>
+                                <th>Nguồn thao tác</th>
+                                <th>Người thực hiện</th>
+                                <th>Ghi chú</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyPhongTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>

@@ -4,6 +4,7 @@ public class KhachHang
 {
     public Guid? KhachHangId { get; set; }
     public string? HoTen { get; set; }
+    public DateTime? NgaySinh { get; set; }
     public string? SoDienThoai { get; set; }
     public string? SoGiayTo { get; set; }
     public int? GioiTinh { get; set; }

@@ -13,6 +13,10 @@ public class KhachHangSaveViewModel
     [Display(Name = "Họ và tên")]
     public string HoTen { get; set; } = string.Empty;
 
+    [DataType(DataType.Date)]
+    [Display(Name = "Ngày sinh")]
+    public DateTime? NgaySinh { get; set; }
+
     [StringLength(20, ErrorMessage = "Số điện thoại tối đa 20 ký tự.")]
     [Display(Name = "Số điện thoại")]
     public string? SoDienThoai { get; set; }

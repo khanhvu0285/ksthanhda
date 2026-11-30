@@ -11,7 +11,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
     private readonly ICanhBaoDoiSoatRepository _canhBaos;
     private readonly IPhongRepository _phongs;
     private readonly ILuuTruRepository _luuTrus;
-    private readonly IFolioRepository _folios;
+    private readonly IPhieuTinhTienRepository _phieuTinhTiens;
     private readonly IDichVuRepository _dichVus;
     private readonly ILichSuTrangThaiPhongRepository _lichSuTrangThaiPhongs;
     private readonly IUserAccountRepository _userAccounts;
@@ -25,7 +25,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         ICanhBaoDoiSoatRepository canhBaos,
         IPhongRepository phongs,
         ILuuTruRepository luuTrus,
-        IFolioRepository folios,
+        IPhieuTinhTienRepository phieuTinhTiens,
         IDichVuRepository dichVus,
         ILichSuTrangThaiPhongRepository lichSuTrangThaiPhongs,
         IUserAccountRepository userAccounts,
@@ -38,7 +38,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         _canhBaos = canhBaos;
         _phongs = phongs;
         _luuTrus = luuTrus;
-        _folios = folios;
+        _phieuTinhTiens = phieuTinhTiens;
         _dichVus = dichVus;
         _lichSuTrangThaiPhongs = lichSuTrangThaiPhongs;
         _userAccounts = userAccounts;
@@ -310,7 +310,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             transaction: tx.Transaction,
             connection: tx.Connection,
             cancellationToken: cancellationToken);
-        var folios = await _folios.GetListFolioAsync(transaction: tx.Transaction, connection: tx.Connection, cancellationToken: cancellationToken);
+        var phieuTinhTiens = await _phieuTinhTiens.GetListPhieuTinhTienAsync(transaction: tx.Transaction, connection: tx.Connection, cancellationToken: cancellationToken);
         var openAlerts = await _canhBaos.GetListCanhBaoDoiSoatAsync(
             trangThai: (int)TrangThaiCanhBaoEnum.DangMo,
             transaction: tx.Transaction,
@@ -386,17 +386,17 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             }
         }
 
-        // 4. FolioBalanceMismatch
-        foreach (var f in folios.Where(x => x.PhongId.HasValue))
+        // 4. PhieuTinhTienBalanceMismatch
+        foreach (var f in phieuTinhTiens.Where(x => x.PhongId.HasValue))
         {
             var expectedConNo = f.TongChiPhi - f.TongDaThu;
             if (Math.Abs(expectedConNo - f.ConNo) > 1m || f.ConNo < 0m)
             {
                 await RaiseAsync(
                     f.PhongId!.Value,
-                    (int)LoaiCanhBaoDoiSoatEnum.FolioBalanceMismatch,
+                    (int)LoaiCanhBaoDoiSoatEnum.PhieuTinhTienBalanceMismatch,
                     (int)MucDoCanhBaoEnum.Cao,
-                    $"Folio {RoomDisplayHelper.FormatRoom(f.SoPhong, f.Tang)} có sai lệch số dư: Chi phí {f.TongChiPhi:#,##0}đ - Đã thu {f.TongDaThu:#,##0}đ = {expectedConNo:#,##0}đ nhưng ConNo={f.ConNo:#,##0}đ.");
+                    $"Phiếu tính tiền {RoomDisplayHelper.FormatRoom(f.SoPhong, f.Tang)} có sai lệch số dư: Chi phí {f.TongChiPhi:#,##0}đ - Đã thu {f.TongDaThu:#,##0}đ = {expectedConNo:#,##0}đ nhưng ConNo={f.ConNo:#,##0}đ.");
             }
         }
 
@@ -531,10 +531,10 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
 
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
 
-        var folios = await _folios.GetListFolioAsync(transaction: tx.Transaction, connection: tx.Connection, cancellationToken: cancellationToken);
-        var folio = folios.FirstOrDefault(f => f.LuuTruId == luuTru.LuuTruId && f.TrangThai == (int)TrangThaiFolioEnum.DangMo)
-            ?? folios.FirstOrDefault(f => f.LuuTruId == luuTru.LuuTruId);
-        if (folio?.FolioId is null)
+        var phieuTinhTiens = await _phieuTinhTiens.GetListPhieuTinhTienAsync(transaction: tx.Transaction, connection: tx.Connection, cancellationToken: cancellationToken);
+        var phieu = phieuTinhTiens.FirstOrDefault(f => f.LuuTruId == luuTru.LuuTruId && f.TrangThai == (int)TrangThaiPhieuTinhTienEnum.DangMo)
+            ?? phieuTinhTiens.FirstOrDefault(f => f.LuuTruId == luuTru.LuuTruId);
+        if (phieu?.PhieuTinhTienId is null)
         {
             await tx.RollbackAsync(cancellationToken);
             return Result<Guid>.Fail(404, "Không tìm thấy phiếu tính tiền của phòng.");
@@ -564,11 +564,11 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         }
 
         var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
-        var createLine = await _folios.CreateItemChiTietFolioAsync(
-            new ChiTietFolio
+        var createLine = await _phieuTinhTiens.CreateItemChiTietPhieuTinhTienAsync(
+            new ChiTietPhieuTinhTien
             {
-                FolioId = folio.FolioId.Value,
-                LoaiDong = (int)LoaiDongFolioEnum.DichVu,
+                PhieuTinhTienId = phieu.PhieuTinhTienId.Value,
+                LoaiDong = (int)LoaiDongPhieuTinhTienEnum.DichVu,
                 DichVuId = dichVu.DichVuId,
                 DienGiai = dienGiai,
                 SoLuong = soLuong,
@@ -586,14 +586,14 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             return createLine;
         }
 
-        var refreshed = await _folios.GetItemFolioAsync(folio.FolioId.Value, tx.Transaction, tx.Connection, cancellationToken);
-        if (refreshed is not null && refreshed.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan && refreshed.ConNo > 0m)
+        var refreshed = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        if (refreshed is not null && refreshed.TrangThai == (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan && refreshed.ConNo > 0m)
         {
-            await _folios.UpdateItemFolioAsync(
-                new Folio
+            await _phieuTinhTiens.UpdateItemPhieuTinhTienAsync(
+                new PhieuTinhTien
                 {
-                    FolioId = folio.FolioId.Value,
-                    TrangThai = (int)TrangThaiFolioEnum.DangMo,
+                    PhieuTinhTienId = phieu.PhieuTinhTienId.Value,
+                    TrangThai = (int)TrangThaiPhieuTinhTienEnum.DangMo,
                     CurrentUser = currentUser
                 },
                 tx.Transaction,
@@ -604,7 +604,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         var thanhTien = Math.Round(soLuong * donGia, 0, MidpointRounding.AwayFromZero);
         await _nhatKy.GhiAsync(
             currentUser,
-            "ChiTietFolio",
+            "ChiTietPhieuTinhTien",
             createLine.Data,
             "ThemDichVuBuongPhong",
             $"Buồng phòng ghi dịch vụ P.{luuTru.SoPhong} ({luuTru.TenKhachHang}): {dienGiai} x{soLuong:0.##} = {thanhTien:#,##0}đ",

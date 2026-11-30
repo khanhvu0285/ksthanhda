@@ -1,16 +1,16 @@
-@model Hotel.Models.ViewModels.Folios.FolioIndexViewModel
+@model Hotel.Models.ViewModels.PhieuTinhTiens.PhieuTinhTienIndexViewModel
 @using Hotel.Common
 @{
-    ViewData["Title"] = "Danh sách phiếu tính tiền (Folio)";
+    ViewData["Title"] = "Danh sách phiếu tính tiền";
 
     var tongPhieu = Model.Items.Count;
-    var dangMo = Model.Items.Count(x => x.TrangThai != (int)TrangThaiFolioEnum.DaQuyetToan);
-    var daQuyetToan = Model.Items.Count(x => x.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan);
+    var dangMo = Model.Items.Count(x => x.TrangThai != (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan);
+    var daQuyetToan = Model.Items.Count(x => x.TrangThai == (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan);
     var tongConNo = Model.Items.Where(x => x.ConNo > 0).Sum(x => x.ConNo);
 }
 
 @section Styles {
-    <link rel="stylesheet" href="~/css/folio.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/phieu-tinh-tien.css" asp-append-version="true" />
 }
 
 <div class="fo-page">
@@ -25,7 +25,7 @@
             </svg>
         </div>
         <div class="fo-hero-main">
-            <div class="fo-hero-title">Phiếu tính tiền &amp; Công nợ phòng (Folio)</div>
+            <div class="fo-hero-title">Phiếu tính tiền &amp; Công nợ phòng</div>
             <div class="fo-hero-sub">Theo dõi tổng chi phí, số tiền đã thu và công nợ của mọi lượt khách lưu trú</div>
         </div>
         <div class="fo-hero-actions">
@@ -99,7 +99,7 @@
                     <path d="M4 18h10" />
                 </svg>
             </span>
-            <span>Danh sách phiếu Folio</span>
+            <span>Danh sách phiếu tính tiền</span>
             <span class="fo-total">@tongPhieu phiếu</span>
         </div>
 
@@ -129,7 +129,7 @@
                         <th>Phòng</th>
                         <th>Khách hàng</th>
                         <th>Ngày nghiệp vụ</th>
-                        <th>Xuất HĐ</th>
+                        <th>Xuất hóa đơn</th>
                         <th class="text-end">Tổng chi phí</th>
                         <th class="text-end">Đã thu</th>
                         <th class="text-end">Còn thiếu</th>
@@ -149,7 +149,7 @@
                                         <path d="M9 12h6" />
                                         <path d="M9 16h6" />
                                     </svg>
-                                    <div class="fo-empty-title">Chưa có phiếu Folio nào phù hợp</div>
+                                    <div class="fo-empty-title">Chưa có phiếu tính tiền nào phù hợp</div>
                                     <div class="fo-empty-sub">Thử đổi ngày nghiệp vụ hoặc bộ lọc trạng thái.</div>
                                 </div>
                             </td>
@@ -159,7 +159,7 @@
                     {
                         foreach (var f in Model.Items)
                         {
-                            var isSettled = f.TrangThai == (int)TrangThaiFolioEnum.DaQuyetToan;
+                            var isSettled = f.TrangThai == (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan;
                             <tr>
                                 <td>
                                     <span class="fo-room-num">P.@f.SoPhong</span>
@@ -185,10 +185,16 @@
                                         @(isSettled ? "Đã quyết toán" : "Đang mở")
                                     </span>
                                 </td>
-                                <td class="text-center">
-                                    <a asp-action="ChiTiet" asp-route-id="@f.FolioId" class="btn btn-sm btn-outline-primary fw-semibold">
+                                <td class="text-center text-nowrap">
+                                    <a asp-action="ChiTiet" asp-route-id="@f.PhieuTinhTienId" class="btn btn-sm btn-outline-primary fw-semibold">
                                         Mở chi tiết
                                     </a>
+                                    @if (f.CoXuatHoaDon)
+                                    {
+                                        <a asp-controller="HoaDonTaiChinh" asp-action="ChiTiet" asp-route-id="@f.PhieuTinhTienId" class="btn btn-sm btn-outline-success fw-semibold">
+                                            Biên lai
+                                        </a>
+                                    }
                                 </td>
                             </tr>
                         }

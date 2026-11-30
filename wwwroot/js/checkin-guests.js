@@ -7,6 +7,9 @@
         const soNguoiEl = document.getElementById(opts.soNguoiInputId);
         const primarySelectEl = opts.primarySelectId ? document.getElementById(opts.primarySelectId) : null;
         const primaryNameInputEl = opts.primaryNameInputId ? document.getElementById(opts.primaryNameInputId) : null;
+        const primaryGioiTinhInputEl = opts.primaryGioiTinhInputId ? document.getElementById(opts.primaryGioiTinhInputId) : null;
+        const primaryNamSinhInputEl = opts.primaryNamSinhInputId ? document.getElementById(opts.primaryNamSinhInputId) : null;
+        const primaryNgaySinhInputEl = opts.primaryNgaySinhInputId ? document.getElementById(opts.primaryNgaySinhInputId) : null;
         const primarySdtInputEl = opts.primarySdtInputId ? document.getElementById(opts.primarySdtInputId) : null;
         const primaryCccdInputEl = opts.primaryCccdInputId ? document.getElementById(opts.primaryCccdInputId) : null;
         const primaryFileTruocInputEl = opts.primaryFileTruocInputId ? document.getElementById(opts.primaryFileTruocInputId) : null;
@@ -15,18 +18,33 @@
 
         const countBadge = document.getElementById(prefix + 'RosterCountBadge');
         const primaryNameTd = document.getElementById(prefix + 'PrimaryGuestName');
+        const primaryDemoTd = document.getElementById(prefix + 'PrimaryGuestDemo');
         const primaryContactTd = document.getElementById(prefix + 'PrimaryGuestContact');
         const coGuestTbody = document.getElementById(prefix + 'CoGuestTbody');
         const addBtn = document.getElementById(prefix + 'AddCoGuestBtn');
         const cardsContainer = document.getElementById(prefix + 'CoGuestCards');
         const optionsSourceEl = document.getElementById(prefix + 'CgSelect');
 
-        // Each item: { khachHangId, displayName, hoTen, soDienThoai, soGiayTo, fileTruoc, fileSau, cardEl, titleEl, selectEl, manualBox, hoTenEl, sdtEl, cccdEl, fileTruocEl, fileSauEl }
+        // Each item: { khachHangId, displayName, selectedGioiTinh, selectedNamSinh, selectedSdt, selectedCccd, hoTen, gioiTinh, namSinh, ngaySinh, soDienThoai, soGiayTo, fileTruoc, fileSau, cardEl, titleEl, selectEl, manualBox, hoTenEl, gioiTinhEl, namSinhEl, ngaySinhEl, sdtEl, cccdEl, fileTruocEl, fileSauEl }
         let coGuests = [];
         let bookingPrimaryText = '';
         let confirmedOverCapacity = false;
         let confirmPending = false;
         let lastAcceptedCount = 1;
+
+        function formatGioiTinhLabel(val) {
+            if (val === '1') return 'Nam';
+            if (val === '2') return 'Nữ';
+            if (val === '0') return 'Khác';
+            return '';
+        }
+
+        function formatDemoText(gioiTinhText, namSinh) {
+            const parts = [];
+            if (gioiTinhText) parts.push(gioiTinhText);
+            if (namSinh) parts.push(String(namSinh));
+            return parts.length > 0 ? parts.join(' • ') : '---';
+        }
 
         function setPrimaryBookingLabel(label) {
             bookingPrimaryText = label || '';
@@ -37,17 +55,26 @@
             if (!primaryNameTd || !primaryContactTd) return;
 
             let nameText = '(Chưa nhập tên đại diện)';
+            let demoText = '---';
             const contactParts = [];
 
             if (primarySelectEl && primarySelectEl.value) {
                 const selectedOpt = primarySelectEl.options[primarySelectEl.selectedIndex];
                 nameText = selectedOpt ? selectedOpt.text : (bookingPrimaryText || '(Khách đã chọn)');
-                contactParts.push('Hồ sơ có sẵn');
+                if (selectedOpt && selectedOpt.dataset) {
+                    demoText = formatDemoText(selectedOpt.dataset.gioitinh || '', selectedOpt.dataset.namsinh || '');
+                    if (selectedOpt.dataset.sdt) contactParts.push('SĐT: ' + selectedOpt.dataset.sdt);
+                    if (selectedOpt.dataset.cccd) contactParts.push('CCCD: ' + selectedOpt.dataset.cccd);
+                }
+                if (contactParts.length === 0) contactParts.push('Hồ sơ có sẵn');
             } else if (bookingPrimaryText && (!primarySelectEl || primarySelectEl.disabled)) {
                 nameText = bookingPrimaryText;
                 contactParts.push('Theo phiếu đặt');
             } else if (primaryNameInputEl && primaryNameInputEl.value.trim()) {
                 nameText = primaryNameInputEl.value.trim();
+                const gtLabel = primaryGioiTinhInputEl ? formatGioiTinhLabel(primaryGioiTinhInputEl.value) : '';
+                const namSinh = primaryNamSinhInputEl ? primaryNamSinhInputEl.value.trim() : '';
+                demoText = formatDemoText(gtLabel, namSinh);
                 const sdt = primarySdtInputEl ? primarySdtInputEl.value.trim() : '';
                 const cccd = primaryCccdInputEl ? primaryCccdInputEl.value.trim() : '';
                 if (sdt) contactParts.push('SĐT: ' + sdt);
@@ -56,9 +83,14 @@
                     || (primaryFileSauInputEl && primaryFileSauInputEl.files && primaryFileSauInputEl.files[0])) {
                     contactParts.push('Có ảnh CCCD');
                 }
+            } else {
+                const gtLabel = primaryGioiTinhInputEl ? formatGioiTinhLabel(primaryGioiTinhInputEl.value) : '';
+                const namSinh = primaryNamSinhInputEl ? primaryNamSinhInputEl.value.trim() : '';
+                demoText = formatDemoText(gtLabel, namSinh);
             }
 
             primaryNameTd.textContent = nameText;
+            if (primaryDemoTd) primaryDemoTd.textContent = demoText;
             primaryContactTd.textContent = contactParts.length > 0 ? contactParts.join(' • ') : '---';
         }
 
@@ -146,6 +178,9 @@
         function isGuestBlank(g) {
             return !g.khachHangId
                 && !(g.hoTen && g.hoTen.trim())
+                && !g.gioiTinh
+                && !(g.namSinh && g.namSinh.trim())
+                && !(g.ngaySinh && g.ngaySinh.trim())
                 && !(g.soDienThoai && g.soDienThoai.trim())
                 && !(g.soGiayTo && g.soGiayTo.trim())
                 && !g.fileTruoc
@@ -212,6 +247,12 @@
                     const opt = document.createElement('option');
                     opt.value = srcOpt.value;
                     opt.textContent = srcOpt.textContent;
+                    if (srcOpt.dataset) {
+                        if (srcOpt.dataset.gioitinh) opt.dataset.gioitinh = srcOpt.dataset.gioitinh;
+                        if (srcOpt.dataset.namsinh) opt.dataset.namsinh = srcOpt.dataset.namsinh;
+                        if (srcOpt.dataset.sdt) opt.dataset.sdt = srcOpt.dataset.sdt;
+                        if (srcOpt.dataset.cccd) opt.dataset.cccd = srcOpt.dataset.cccd;
+                    }
                     selectEl.appendChild(opt);
                 });
             }
@@ -225,7 +266,7 @@
             const row1 = document.createElement('div');
             row1.className = 'row g-2 mb-2';
 
-            function makeInputCol(colClass, labelText, requiredStar, maxLength, placeholder) {
+            function makeInputCol(colClass, labelText, requiredStar, maxLength, placeholder, inputType) {
                 const col = document.createElement('div');
                 col.className = colClass;
                 const lbl = document.createElement('label');
@@ -238,22 +279,62 @@
                     lbl.appendChild(star);
                 }
                 const inp = document.createElement('input');
-                inp.type = 'text';
+                inp.type = inputType || 'text';
                 inp.className = 'form-control form-control-sm';
                 if (maxLength) inp.maxLength = maxLength;
                 if (placeholder) inp.placeholder = placeholder;
+                if (inp.type === 'number') {
+                    inp.min = '1900';
+                    inp.max = '2100';
+                }
                 col.appendChild(lbl);
                 col.appendChild(inp);
                 return { col: col, input: inp };
             }
 
-            const nameField = makeInputCol('col-12 col-md-4', 'HỌ VÀ TÊN', true, 120, 'Nhập họ tên khách...');
-            const sdtField = makeInputCol('col-6 col-md-4', 'SỐ ĐIỆN THOẠI', false, 20, '');
-            const cccdField = makeInputCol('col-6 col-md-4', 'SỐ CCCD / GIẤY TỜ', false, 30, '');
+            function makeGenderCol(colClass) {
+                const col = document.createElement('div');
+                col.className = colClass;
+                const lbl = document.createElement('label');
+                lbl.className = 'form-label small fw-bold text-secondary mb-1';
+                lbl.textContent = 'GIỚI TÍNH';
+                const sel = document.createElement('select');
+                sel.className = 'form-select form-select-sm';
+                [
+                    { value: '', text: '-- Chọn --' },
+                    { value: '1', text: 'Nam' },
+                    { value: '2', text: 'Nữ' },
+                    { value: '0', text: 'Khác' }
+                ].forEach(function (item) {
+                    const o = document.createElement('option');
+                    o.value = item.value;
+                    o.textContent = item.text;
+                    sel.appendChild(o);
+                });
+                col.appendChild(lbl);
+                col.appendChild(sel);
+                return { col: col, select: sel };
+            }
+
+            const nameField = makeInputCol('col-12 col-md-6', 'HỌ VÀ TÊN', true, 120, 'Nhập họ tên khách...');
+            const genderField = makeGenderCol('col-6 col-md-3');
+            const birthYearField = makeInputCol('col-6 col-md-3', 'NĂM SINH', false, null, 'VD: 1995', 'number');
+            const ngaySinhHiddenEl = document.createElement('input');
+            ngaySinhHiddenEl.type = 'hidden';
+            birthYearField.col.appendChild(ngaySinhHiddenEl);
+
             row1.appendChild(nameField.col);
-            row1.appendChild(sdtField.col);
-            row1.appendChild(cccdField.col);
+            row1.appendChild(genderField.col);
+            row1.appendChild(birthYearField.col);
             manualBox.appendChild(row1);
+
+            const rowContact = document.createElement('div');
+            rowContact.className = 'row g-2 mb-2';
+            const sdtField = makeInputCol('col-6', 'SỐ ĐIỆN THOẠI', false, 20, '');
+            const cccdField = makeInputCol('col-6', 'SỐ CCCD / GIẤY TỜ', false, 30, '');
+            rowContact.appendChild(sdtField.col);
+            rowContact.appendChild(cccdField.col);
+            manualBox.appendChild(rowContact);
 
             const row2 = document.createElement('div');
             row2.className = 'row g-2';
@@ -285,6 +366,9 @@
             guest.selectEl = selectEl;
             guest.manualBox = manualBox;
             guest.hoTenEl = nameField.input;
+            guest.gioiTinhEl = genderField.select;
+            guest.namSinhEl = birthYearField.input;
+            guest.ngaySinhEl = ngaySinhHiddenEl;
             guest.sdtEl = sdtField.input;
             guest.cccdEl = cccdField.input;
             guest.fileTruocEl = fTruoc.input;
@@ -295,12 +379,23 @@
                 if (guest.khachHangId) {
                     const opt = selectEl.options[selectEl.selectedIndex];
                     guest.displayName = opt ? opt.textContent : 'Khách có sẵn';
+                    guest.selectedGioiTinh = (opt && opt.dataset && opt.dataset.gioitinh) ? opt.dataset.gioitinh : '';
+                    guest.selectedNamSinh = (opt && opt.dataset && opt.dataset.namsinh) ? opt.dataset.namsinh : '';
+                    guest.selectedSdt = (opt && opt.dataset && opt.dataset.sdt) ? opt.dataset.sdt : '';
+                    guest.selectedCccd = (opt && opt.dataset && opt.dataset.cccd) ? opt.dataset.cccd : '';
                     manualBox.classList.add('d-none');
                 } else {
                     guest.displayName = '';
+                    guest.selectedGioiTinh = '';
+                    guest.selectedNamSinh = '';
+                    guest.selectedSdt = '';
+                    guest.selectedCccd = '';
                     manualBox.classList.remove('d-none');
                 }
                 guest.hoTen = guest.khachHangId ? '' : nameField.input.value.trim();
+                guest.gioiTinh = guest.khachHangId ? '' : (genderField.select.value || '');
+                guest.namSinh = guest.khachHangId ? '' : birthYearField.input.value.trim();
+                guest.ngaySinh = guest.khachHangId ? '' : (ngaySinhHiddenEl.value || '');
                 guest.soDienThoai = guest.khachHangId ? '' : sdtField.input.value.trim();
                 guest.soGiayTo = guest.khachHangId ? '' : cccdField.input.value.trim();
                 guest.fileTruoc = (!guest.khachHangId && fTruoc.input.files && fTruoc.input.files[0]) || null;
@@ -311,6 +406,8 @@
 
             selectEl.addEventListener('change', onFieldChanged);
             nameField.input.addEventListener('input', onFieldChanged);
+            genderField.select.addEventListener('change', onFieldChanged);
+            birthYearField.input.addEventListener('input', onFieldChanged);
             sdtField.input.addEventListener('input', onFieldChanged);
             cccdField.input.addEventListener('input', onFieldChanged);
             fTruoc.input.addEventListener('change', onFieldChanged);
@@ -320,6 +417,9 @@
                 window.HotelCccdQr.bindGuestForm({
                     scanBtnEl: qrBtn,
                     hoTenEl: nameField.input,
+                    gioiTinhEl: genderField.select,
+                    namSinhEl: birthYearField.input,
+                    ngaySinhEl: ngaySinhHiddenEl,
                     soGiayToEl: cccdField.input,
                     fileTruocEl: fTruoc.input,
                     onBeforeFill: function () {
@@ -339,7 +439,14 @@
             const guest = {
                 khachHangId: '',
                 displayName: '',
+                selectedGioiTinh: '',
+                selectedNamSinh: '',
+                selectedSdt: '',
+                selectedCccd: '',
                 hoTen: '',
+                gioiTinh: '',
+                namSinh: '',
+                ngaySinh: '',
                 soDienThoai: '',
                 soGiayTo: '',
                 fileTruoc: null,
@@ -380,6 +487,9 @@
 
             const oldPrimaryId = primarySelectEl ? (primarySelectEl.value || '') : '';
             const oldName = primaryNameInputEl ? primaryNameInputEl.value : '';
+            const oldGioiTinh = primaryGioiTinhInputEl ? primaryGioiTinhInputEl.value : '';
+            const oldNamSinh = primaryNamSinhInputEl ? primaryNamSinhInputEl.value : '';
+            const oldNgaySinh = primaryNgaySinhInputEl ? primaryNgaySinhInputEl.value : '';
             const oldSdt = primarySdtInputEl ? primarySdtInputEl.value : '';
             const oldCccd = primaryCccdInputEl ? primaryCccdInputEl.value : '';
             const oldFileTruoc = (primaryFileTruocInputEl && primaryFileTruocInputEl.files && primaryFileTruocInputEl.files[0]) || null;
@@ -387,6 +497,9 @@
 
             const newPrimaryId = g.khachHangId || '';
             const newName = g.hoTen || '';
+            const newGioiTinh = g.gioiTinh || '';
+            const newNamSinh = g.namSinh || '';
+            const newNgaySinh = g.ngaySinh || '';
             const newSdt = g.soDienThoai || '';
             const newCccd = g.soGiayTo || '';
             const newFileTruoc = g.fileTruoc || null;
@@ -402,6 +515,9 @@
                 primarySelectEl.value = newPrimaryId;
             }
             if (primaryNameInputEl) primaryNameInputEl.value = newPrimaryId ? '' : newName;
+            if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.value = newPrimaryId ? '' : newGioiTinh;
+            if (primaryNamSinhInputEl) primaryNamSinhInputEl.value = newPrimaryId ? '' : newNamSinh;
+            if (primaryNgaySinhInputEl) primaryNgaySinhInputEl.value = newPrimaryId ? '' : newNgaySinh;
             if (primarySdtInputEl) primarySdtInputEl.value = newPrimaryId ? '' : newSdt;
             if (primaryCccdInputEl) primaryCccdInputEl.value = newPrimaryId ? '' : newCccd;
             setInputFile(primaryFileTruocInputEl, newPrimaryId ? null : newFileTruoc);
@@ -417,6 +533,9 @@
                 g.selectEl.value = oldPrimaryId;
             }
             if (g.hoTenEl) g.hoTenEl.value = oldPrimaryId ? '' : oldName;
+            if (g.gioiTinhEl) g.gioiTinhEl.value = oldPrimaryId ? '' : oldGioiTinh;
+            if (g.namSinhEl) g.namSinhEl.value = oldPrimaryId ? '' : oldNamSinh;
+            if (g.ngaySinhEl) g.ngaySinhEl.value = oldPrimaryId ? '' : oldNgaySinh;
             if (g.sdtEl) g.sdtEl.value = oldPrimaryId ? '' : oldSdt;
             if (g.cccdEl) g.cccdEl.value = oldPrimaryId ? '' : oldCccd;
             setInputFile(g.fileTruocEl, oldPrimaryId ? null : oldFileTruoc);
@@ -469,10 +588,21 @@
                     tdName.textContent = '(Đang nhập ở Khách #' + (idx + 2) + ' bên dưới)';
                 }
 
+                const tdDemo = document.createElement('td');
+                tdDemo.className = 'text-muted';
+                if (g.khachHangId) {
+                    tdDemo.textContent = formatDemoText(g.selectedGioiTinh, g.selectedNamSinh);
+                } else {
+                    tdDemo.textContent = formatDemoText(formatGioiTinhLabel(g.gioiTinh), g.namSinh);
+                }
+
                 const tdContact = document.createElement('td');
                 if (g.khachHangId) {
+                    const selParts = [];
+                    if (g.selectedSdt) selParts.push('SĐT: ' + g.selectedSdt);
+                    if (g.selectedCccd) selParts.push('CCCD: ' + g.selectedCccd);
                     tdContact.className = 'text-muted';
-                    tdContact.textContent = 'Hồ sơ có sẵn';
+                    tdContact.textContent = selParts.length > 0 ? selParts.join(' • ') : 'Hồ sơ có sẵn';
                 } else {
                     const parts = [];
                     if (g.soDienThoai) parts.push('SĐT: ' + g.soDienThoai);
@@ -529,6 +659,7 @@
 
                 tr.appendChild(tdStt);
                 tr.appendChild(tdName);
+                tr.appendChild(tdDemo);
                 tr.appendChild(tdContact);
                 tr.appendChild(tdRole);
                 tr.appendChild(tdAction);
@@ -620,6 +751,8 @@
 
         if (primarySelectEl) primarySelectEl.addEventListener('change', function () { renderPrimaryRow(); syncExistingGuestExclusion(); });
         if (primaryNameInputEl) primaryNameInputEl.addEventListener('input', renderPrimaryRow);
+        if (primaryGioiTinhInputEl) primaryGioiTinhInputEl.addEventListener('change', renderPrimaryRow);
+        if (primaryNamSinhInputEl) primaryNamSinhInputEl.addEventListener('input', renderPrimaryRow);
         if (primarySdtInputEl) primarySdtInputEl.addEventListener('input', renderPrimaryRow);
         if (primaryCccdInputEl) primaryCccdInputEl.addEventListener('input', renderPrimaryRow);
         if (primaryFileTruocInputEl) primaryFileTruocInputEl.addEventListener('change', renderPrimaryRow);
@@ -699,6 +832,9 @@
                     const p = 'KhachDiCung[' + i + ']';
                     if (g.khachHangId) fd.append(p + '.KhachHangId', g.khachHangId);
                     if (g.hoTen) fd.append(p + '.HoTen', g.hoTen);
+                    if (g.gioiTinh !== '' && g.gioiTinh !== undefined && g.gioiTinh !== null) fd.append(p + '.GioiTinh', g.gioiTinh);
+                    if (g.namSinh) fd.append(p + '.NamSinh', g.namSinh);
+                    if (g.ngaySinh) fd.append(p + '.NgaySinh', g.ngaySinh);
                     if (g.soDienThoai) fd.append(p + '.SoDienThoai', g.soDienThoai);
                     if (g.soGiayTo) fd.append(p + '.SoGiayTo', g.soGiayTo);
                     if (g.fileTruoc) fd.append(p + '.FileCccdMatTruoc', g.fileTruoc, g.fileTruoc.name);

@@ -7,20 +7,20 @@ using Microsoft.Data.SqlClient;
 
 namespace Hotel.Data.Repositories;
 
-public sealed class FolioRepository : SharedFunctions, IFolioRepository
+public sealed class PhieuTinhTienRepository : SharedFunctions, IPhieuTinhTienRepository
 {
     private readonly DbHelper _dbHelper;
-    private readonly ILogger<FolioRepository> _logger;
+    private readonly ILogger<PhieuTinhTienRepository> _logger;
 
-    public FolioRepository(DbHelper dbHelper, ILogger<FolioRepository> logger)
+    public PhieuTinhTienRepository(DbHelper dbHelper, ILogger<PhieuTinhTienRepository> logger)
     {
         _dbHelper = dbHelper;
         _logger = logger;
     }
 
-    #region Folio
+    #region PhieuTinhTien
 
-    public async Task<Folio?> GetItemFolioAsync(
+    public async Task<PhieuTinhTien?> GetItemPhieuTinhTienAsync(
         Guid keyId,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
@@ -30,7 +30,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
 
         const string sql = """
             SELECT *
-            FROM [TC].[GetItemFolio](@Key);
+            FROM [TC].[GetItemPhieuTinhTien](@Key);
             """;
 
         var conn = (SqlConnection?)(connection ?? _dbHelper.GetConnection());
@@ -49,44 +49,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             if (!await reader.ReadAsync(cancellationToken))
                 return null;
 
-            return new Folio
-            {
-                FolioId = HasColumn(reader, "FolioId") && reader["FolioId"] != DBNull.Value
-                    ? (reader["FolioId"] is Guid g ? g : Guid.Parse(reader["FolioId"].ToString()!))
-                    : null,
-                LuuTruId = HasColumn(reader, "LuuTruId") && reader["LuuTruId"] != DBNull.Value
-                    ? (reader["LuuTruId"] is Guid lt ? lt : Guid.Parse(reader["LuuTruId"].ToString()!))
-                    : null,
-                PhongId = HasColumn(reader, "PhongId") && reader["PhongId"] != DBNull.Value
-                    ? (reader["PhongId"] is Guid p ? p : Guid.Parse(reader["PhongId"].ToString()!))
-                    : null,
-                SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
-                    ? reader["SoPhong"].ToString()
-                    : null,
-                Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
-                    ? Convert.ToInt32(reader["Tang"])
-                    : null,
-                TenKhachHang = HasColumn(reader, "TenKhachHang") && reader["TenKhachHang"] != DBNull.Value
-                    ? reader["TenKhachHang"].ToString()
-                    : null,
-                CoXuatHoaDon = HasColumn(reader, "CoXuatHoaDon") && reader["CoXuatHoaDon"] != DBNull.Value
-                    && Convert.ToBoolean(reader["CoXuatHoaDon"]),
-                NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
-                    ? Convert.ToDateTime(reader["NgayNghiepVu"])
-                    : null,
-                TrangThai = HasColumn(reader, "TrangThai") && reader["TrangThai"] != DBNull.Value
-                    ? Convert.ToInt32(reader["TrangThai"])
-                    : null,
-                GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
-                    ? reader["GhiChu"].ToString()
-                    : null,
-                TongChiPhi = HasColumn(reader, "TongChiPhi") && reader["TongChiPhi"] != DBNull.Value
-                    ? Convert.ToDecimal(reader["TongChiPhi"])
-                    : 0m,
-                TongDaThu = HasColumn(reader, "TongDaThu") && reader["TongDaThu"] != DBNull.Value
-                    ? Convert.ToDecimal(reader["TongDaThu"])
-                    : 0m
-            };
+            return ReadPhieuTinhTien(reader);
         }
         finally
         {
@@ -94,7 +57,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
         }
     }
 
-    public async Task<IReadOnlyList<Folio>> GetListFolioAsync(
+    public async Task<IReadOnlyList<PhieuTinhTien>> GetListPhieuTinhTienAsync(
         DateTime? ngayNghiepVu = null,
         int? trangThai = null,
         DbTransaction? transaction = null,
@@ -103,7 +66,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
     {
         const string sql = """
             SELECT *
-            FROM [TC].[GetListFolio](@NgayNghiepVu, @TrangThai)
+            FROM [TC].[GetListPhieuTinhTien](@NgayNghiepVu, @TrangThai)
             ORDER BY [NgayNghiepVu] DESC, [Tang], [SoPhong];
             """;
 
@@ -120,48 +83,11 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             AddParam(cmd, "@NgayNghiepVu", SqlDbType.Date, ngayNghiepVu?.Date);
             AddParam(cmd, "@TrangThai", SqlDbType.Int, trangThai);
 
-            var list = new List<Folio>();
+            var list = new List<PhieuTinhTien>();
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
-                list.Add(new Folio
-                {
-                    FolioId = HasColumn(reader, "FolioId") && reader["FolioId"] != DBNull.Value
-                        ? (reader["FolioId"] is Guid g ? g : Guid.Parse(reader["FolioId"].ToString()!))
-                        : null,
-                    LuuTruId = HasColumn(reader, "LuuTruId") && reader["LuuTruId"] != DBNull.Value
-                        ? (reader["LuuTruId"] is Guid lt ? lt : Guid.Parse(reader["LuuTruId"].ToString()!))
-                        : null,
-                    PhongId = HasColumn(reader, "PhongId") && reader["PhongId"] != DBNull.Value
-                        ? (reader["PhongId"] is Guid p ? p : Guid.Parse(reader["PhongId"].ToString()!))
-                        : null,
-                    SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
-                        ? reader["SoPhong"].ToString()
-                        : null,
-                    Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
-                        ? Convert.ToInt32(reader["Tang"])
-                        : null,
-                    TenKhachHang = HasColumn(reader, "TenKhachHang") && reader["TenKhachHang"] != DBNull.Value
-                        ? reader["TenKhachHang"].ToString()
-                        : null,
-                    CoXuatHoaDon = HasColumn(reader, "CoXuatHoaDon") && reader["CoXuatHoaDon"] != DBNull.Value
-                        && Convert.ToBoolean(reader["CoXuatHoaDon"]),
-                    NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
-                        ? Convert.ToDateTime(reader["NgayNghiepVu"])
-                        : null,
-                    TrangThai = HasColumn(reader, "TrangThai") && reader["TrangThai"] != DBNull.Value
-                        ? Convert.ToInt32(reader["TrangThai"])
-                        : null,
-                    GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
-                        ? reader["GhiChu"].ToString()
-                        : null,
-                    TongChiPhi = HasColumn(reader, "TongChiPhi") && reader["TongChiPhi"] != DBNull.Value
-                        ? Convert.ToDecimal(reader["TongChiPhi"])
-                        : 0m,
-                    TongDaThu = HasColumn(reader, "TongDaThu") && reader["TongDaThu"] != DBNull.Value
-                        ? Convert.ToDecimal(reader["TongDaThu"])
-                        : 0m
-                });
+                list.Add(ReadPhieuTinhTien(reader));
             }
 
             return list;
@@ -172,22 +98,22 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
         }
     }
 
-    public Task<Result<Guid>> CreateItemFolioAsync(
-        Folio item,
+    public Task<Result<Guid>> CreateItemPhieuTinhTienAsync(
+        PhieuTinhTien item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default)
     {
         if (item is null)
-            return Task.FromResult(Result<Guid>.Fail(400, "Dữ liệu Folio không hợp lệ."));
+            return Task.FromResult(Result<Guid>.Fail(400, "Dữ liệu phiếu tính tiền không hợp lệ."));
 
         var currentUser = !string.IsNullOrWhiteSpace(item.CurrentUser) ? item.CurrentUser.Trim() : "system";
-        var id = item.FolioId is null || item.FolioId == Guid.Empty ? Guid.NewGuid() : item.FolioId.Value;
+        var id = item.PhieuTinhTienId is null || item.PhieuTinhTienId == Guid.Empty ? Guid.NewGuid() : item.PhieuTinhTienId.Value;
 
         return ExecuteStoredProcedureWithIdAsync(
             _dbHelper,
-            "[TC].[CreateItemFolio]",
-            "@FolioId",
+            "[TC].[CreateItemPhieuTinhTien]",
+            "@PhieuTinhTienId",
             id,
             cmd =>
             {
@@ -199,27 +125,27 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             transaction,
             connection,
             _logger,
-            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi tạo Folio.",
+            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi tạo phiếu tính tiền.",
             cancellationToken: cancellationToken);
     }
 
-    public Task<Result> UpdateItemFolioAsync(
-        Folio item,
+    public Task<Result> UpdateItemPhieuTinhTienAsync(
+        PhieuTinhTien item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default)
     {
-        if (item is null || item.FolioId is null || item.FolioId == Guid.Empty)
-            return Task.FromResult(Result.Fail(400, "Mã Folio không hợp lệ."));
+        if (item is null || item.PhieuTinhTienId is null || item.PhieuTinhTienId == Guid.Empty)
+            return Task.FromResult(Result.Fail(400, "Mã phiếu tính tiền không hợp lệ."));
 
         var currentUser = !string.IsNullOrWhiteSpace(item.CurrentUser) ? item.CurrentUser.Trim() : "system";
 
         return ExecuteStoredProcedureAsync(
             _dbHelper,
-            "[TC].[UpdateItemFolio]",
+            "[TC].[UpdateItemPhieuTinhTien]",
             cmd =>
             {
-                AddParam(cmd, "@FolioId", SqlDbType.UniqueIdentifier, item.FolioId.Value);
+                AddParam(cmd, "@PhieuTinhTienId", SqlDbType.UniqueIdentifier, item.PhieuTinhTienId.Value);
                 AddParam(cmd, "@TrangThai", SqlDbType.Int, item.TrangThai);
                 AddParam(cmd, "@GhiChu", SqlDbType.NVarChar, item.GhiChu?.Trim(), 500);
                 AddParam(cmd, "@CurrentUser", SqlDbType.NVarChar, currentUser, 50);
@@ -227,15 +153,54 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             transaction,
             connection,
             _logger,
-            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi cập nhật Folio.",
+            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi cập nhật phiếu tính tiền.",
             cancellationToken: cancellationToken);
     }
 
+    private static PhieuTinhTien ReadPhieuTinhTien(SqlDataReader reader) => new()
+    {
+        PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
+            ? (reader["PhieuTinhTienId"] is Guid g ? g : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
+            : null,
+        LuuTruId = HasColumn(reader, "LuuTruId") && reader["LuuTruId"] != DBNull.Value
+            ? (reader["LuuTruId"] is Guid lt ? lt : Guid.Parse(reader["LuuTruId"].ToString()!))
+            : null,
+        PhongId = HasColumn(reader, "PhongId") && reader["PhongId"] != DBNull.Value
+            ? (reader["PhongId"] is Guid p ? p : Guid.Parse(reader["PhongId"].ToString()!))
+            : null,
+        SoPhong = HasColumn(reader, "SoPhong") && reader["SoPhong"] != DBNull.Value
+            ? reader["SoPhong"].ToString()
+            : null,
+        Tang = HasColumn(reader, "Tang") && reader["Tang"] != DBNull.Value
+            ? Convert.ToInt32(reader["Tang"])
+            : null,
+        TenKhachHang = HasColumn(reader, "TenKhachHang") && reader["TenKhachHang"] != DBNull.Value
+            ? reader["TenKhachHang"].ToString()
+            : null,
+        CoXuatHoaDon = HasColumn(reader, "CoXuatHoaDon") && reader["CoXuatHoaDon"] != DBNull.Value
+            && Convert.ToBoolean(reader["CoXuatHoaDon"]),
+        NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
+            ? Convert.ToDateTime(reader["NgayNghiepVu"])
+            : null,
+        TrangThai = HasColumn(reader, "TrangThai") && reader["TrangThai"] != DBNull.Value
+            ? Convert.ToInt32(reader["TrangThai"])
+            : null,
+        GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
+            ? reader["GhiChu"].ToString()
+            : null,
+        TongChiPhi = HasColumn(reader, "TongChiPhi") && reader["TongChiPhi"] != DBNull.Value
+            ? Convert.ToDecimal(reader["TongChiPhi"])
+            : 0m,
+        TongDaThu = HasColumn(reader, "TongDaThu") && reader["TongDaThu"] != DBNull.Value
+            ? Convert.ToDecimal(reader["TongDaThu"])
+            : 0m
+    };
+
     #endregion
 
-    #region ChiTietFolio
+    #region ChiTietPhieuTinhTien
 
-    public async Task<ChiTietFolio?> GetItemChiTietFolioAsync(
+    public async Task<ChiTietPhieuTinhTien?> GetItemChiTietPhieuTinhTienAsync(
         Guid keyId,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
@@ -245,7 +210,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
 
         const string sql = """
             SELECT *
-            FROM [TC].[GetItemChiTietFolio](@Key);
+            FROM [TC].[GetItemChiTietPhieuTinhTien](@Key);
             """;
 
         var conn = (SqlConnection?)(connection ?? _dbHelper.GetConnection());
@@ -264,54 +229,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             if (!await reader.ReadAsync(cancellationToken))
                 return null;
 
-            return new ChiTietFolio
-            {
-                ChiTietFolioId = HasColumn(reader, "ChiTietFolioId") && reader["ChiTietFolioId"] != DBNull.Value
-                    ? (reader["ChiTietFolioId"] is Guid g ? g : Guid.Parse(reader["ChiTietFolioId"].ToString()!))
-                    : null,
-                FolioId = HasColumn(reader, "FolioId") && reader["FolioId"] != DBNull.Value
-                    ? (reader["FolioId"] is Guid f ? f : Guid.Parse(reader["FolioId"].ToString()!))
-                    : null,
-                LoaiDong = HasColumn(reader, "LoaiDong") && reader["LoaiDong"] != DBNull.Value
-                    ? Convert.ToInt32(reader["LoaiDong"])
-                    : null,
-                DichVuId = HasColumn(reader, "DichVuId") && reader["DichVuId"] != DBNull.Value
-                    ? (reader["DichVuId"] is Guid dv ? dv : Guid.Parse(reader["DichVuId"].ToString()!))
-                    : null,
-                TenDichVu = HasColumn(reader, "TenDichVu") && reader["TenDichVu"] != DBNull.Value
-                    ? reader["TenDichVu"].ToString()
-                    : null,
-                DonViTinh = HasColumn(reader, "DonViTinh") && reader["DonViTinh"] != DBNull.Value
-                    ? reader["DonViTinh"].ToString()
-                    : null,
-                NhomDichVu = HasColumn(reader, "NhomDichVu") && reader["NhomDichVu"] != DBNull.Value
-                    ? Convert.ToInt32(reader["NhomDichVu"])
-                    : null,
-                DienGiai = HasColumn(reader, "DienGiai") && reader["DienGiai"] != DBNull.Value
-                    ? reader["DienGiai"].ToString()
-                    : null,
-                SoLuong = HasColumn(reader, "SoLuong") && reader["SoLuong"] != DBNull.Value
-                    ? Convert.ToDecimal(reader["SoLuong"])
-                    : null,
-                DonGia = HasColumn(reader, "DonGia") && reader["DonGia"] != DBNull.Value
-                    ? Convert.ToDecimal(reader["DonGia"])
-                    : null,
-                ThanhTien = HasColumn(reader, "ThanhTien") && reader["ThanhTien"] != DBNull.Value
-                    ? Convert.ToDecimal(reader["ThanhTien"])
-                    : null,
-                LyDoDieuChinh = HasColumn(reader, "LyDoDieuChinh") && reader["LyDoDieuChinh"] != DBNull.Value
-                    ? reader["LyDoDieuChinh"].ToString()
-                    : null,
-                NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
-                    ? Convert.ToDateTime(reader["NgayNghiepVu"])
-                    : null,
-                CreateBy = HasColumn(reader, "CreateBy") && reader["CreateBy"] != DBNull.Value
-                    ? reader["CreateBy"].ToString()
-                    : null,
-                CreateDate = HasColumn(reader, "CreateDate") && reader["CreateDate"] != DBNull.Value
-                    ? Convert.ToDateTime(reader["CreateDate"])
-                    : null
-            };
+            return ReadChiTietPhieuTinhTien(reader);
         }
         finally
         {
@@ -319,15 +237,15 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
         }
     }
 
-    public async Task<IReadOnlyList<ChiTietFolio>> GetListChiTietFolioAsync(
-        Guid? folioId = null,
+    public async Task<IReadOnlyList<ChiTietPhieuTinhTien>> GetListChiTietPhieuTinhTienAsync(
+        Guid? phieuTinhTienId = null,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default)
     {
         const string sql = """
             SELECT *
-            FROM [TC].[GetListChiTietFolio](@FolioId)
+            FROM [TC].[GetListChiTietPhieuTinhTien](@PhieuTinhTienId)
             ORDER BY [CreateDate] ASC;
             """;
 
@@ -341,60 +259,13 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
                 await conn.OpenAsync(cancellationToken);
 
             await using var cmd = new SqlCommand(sql, conn, (SqlTransaction?)transaction);
-            AddParam(cmd, "@FolioId", SqlDbType.UniqueIdentifier, folioId);
+            AddParam(cmd, "@PhieuTinhTienId", SqlDbType.UniqueIdentifier, phieuTinhTienId);
 
-            var list = new List<ChiTietFolio>();
+            var list = new List<ChiTietPhieuTinhTien>();
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
             {
-                list.Add(new ChiTietFolio
-                {
-                    ChiTietFolioId = HasColumn(reader, "ChiTietFolioId") && reader["ChiTietFolioId"] != DBNull.Value
-                        ? (reader["ChiTietFolioId"] is Guid g ? g : Guid.Parse(reader["ChiTietFolioId"].ToString()!))
-                        : null,
-                    FolioId = HasColumn(reader, "FolioId") && reader["FolioId"] != DBNull.Value
-                        ? (reader["FolioId"] is Guid f ? f : Guid.Parse(reader["FolioId"].ToString()!))
-                        : null,
-                    LoaiDong = HasColumn(reader, "LoaiDong") && reader["LoaiDong"] != DBNull.Value
-                        ? Convert.ToInt32(reader["LoaiDong"])
-                        : null,
-                    DichVuId = HasColumn(reader, "DichVuId") && reader["DichVuId"] != DBNull.Value
-                        ? (reader["DichVuId"] is Guid dv ? dv : Guid.Parse(reader["DichVuId"].ToString()!))
-                        : null,
-                    TenDichVu = HasColumn(reader, "TenDichVu") && reader["TenDichVu"] != DBNull.Value
-                        ? reader["TenDichVu"].ToString()
-                        : null,
-                    DonViTinh = HasColumn(reader, "DonViTinh") && reader["DonViTinh"] != DBNull.Value
-                        ? reader["DonViTinh"].ToString()
-                        : null,
-                    NhomDichVu = HasColumn(reader, "NhomDichVu") && reader["NhomDichVu"] != DBNull.Value
-                        ? Convert.ToInt32(reader["NhomDichVu"])
-                        : null,
-                    DienGiai = HasColumn(reader, "DienGiai") && reader["DienGiai"] != DBNull.Value
-                        ? reader["DienGiai"].ToString()
-                        : null,
-                    SoLuong = HasColumn(reader, "SoLuong") && reader["SoLuong"] != DBNull.Value
-                        ? Convert.ToDecimal(reader["SoLuong"])
-                        : null,
-                    DonGia = HasColumn(reader, "DonGia") && reader["DonGia"] != DBNull.Value
-                        ? Convert.ToDecimal(reader["DonGia"])
-                        : null,
-                    ThanhTien = HasColumn(reader, "ThanhTien") && reader["ThanhTien"] != DBNull.Value
-                        ? Convert.ToDecimal(reader["ThanhTien"])
-                        : null,
-                    LyDoDieuChinh = HasColumn(reader, "LyDoDieuChinh") && reader["LyDoDieuChinh"] != DBNull.Value
-                        ? reader["LyDoDieuChinh"].ToString()
-                        : null,
-                    NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
-                        ? Convert.ToDateTime(reader["NgayNghiepVu"])
-                        : null,
-                    CreateBy = HasColumn(reader, "CreateBy") && reader["CreateBy"] != DBNull.Value
-                        ? reader["CreateBy"].ToString()
-                        : null,
-                    CreateDate = HasColumn(reader, "CreateDate") && reader["CreateDate"] != DBNull.Value
-                        ? Convert.ToDateTime(reader["CreateDate"])
-                        : null
-                });
+                list.Add(ReadChiTietPhieuTinhTien(reader));
             }
 
             return list;
@@ -405,26 +276,28 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
         }
     }
 
-    public Task<Result<Guid>> CreateItemChiTietFolioAsync(
-        ChiTietFolio item,
+    public Task<Result<Guid>> CreateItemChiTietPhieuTinhTienAsync(
+        ChiTietPhieuTinhTien item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default)
     {
         if (item is null)
-            return Task.FromResult(Result<Guid>.Fail(400, "Dữ liệu chi tiết Folio không hợp lệ."));
+            return Task.FromResult(Result<Guid>.Fail(400, "Dữ liệu chi tiết phiếu tính tiền không hợp lệ."));
 
         var currentUser = !string.IsNullOrWhiteSpace(item.CurrentUser) ? item.CurrentUser.Trim() : "system";
-        var id = item.ChiTietFolioId is null || item.ChiTietFolioId == Guid.Empty ? Guid.NewGuid() : item.ChiTietFolioId.Value;
+        var id = item.ChiTietPhieuTinhTienId is null || item.ChiTietPhieuTinhTienId == Guid.Empty
+            ? Guid.NewGuid()
+            : item.ChiTietPhieuTinhTienId.Value;
 
         return ExecuteStoredProcedureWithIdAsync(
             _dbHelper,
-            "[TC].[CreateItemChiTietFolio]",
-            "@ChiTietFolioId",
+            "[TC].[CreateItemChiTietPhieuTinhTien]",
+            "@ChiTietPhieuTinhTienId",
             id,
             cmd =>
             {
-                AddParam(cmd, "@FolioId", SqlDbType.UniqueIdentifier, item.FolioId);
+                AddParam(cmd, "@PhieuTinhTienId", SqlDbType.UniqueIdentifier, item.PhieuTinhTienId);
                 AddParam(cmd, "@LoaiDong", SqlDbType.Int, item.LoaiDong);
                 AddParam(cmd, "@DichVuId", SqlDbType.UniqueIdentifier, item.DichVuId);
                 AddParam(cmd, "@DienGiai", SqlDbType.NVarChar, item.DienGiai?.Trim(), 200);
@@ -437,27 +310,27 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             transaction,
             connection,
             _logger,
-            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi ghi chi tiết Folio.",
+            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi ghi chi tiết phiếu tính tiền.",
             cancellationToken: cancellationToken);
     }
 
-    public Task<Result> UpdateItemChiTietFolioAsync(
-        ChiTietFolio item,
+    public Task<Result> UpdateItemChiTietPhieuTinhTienAsync(
+        ChiTietPhieuTinhTien item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default)
     {
-        if (item is null || item.ChiTietFolioId is null || item.ChiTietFolioId == Guid.Empty)
-            return Task.FromResult(Result.Fail(400, "Mã dòng chi tiết Folio không hợp lệ."));
+        if (item is null || item.ChiTietPhieuTinhTienId is null || item.ChiTietPhieuTinhTienId == Guid.Empty)
+            return Task.FromResult(Result.Fail(400, "Mã dòng chi tiết phiếu tính tiền không hợp lệ."));
 
         var currentUser = !string.IsNullOrWhiteSpace(item.CurrentUser) ? item.CurrentUser.Trim() : "system";
 
         return ExecuteStoredProcedureAsync(
             _dbHelper,
-            "[TC].[UpdateItemChiTietFolio]",
+            "[TC].[UpdateItemChiTietPhieuTinhTien]",
             cmd =>
             {
-                AddParam(cmd, "@ChiTietFolioId", SqlDbType.UniqueIdentifier, item.ChiTietFolioId.Value);
+                AddParam(cmd, "@ChiTietPhieuTinhTienId", SqlDbType.UniqueIdentifier, item.ChiTietPhieuTinhTienId.Value);
                 AddParam(cmd, "@DienGiai", SqlDbType.NVarChar, item.DienGiai?.Trim(), 200);
                 AddParam(cmd, "@SoLuong", SqlDbType.Decimal, item.SoLuong);
                 AddParam(cmd, "@DonGia", SqlDbType.Decimal, item.DonGia);
@@ -467,43 +340,92 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             transaction,
             connection,
             _logger,
-            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi cập nhật chi tiết Folio.",
+            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi cập nhật chi tiết phiếu tính tiền.",
             cancellationToken: cancellationToken);
     }
 
-    public Task<Result> DeleteItemChiTietFolioAsync(
-        Guid chiTietFolioId,
+    public Task<Result> DeleteItemChiTietPhieuTinhTienAsync(
+        Guid chiTietPhieuTinhTienId,
         string currentUser,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default)
     {
-        if (chiTietFolioId == Guid.Empty)
-            return Task.FromResult(Result.Fail(400, "Mã dòng chi tiết Folio không hợp lệ."));
+        if (chiTietPhieuTinhTienId == Guid.Empty)
+            return Task.FromResult(Result.Fail(400, "Mã dòng chi tiết phiếu tính tiền không hợp lệ."));
 
         var user = !string.IsNullOrWhiteSpace(currentUser) ? currentUser.Trim() : "system";
 
         return ExecuteStoredProcedureAsync(
             _dbHelper,
-            "[TC].[DeleteItemChiTietFolio]",
+            "[TC].[DeleteItemChiTietPhieuTinhTien]",
             cmd =>
             {
-                AddParam(cmd, "@ChiTietFolioId", SqlDbType.UniqueIdentifier, chiTietFolioId);
+                AddParam(cmd, "@ChiTietPhieuTinhTienId", SqlDbType.UniqueIdentifier, chiTietPhieuTinhTienId);
                 AddParam(cmd, "@CurrentUser", SqlDbType.NVarChar, user, 50);
             },
             transaction,
             connection,
             _logger,
-            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi xóa chi tiết Folio.",
+            defaultErrorMessage: "Lỗi cơ sở dữ liệu khi xóa chi tiết phiếu tính tiền.",
             cancellationToken: cancellationToken);
     }
+
+    private static ChiTietPhieuTinhTien ReadChiTietPhieuTinhTien(SqlDataReader reader) => new()
+    {
+        ChiTietPhieuTinhTienId = HasColumn(reader, "ChiTietPhieuTinhTienId") && reader["ChiTietPhieuTinhTienId"] != DBNull.Value
+            ? (reader["ChiTietPhieuTinhTienId"] is Guid g ? g : Guid.Parse(reader["ChiTietPhieuTinhTienId"].ToString()!))
+            : null,
+        PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
+            ? (reader["PhieuTinhTienId"] is Guid p ? p : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
+            : null,
+        LoaiDong = HasColumn(reader, "LoaiDong") && reader["LoaiDong"] != DBNull.Value
+            ? Convert.ToInt32(reader["LoaiDong"])
+            : null,
+        DichVuId = HasColumn(reader, "DichVuId") && reader["DichVuId"] != DBNull.Value
+            ? (reader["DichVuId"] is Guid dv ? dv : Guid.Parse(reader["DichVuId"].ToString()!))
+            : null,
+        TenDichVu = HasColumn(reader, "TenDichVu") && reader["TenDichVu"] != DBNull.Value
+            ? reader["TenDichVu"].ToString()
+            : null,
+        DonViTinh = HasColumn(reader, "DonViTinh") && reader["DonViTinh"] != DBNull.Value
+            ? reader["DonViTinh"].ToString()
+            : null,
+        NhomDichVu = HasColumn(reader, "NhomDichVu") && reader["NhomDichVu"] != DBNull.Value
+            ? Convert.ToInt32(reader["NhomDichVu"])
+            : null,
+        DienGiai = HasColumn(reader, "DienGiai") && reader["DienGiai"] != DBNull.Value
+            ? reader["DienGiai"].ToString()
+            : null,
+        SoLuong = HasColumn(reader, "SoLuong") && reader["SoLuong"] != DBNull.Value
+            ? Convert.ToDecimal(reader["SoLuong"])
+            : null,
+        DonGia = HasColumn(reader, "DonGia") && reader["DonGia"] != DBNull.Value
+            ? Convert.ToDecimal(reader["DonGia"])
+            : null,
+        ThanhTien = HasColumn(reader, "ThanhTien") && reader["ThanhTien"] != DBNull.Value
+            ? Convert.ToDecimal(reader["ThanhTien"])
+            : null,
+        LyDoDieuChinh = HasColumn(reader, "LyDoDieuChinh") && reader["LyDoDieuChinh"] != DBNull.Value
+            ? reader["LyDoDieuChinh"].ToString()
+            : null,
+        NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
+            ? Convert.ToDateTime(reader["NgayNghiepVu"])
+            : null,
+        CreateBy = HasColumn(reader, "CreateBy") && reader["CreateBy"] != DBNull.Value
+            ? reader["CreateBy"].ToString()
+            : null,
+        CreateDate = HasColumn(reader, "CreateDate") && reader["CreateDate"] != DBNull.Value
+            ? Convert.ToDateTime(reader["CreateDate"])
+            : null
+    };
 
     #endregion
 
     #region ThanhToan
 
     public async Task<IReadOnlyList<ThanhToan>> GetListThanhToanAsync(
-        Guid? folioId = null,
+        Guid? phieuTinhTienId = null,
         Guid? datPhongId = null,
         Guid? caThuNganId = null,
         DbTransaction? transaction = null,
@@ -512,7 +434,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
     {
         const string sql = """
             SELECT *
-            FROM [TC].[GetListThanhToan](@FolioId, @DatPhongId, @CaThuNganId)
+            FROM [TC].[GetListThanhToan](@PhieuTinhTienId, @DatPhongId, @CaThuNganId)
             ORDER BY [CreateDate] DESC;
             """;
 
@@ -526,7 +448,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
                 await conn.OpenAsync(cancellationToken);
 
             await using var cmd = new SqlCommand(sql, conn, (SqlTransaction?)transaction);
-            AddParam(cmd, "@FolioId", SqlDbType.UniqueIdentifier, folioId);
+            AddParam(cmd, "@PhieuTinhTienId", SqlDbType.UniqueIdentifier, phieuTinhTienId);
             AddParam(cmd, "@DatPhongId", SqlDbType.UniqueIdentifier, datPhongId);
             AddParam(cmd, "@CaThuNganId", SqlDbType.UniqueIdentifier, caThuNganId);
 
@@ -539,8 +461,8 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
                     ThanhToanId = HasColumn(reader, "ThanhToanId") && reader["ThanhToanId"] != DBNull.Value
                         ? (reader["ThanhToanId"] is Guid g ? g : Guid.Parse(reader["ThanhToanId"].ToString()!))
                         : null,
-                    FolioId = HasColumn(reader, "FolioId") && reader["FolioId"] != DBNull.Value
-                        ? (reader["FolioId"] is Guid f ? f : Guid.Parse(reader["FolioId"].ToString()!))
+                    PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
+                        ? (reader["PhieuTinhTienId"] is Guid f ? f : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
                         : null,
                     DatPhongId = HasColumn(reader, "DatPhongId") && reader["DatPhongId"] != DBNull.Value
                         ? (reader["DatPhongId"] is Guid dp ? dp : Guid.Parse(reader["DatPhongId"].ToString()!))
@@ -560,8 +482,8 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
                     GiaoDichGocId = HasColumn(reader, "GiaoDichGocId") && reader["GiaoDichGocId"] != DBNull.Value
                         ? (reader["GiaoDichGocId"] is Guid goc ? goc : Guid.Parse(reader["GiaoDichGocId"].ToString()!))
                         : null,
-                    LyDo = HasColumn(reader, "LyDo") && reader["LyDo"] != DBNull.Value
-                        ? reader["LyDo"].ToString()
+                    GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
+                        ? reader["GhiChu"].ToString()
                         : null,
                     NgayNghiepVu = HasColumn(reader, "NgayNghiepVu") && reader["NgayNghiepVu"] != DBNull.Value
                         ? Convert.ToDateTime(reader["NgayNghiepVu"])
@@ -602,14 +524,14 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             id,
             cmd =>
             {
-                AddParam(cmd, "@FolioId", SqlDbType.UniqueIdentifier, item.FolioId);
+                AddParam(cmd, "@PhieuTinhTienId", SqlDbType.UniqueIdentifier, item.PhieuTinhTienId);
                 AddParam(cmd, "@DatPhongId", SqlDbType.UniqueIdentifier, item.DatPhongId);
                 AddParam(cmd, "@CaThuNganId", SqlDbType.UniqueIdentifier, item.CaThuNganId);
                 AddParam(cmd, "@LoaiGiaoDich", SqlDbType.Int, item.LoaiGiaoDich);
                 AddParam(cmd, "@PhuongThuc", SqlDbType.Int, item.PhuongThuc);
                 AddParam(cmd, "@SoTien", SqlDbType.Decimal, item.SoTien);
                 AddParam(cmd, "@GiaoDichGocId", SqlDbType.UniqueIdentifier, item.GiaoDichGocId);
-                AddParam(cmd, "@LyDo", SqlDbType.NVarChar, item.LyDo?.Trim(), 500);
+                AddParam(cmd, "@GhiChu", SqlDbType.NVarChar, item.GhiChu?.Trim(), 500);
                 AddParam(cmd, "@NgayNghiepVu", SqlDbType.Date, item.NgayNghiepVu?.Date);
                 AddParam(cmd, "@CurrentUser", SqlDbType.NVarChar, currentUser, 50);
             },
@@ -627,14 +549,14 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
 
     public async Task<IReadOnlyList<PhanBoCoc>> GetListPhanBoCocAsync(
         Guid? datPhongId = null,
-        Guid? folioId = null,
+        Guid? phieuTinhTienId = null,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default)
     {
         const string sql = """
             SELECT *
-            FROM [TC].[GetListPhanBoCoc](@DatPhongId, @FolioId)
+            FROM [TC].[GetListPhanBoCoc](@DatPhongId, @PhieuTinhTienId)
             ORDER BY [CreateDate] DESC;
             """;
 
@@ -649,7 +571,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
 
             await using var cmd = new SqlCommand(sql, conn, (SqlTransaction?)transaction);
             AddParam(cmd, "@DatPhongId", SqlDbType.UniqueIdentifier, datPhongId);
-            AddParam(cmd, "@FolioId", SqlDbType.UniqueIdentifier, folioId);
+            AddParam(cmd, "@PhieuTinhTienId", SqlDbType.UniqueIdentifier, phieuTinhTienId);
 
             var list = new List<PhanBoCoc>();
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -666,8 +588,8 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
                     MaDatPhong = HasColumn(reader, "MaDatPhong") && reader["MaDatPhong"] != DBNull.Value
                         ? reader["MaDatPhong"].ToString()
                         : null,
-                    FolioId = HasColumn(reader, "FolioId") && reader["FolioId"] != DBNull.Value
-                        ? (reader["FolioId"] is Guid f ? f : Guid.Parse(reader["FolioId"].ToString()!))
+                    PhieuTinhTienId = HasColumn(reader, "PhieuTinhTienId") && reader["PhieuTinhTienId"] != DBNull.Value
+                        ? (reader["PhieuTinhTienId"] is Guid f ? f : Guid.Parse(reader["PhieuTinhTienId"].ToString()!))
                         : null,
                     SoTien = HasColumn(reader, "SoTien") && reader["SoTien"] != DBNull.Value
                         ? Convert.ToDecimal(reader["SoTien"])
@@ -709,7 +631,7 @@ public sealed class FolioRepository : SharedFunctions, IFolioRepository
             cmd =>
             {
                 AddParam(cmd, "@DatPhongId", SqlDbType.UniqueIdentifier, item.DatPhongId);
-                AddParam(cmd, "@FolioId", SqlDbType.UniqueIdentifier, item.FolioId);
+                AddParam(cmd, "@PhieuTinhTienId", SqlDbType.UniqueIdentifier, item.PhieuTinhTienId);
                 AddParam(cmd, "@SoTien", SqlDbType.Decimal, item.SoTien);
                 AddParam(cmd, "@CurrentUser", SqlDbType.NVarChar, currentUser, 50);
             },

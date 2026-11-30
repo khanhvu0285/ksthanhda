@@ -1,0 +1,61 @@
+@model (string Prefix, bool IsVisible, bool RequiredWhenVisible, string? TenDonVi, string? MaSoThue, string? DiaChi, string? EmailNhan)
+@{
+    var req = Model.RequiredWhenVisible && Model.IsVisible;
+    var reqMark = Model.RequiredWhenVisible ? "*" : "";
+}
+<div id="@(Model.Prefix)InvoiceCompanyBox"
+     class="border rounded-3 p-2 bg-light mb-2 @(Model.IsVisible ? "" : "d-none")"
+     data-required-when-visible="@(Model.RequiredWhenVisible ? "true" : "false")">
+    <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="small fw-semibold text-primary">Thông tin công ty nhận hóa đơn điện tử</span>
+        <span class="text-muted" style="font-size: 0.72rem;">
+            @(Model.RequiredWhenVisible ? "Bắt buộc nhập đủ để lưu & gửi mail HĐĐT" : "Tùy chọn nhập trước khi nhận phòng")
+        </span>
+    </div>
+    <div class="row g-2">
+        <div class="col-12 col-sm-7">
+            <label class="form-label small mb-1" for="@(Model.Prefix)TenDonVi">Tên công ty <span class="text-danger">@reqMark</span></label>
+            <input type="text"
+                   name="TenDonVi"
+                   id="@(Model.Prefix)TenDonVi"
+                   value="@Model.TenDonVi"
+                   maxlength="200"
+                   class="form-control form-control-sm js-inv-field"
+                   placeholder="Công ty TNHH..."
+                   required="@(req ? "required" : null)" />
+        </div>
+        <div class="col-12 col-sm-5">
+            <label class="form-label small mb-1" for="@(Model.Prefix)MaSoThue">Mã số thuế <span class="text-danger">@reqMark</span></label>
+            <input type="text"
+                   name="MaSoThue"
+                   id="@(Model.Prefix)MaSoThue"
+                   value="@Model.MaSoThue"
+                   maxlength="30"
+                   class="form-control form-control-sm js-inv-field"
+                   placeholder="031xxxxxxx"
+                   required="@(req ? "required" : null)" />
+        </div>
+        <div class="col-12 col-sm-7">
+            <label class="form-label small mb-1" for="@(Model.Prefix)DiaChi">Địa chỉ công ty <span class="text-danger">@reqMark</span></label>
+            <input type="text"
+                   name="DiaChi"
+                   id="@(Model.Prefix)DiaChi"
+                   value="@Model.DiaChi"
+                   maxlength="300"
+                   class="form-control form-control-sm js-inv-field"
+                   placeholder="Số nhà, đường, quận/huyện, tỉnh/TP..."
+                   required="@(req ? "required" : null)" />
+        </div>
+        <div class="col-12 col-sm-5">
+            <label class="form-label small mb-1" for="@(Model.Prefix)EmailNhan">Email công ty <span class="text-danger">@reqMark</span></label>
+            <input type="email"
+                   name="EmailNhan"
+                   id="@(Model.Prefix)EmailNhan"
+                   value="@Model.EmailNhan"
+                   maxlength="150"
+                   class="form-control form-control-sm js-inv-field"
+                   placeholder="ketoan@congty.vn"
+                   required="@(req ? "required" : null)" />
+        </div>
+    </div>
+</div>

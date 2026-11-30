@@ -4,66 +4,66 @@ using Hotel.Models.Entities;
 
 namespace Hotel.Data.Repositories;
 
-public interface IFolioRepository
+public interface IPhieuTinhTienRepository
 {
-    Task<Folio?> GetItemFolioAsync(
+    Task<PhieuTinhTien?> GetItemPhieuTinhTienAsync(
         Guid keyId,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<Folio>> GetListFolioAsync(
+    Task<IReadOnlyList<PhieuTinhTien>> GetListPhieuTinhTienAsync(
         DateTime? ngayNghiepVu = null,
         int? trangThai = null,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<Result<Guid>> CreateItemFolioAsync(
-        Folio item,
+    Task<Result<Guid>> CreateItemPhieuTinhTienAsync(
+        PhieuTinhTien item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<Result> UpdateItemFolioAsync(
-        Folio item,
+    Task<Result> UpdateItemPhieuTinhTienAsync(
+        PhieuTinhTien item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<ChiTietFolio?> GetItemChiTietFolioAsync(
+    Task<ChiTietPhieuTinhTien?> GetItemChiTietPhieuTinhTienAsync(
         Guid keyId,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<ChiTietFolio>> GetListChiTietFolioAsync(
-        Guid? folioId = null,
+    Task<IReadOnlyList<ChiTietPhieuTinhTien>> GetListChiTietPhieuTinhTienAsync(
+        Guid? phieuTinhTienId = null,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<Result<Guid>> CreateItemChiTietFolioAsync(
-        ChiTietFolio item,
+    Task<Result<Guid>> CreateItemChiTietPhieuTinhTienAsync(
+        ChiTietPhieuTinhTien item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<Result> UpdateItemChiTietFolioAsync(
-        ChiTietFolio item,
+    Task<Result> UpdateItemChiTietPhieuTinhTienAsync(
+        ChiTietPhieuTinhTien item,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
-    Task<Result> DeleteItemChiTietFolioAsync(
-        Guid chiTietFolioId,
+    Task<Result> DeleteItemChiTietPhieuTinhTienAsync(
+        Guid chiTietPhieuTinhTienId,
         string currentUser,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ThanhToan>> GetListThanhToanAsync(
-        Guid? folioId = null,
+        Guid? phieuTinhTienId = null,
         Guid? datPhongId = null,
         Guid? caThuNganId = null,
         DbTransaction? transaction = null,
@@ -78,7 +78,7 @@ public interface IFolioRepository
 
     Task<IReadOnlyList<PhanBoCoc>> GetListPhanBoCocAsync(
         Guid? datPhongId = null,
-        Guid? folioId = null,
+        Guid? phieuTinhTienId = null,
         DbTransaction? transaction = null,
         DbConnection? connection = null,
         CancellationToken cancellationToken = default);

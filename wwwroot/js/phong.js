@@ -308,4 +308,363 @@
             submitModalForm(statusForm, statusError, statusSubmitBtn);
         });
     }
+
+    const psdModalEl = document.getElementById('phongStayDetailModal');
+    const psdModal = psdModalEl ? bs.Modal.getOrCreateInstance(psdModalEl) : null;
+    const psdError = document.getElementById('psdError');
+    const psdLoading = document.getElementById('psdLoading');
+    const psdContent = document.getElementById('psdContent');
+    const psdSectionSelect = document.getElementById('psdSectionSelect');
+    const psdGuestSelectWrap = document.getElementById('psdGuestSelectWrap');
+    const psdGuestSelect = document.getElementById('psdGuestSelect');
+    const psdStaySummary = document.getElementById('psdStaySummary');
+    const psdGuestsPane = document.getElementById('psdGuestsPane');
+    const psdServicesPane = document.getElementById('psdServicesPane');
+    const psdFolioLink = document.getElementById('psdFolioLink');
+    const psdCccdModalEl = document.getElementById('psdCccdModal');
+    const psdCccdModal = psdCccdModalEl ? bs.Modal.getOrCreateInstance(psdCccdModalEl) : null;
+
+    let currentStayData = null;
+
+    function fmtMoney(val) {
+        return Number(val || 0).toLocaleString('vi-VN') + ' đ';
+    }
+
+    function addSummaryRow(parent, label, value, valueClass) {
+        const row = document.createElement('div');
+        row.className = 'psd-summary-row';
+        const lbl = document.createElement('span');
+        lbl.textContent = label;
+        const val = document.createElement('strong');
+        if (valueClass) val.className = valueClass;
+        val.textContent = value || '---';
+        row.appendChild(lbl);
+        row.appendChild(val);
+        parent.appendChild(row);
+    }
+
+    function openStayCccdModal(g) {
+        if (!psdCccdModal) return;
+        setText('psdCccdName', g.hoTen || '');
+        const bust = Date.now();
+        const base = g.cccdImageUrl || '/KhachHang/AnhCccd';
+        const setupSlot = function (imgId, emptyId, ok, isFront) {
+            const img = document.getElementById(imgId);
+            const emp = document.getElementById(emptyId);
+            if (!img || !emp) return;
+            if (ok && g.khachHangId) {
+                img.src = base + '?khachHangId=' + encodeURIComponent(g.khachHangId) + '&matTruoc=' + (isFront ? 'true' : 'false') + '&t=' + bust;
+                img.classList.remove('d-none');
+                emp.classList.add('d-none');
+            } else {
+                img.removeAttribute('src');
+                img.classList.add('d-none');
+                emp.classList.remove('d-none');
+            }
+        };
+        setupSlot('psdCccdFrontImg', 'psdCccdFrontEmpty', !!g.coCccdMatTruoc, true);
+        setupSlot('psdCccdBackImg', 'psdCccdBackEmpty', !!g.coCccdMatSau, false);
+        psdCccdModal.show();
+    }
+
+    if (psdCccdModalEl) {
+        psdCccdModalEl.addEventListener('shown.bs.modal', function () {
+            const backdrops = document.querySelectorAll('.modal-backdrop');
+            if (backdrops.length > 1) {
+                backdrops[backdrops.length - 1].style.zIndex = '1070';
+            }
+        });
+        psdCccdModalEl.addEventListener('hidden.bs.modal', function () {
+            if (document.querySelectorAll('.modal.show').length > 0) {
+                document.body.classList.add('modal-open');
+            }
+        });
+    }
+
+    function renderGuestsPane(guests, selectedId) {
+        if (!psdGuestsPane) return;
+        psdGuestsPane.innerHTML = '';
+
+        const filtered = (!selectedId || selectedId === 'all')
+            ? guests
+            : guests.filter(function (g) { return String(g.khachHangId || '') === selectedId; });
+
+        if (filtered.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'text-center text-muted py-4 border rounded-3 bg-light';
+            empty.textContent = 'Chưa có thông tin khách hàng trong phòng này.';
+            psdGuestsPane.appendChild(empty);
+            return;
+        }
+
+        filtered.forEach(function (g, idx) {
+            const card = document.createElement('div');
+            card.className = 'psd-guest-card';
+
+            const head = document.createElement('div');
+            head.className = 'psd-guest-head';
+
+            const left = document.createElement('div');
+            left.className = 'd-flex align-items-center gap-2 flex-wrap';
+
+            const nameEl = document.createElement('span');
+            nameEl.className = 'fw-bold text-dark fs-6';
+            nameEl.textContent = (idx + 1) + '. ' + (g.hoTen || '---');
+
+            const roleEl = document.createElement('span');
+            roleEl.className = g.laKhachChinh
+                ? 'badge bg-primary-subtle text-primary-emphasis'
+                : 'badge bg-light text-secondary border';
+            roleEl.textContent = g.laKhachChinh ? 'Đại diện chính' : 'Khách đi cùng';
+
+            left.appendChild(nameEl);
+            left.appendChild(roleEl);
+            head.appendChild(left);
+
+            if (g.coCccdMatTruoc || g.coCccdMatSau) {
+                const cccdBtn = document.createElement('button');
+                cccdBtn.type = 'button';
+                cccdBtn.className = 'btn btn-sm btn-outline-primary py-0 px-2';
+                cccdBtn.textContent = 'Xem ảnh CCCD';
+                cccdBtn.addEventListener('click', function () { openStayCccdModal(g); });
+                head.appendChild(cccdBtn);
+            }
+
+            card.appendChild(head);
+
+            const grid = document.createElement('div');
+            grid.className = 'psd-guest-grid';
+
+            const addField = function (label, val, fullWidth) {
+                const box = document.createElement('div');
+                if (fullWidth) box.style.gridColumn = '1 / -1';
+                const lbl = document.createElement('div');
+                lbl.className = 'psd-field-label';
+                lbl.textContent = label;
+                const valEl = document.createElement('div');
+                valEl.className = 'psd-field-val';
+                valEl.textContent = val || '---';
+                box.appendChild(lbl);
+                box.appendChild(valEl);
+                grid.appendChild(box);
+            };
+
+            addField('Năm sinh', g.namSinh || '---');
+            addField('Giới tính / Quốc tịch', (g.gioiTinhText || '---') + ' • ' + (g.quocTich || 'Việt Nam'));
+            addField('Số điện thoại', g.soDienThoai || '---');
+            addField('Số CCCD / Giấy tờ', g.soGiayTo || '---');
+            if (g.ghiChu) {
+                addField('Ghi chú', g.ghiChu, true);
+            }
+
+            card.appendChild(grid);
+            psdGuestsPane.appendChild(card);
+        });
+    }
+
+    function renderServicesPane(allItems, mode) {
+        if (!psdServicesPane) return;
+        psdServicesPane.innerHTML = '';
+
+        const rows = mode === 'services'
+            ? allItems.filter(function (x) { return !!x.isService; })
+            : allItems;
+
+        if (rows.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'text-center text-muted py-4 border rounded-3 bg-light';
+            empty.textContent = mode === 'services'
+                ? 'Khách chưa sử dụng dịch vụ hoặc phụ thu phát sinh nào.'
+                : 'Chưa có khoản phát sinh nào trên Folio phòng này.';
+            psdServicesPane.appendChild(empty);
+            return;
+        }
+
+        const totalAmount = rows.reduce(function (acc, r) { return acc + Number(r.thanhTien || 0); }, 0);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'table-responsive border rounded-3';
+        const tbl = document.createElement('table');
+        tbl.className = 'table table-sm table-hover align-middle mb-0';
+
+        const thead = document.createElement('thead');
+        thead.className = 'table-light';
+        const hdr = document.createElement('tr');
+        ['#', 'Dịch vụ / Khoản mục', 'Loại', 'SL', 'Đơn giá', 'Thành tiền', 'Thời gian'].forEach(function (h, i) {
+            const th = document.createElement('th');
+            if (i === 0) th.style.width = '36px';
+            if (i >= 3 && i <= 5) th.className = 'text-end';
+            th.textContent = h;
+            hdr.appendChild(th);
+        });
+        thead.appendChild(hdr);
+        tbl.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        rows.forEach(function (r, idx) {
+            const tr = document.createElement('tr');
+            tr.appendChild(createCell(String(idx + 1), 'text-muted'));
+
+            const tdName = document.createElement('td');
+            const title = document.createElement('div');
+            title.className = 'fw-semibold text-dark';
+            title.textContent = r.dienGiai || r.tenDichVu || '---';
+            tdName.appendChild(title);
+            if (r.lyDoDieuChinh) {
+                const note = document.createElement('div');
+                note.className = 'small text-muted';
+                note.textContent = r.lyDoDieuChinh;
+                tdName.appendChild(note);
+            }
+            tr.appendChild(tdName);
+
+            const tdType = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = 'badge bg-light text-secondary border';
+            badge.textContent = r.loaiDongText || '';
+            tdType.appendChild(badge);
+            tr.appendChild(tdType);
+
+            const slText = Number(r.soLuong || 0) + (r.donViTinh ? (' ' + r.donViTinh) : '');
+            tr.appendChild(createCell(slText, 'text-end text-nowrap'));
+            tr.appendChild(createCell(fmtMoney(r.donGia), 'text-end text-nowrap'));
+            tr.appendChild(createCell(fmtMoney(r.thanhTien), 'text-end fw-bold text-primary text-nowrap'));
+            tr.appendChild(createCell(r.thoiGianText || '---', 'small text-muted text-nowrap'));
+            tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+
+        const tfoot = document.createElement('tfoot');
+        tfoot.className = 'table-light';
+        const ftr = document.createElement('tr');
+        const flbl = document.createElement('td');
+        flbl.colSpan = 5;
+        flbl.className = 'text-end fw-bold';
+        flbl.textContent = mode === 'services' ? 'Tổng dịch vụ & phụ thu:' : 'Tổng phát sinh:';
+        const fval = document.createElement('td');
+        fval.className = 'text-end fw-bold text-primary text-nowrap';
+        fval.textContent = fmtMoney(totalAmount);
+        const fempty = document.createElement('td');
+        ftr.appendChild(flbl);
+        ftr.appendChild(fval);
+        ftr.appendChild(fempty);
+        tfoot.appendChild(ftr);
+        tbl.appendChild(tfoot);
+
+        wrap.appendChild(tbl);
+        psdServicesPane.appendChild(wrap);
+    }
+
+    function renderStayModalView() {
+        if (!currentStayData) return;
+        const mode = psdSectionSelect ? psdSectionSelect.value : 'guests';
+        const showGuests = mode === 'guests';
+
+        if (psdGuestSelectWrap) psdGuestSelectWrap.classList.toggle('d-none', !showGuests);
+        if (psdGuestsPane) psdGuestsPane.classList.toggle('d-none', !showGuests);
+        if (psdServicesPane) psdServicesPane.classList.toggle('d-none', showGuests);
+
+        if (showGuests) {
+            renderGuestsPane(currentStayData.guests || [], psdGuestSelect ? psdGuestSelect.value : 'all');
+        } else {
+            renderServicesPane(currentStayData.items || [], mode);
+        }
+    }
+
+    if (psdSectionSelect) {
+        psdSectionSelect.addEventListener('change', renderStayModalView);
+    }
+    if (psdGuestSelect) {
+        psdGuestSelect.addEventListener('change', renderStayModalView);
+    }
+
+    document.querySelectorAll('.js-open-stay-detail').forEach(function (card) {
+        card.addEventListener('click', async function (e) {
+            if (e.target && e.target.closest('a, button, input, select, label')) {
+                return;
+            }
+            const luuTruId = card.dataset.luutruid || '';
+            const baseUrl = card.dataset.staydetailurl || '/Phong/StayDetail';
+            if (!luuTruId || !psdModal) return;
+
+            currentStayData = null;
+            hideError(psdError);
+            if (psdContent) psdContent.classList.add('d-none');
+            if (psdLoading) psdLoading.classList.remove('d-none');
+            if (psdFolioLink) psdFolioLink.classList.add('d-none');
+            setText('psdRoomTitle', 'Đang tải...');
+            setText('psdRoomMeta', '');
+            psdModal.show();
+
+            try {
+                const res = await fetch(baseUrl + '?luuTruId=' + encodeURIComponent(luuTruId), {
+                    method: 'GET',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const payload = await res.json().catch(function () { return null; });
+                if (!res.ok || !payload || !payload.success || !payload.data) {
+                    showError(psdError, (payload && payload.message) ? payload.message : 'Không thể tải chi tiết phòng.');
+                    return;
+                }
+
+                currentStayData = payload.data;
+                const s = currentStayData.stay || {};
+                const guests = currentStayData.guests || [];
+                const items = currentStayData.items || [];
+                const serviceCount = items.filter(function (x) { return !!x.isService; }).length;
+
+                setText('psdRoomTitle', s.roomLabel || 'Phòng');
+                setText('psdRoomMeta', (s.soNguoiO || guests.length) + ' khách • ' + (s.hinhThucText || '') + ' • Nhận ' + (s.gioNhanText || '---'));
+
+                if (psdSectionSelect) {
+                    const gOpt = psdSectionSelect.querySelector('option[value="guests"]');
+                    const sOpt = psdSectionSelect.querySelector('option[value="services"]');
+                    if (gOpt) gOpt.textContent = 'Thông tin khách hàng trong phòng (' + guests.length + ')';
+                    if (sOpt) sOpt.textContent = 'Dịch vụ đã sử dụng (' + serviceCount + ')';
+                    psdSectionSelect.value = 'guests';
+                }
+
+                if (psdGuestSelect) {
+                    psdGuestSelect.innerHTML = '';
+                    const allOpt = document.createElement('option');
+                    allOpt.value = 'all';
+                    allOpt.textContent = 'Tất cả khách trong phòng (' + guests.length + ')';
+                    psdGuestSelect.appendChild(allOpt);
+                    guests.forEach(function (g, idx) {
+                        const opt = document.createElement('option');
+                        opt.value = String(g.khachHangId || '');
+                        opt.textContent = (idx + 1) + '. ' + (g.hoTen || '---') + (g.laKhachChinh ? ' (Đại diện)' : '');
+                        psdGuestSelect.appendChild(opt);
+                    });
+                    psdGuestSelect.value = 'all';
+                }
+
+                if (psdStaySummary) {
+                    psdStaySummary.innerHTML = '';
+                    addSummaryRow(psdStaySummary, 'Hình thức thuê', s.hinhThucText);
+                    addSummaryRow(psdStaySummary, 'Giờ nhận phòng', s.gioNhanText);
+                    addSummaryRow(psdStaySummary, 'Dự kiến trả', s.gioTraDuKienText);
+                    addSummaryRow(psdStaySummary, 'Thời gian đã ở', (s.thoiGianDaO || '---') + ' (Tính ' + (s.soLuongTinhTien || 1) + ' ' + (s.donViText || 'ngày') + ')');
+                    if (s.isOvertime) addSummaryRow(psdStaySummary, 'Quá dự kiến', s.quaGioText || 'Có', 'text-danger');
+                    addSummaryRow(psdStaySummary, 'Xuất hóa đơn', s.coXuatHoaDon ? 'Có xuất HĐ' : 'Không');
+                    addSummaryRow(psdStaySummary, 'Tổng chi phí', fmtMoney(s.tongChiPhi), 'text-primary');
+                    addSummaryRow(psdStaySummary, 'Đã thanh toán', fmtMoney(s.tongDaThu), 'text-success');
+                    addSummaryRow(psdStaySummary, 'Còn lại', fmtMoney(s.conNo), Number(s.conNo || 0) > 0 ? 'text-danger' : 'text-success');
+                    if (s.ghiChu) addSummaryRow(psdStaySummary, 'Ghi chú ở', s.ghiChu);
+                }
+
+                if (psdFolioLink && (s.phieuTinhTienUrl || s.folioUrl)) {
+                    psdFolioLink.href = s.phieuTinhTienUrl || s.folioUrl;
+                    psdFolioLink.classList.remove('d-none');
+                }
+
+                renderStayModalView();
+                if (psdContent) psdContent.classList.remove('d-none');
+            } catch {
+                showError(psdError, 'Lỗi kết nối khi tải chi tiết lưu trú.');
+            } finally {
+                if (psdLoading) psdLoading.classList.add('d-none');
+            }
+        });
+    });
 })();

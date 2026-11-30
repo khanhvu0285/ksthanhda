@@ -138,7 +138,7 @@ public enum TrangThaiCaThuNganEnum
     DaDong = 2
 }
 
-public enum TrangThaiFolioEnum
+public enum TrangThaiPhieuTinhTienEnum
 {
     [Description("Đang mở")]
     DangMo = 1,
@@ -147,7 +147,7 @@ public enum TrangThaiFolioEnum
     DaQuyetToan = 2
 }
 
-public enum LoaiDongFolioEnum
+public enum LoaiDongPhieuTinhTienEnum
 {
     [Description("Tiền phòng")]
     TienPhong = 1,
@@ -206,8 +206,8 @@ public enum LoaiCanhBaoDoiSoatEnum
     [Description("Lưu trú quá giờ trả dự kiến")]
     OverdueCheckout = 4,
 
-    [Description("Sai lệch số liệu công nợ Folio")]
-    FolioBalanceMismatch = 5
+    [Description("Sai lệch số liệu công nợ phiếu tính tiền")]
+    PhieuTinhTienBalanceMismatch = 5
 }
 
 public enum MucDoCanhBaoEnum
@@ -232,6 +232,15 @@ public enum TrangThaiCanhBaoEnum
 
     [Description("Bỏ qua (Không sai lệch)")]
     BoQua = 3
+}
+
+public enum TrangThaiHoaDonTaiChinhEnum
+{
+    [Description("Đã phát hành")]
+    HieuLuc = 1,
+
+    [Description("Đã hủy")]
+    DaHuy = 2
 }
 
 public static class EnumExtensions
@@ -273,9 +282,14 @@ public static class EnumExtensions
             ? ((TrangThaiLuuTruEnum)status.Value).GetDescription()
             : "Không xác định";
 
-    public static string GetLoaiDongFolioDescription(int? loai) =>
-        loai.HasValue && Enum.IsDefined(typeof(LoaiDongFolioEnum), loai.Value)
-            ? ((LoaiDongFolioEnum)loai.Value).GetDescription()
+    public static string GetTrangThaiPhieuTinhTienDescription(int? status) =>
+        status.HasValue && Enum.IsDefined(typeof(TrangThaiPhieuTinhTienEnum), status.Value)
+            ? ((TrangThaiPhieuTinhTienEnum)status.Value).GetDescription()
+            : "Không xác định";
+
+    public static string GetLoaiDongPhieuTinhTienDescription(int? loai) =>
+        loai.HasValue && Enum.IsDefined(typeof(LoaiDongPhieuTinhTienEnum), loai.Value)
+            ? ((LoaiDongPhieuTinhTienEnum)loai.Value).GetDescription()
             : "Khác";
 
     public static string GetLoaiGiaoDichDescription(int? loai) =>
@@ -301,5 +315,10 @@ public static class EnumExtensions
     public static string GetTrangThaiCanhBaoDescription(int? trangThai) =>
         trangThai.HasValue && Enum.IsDefined(typeof(TrangThaiCanhBaoEnum), trangThai.Value)
             ? ((TrangThaiCanhBaoEnum)trangThai.Value).GetDescription()
+            : "Không xác định";
+
+    public static string GetTrangThaiHoaDonTaiChinhDescription(int? trangThai) =>
+        trangThai.HasValue && Enum.IsDefined(typeof(TrangThaiHoaDonTaiChinhEnum), trangThai.Value)
+            ? ((TrangThaiHoaDonTaiChinhEnum)trangThai.Value).GetDescription()
             : "Không xác định";
 }

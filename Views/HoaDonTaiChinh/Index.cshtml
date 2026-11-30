@@ -1,0 +1,231 @@
+@model Hotel.Models.ViewModels.HoaDonTaiChinhs.HoaDonTaiChinhIndexViewModel
+@using Hotel.Common
+@{
+    ViewData["Title"] = "Biên lai thanh toán & Thông tin xuất HĐĐT";
+
+    var tongHd = Model.Items.Count;
+    var hieuLuc = Model.Items.Count(x => x.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc);
+    var choBoSung = Model.PhieuChoXuatHoaDon.Count;
+    var tongTienHd = Model.Items
+        .Where(x => x.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc)
+        .Sum(x => x.TongThanhToan);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/phieu-tinh-tien.css" asp-append-version="true" />
+}
+
+<div class="fo-page">
+    <div class="fo-hero mb-3">
+        <div class="fo-hero-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <path d="M6 3h9l4 4v14H6z" />
+                <path d="M15 3v4h4" />
+                <path d="M9 11h6" />
+                <path d="M9 15h6" />
+                <path d="M9 19h4" />
+            </svg>
+        </div>
+        <div class="fo-hero-main">
+            <div class="fo-hero-title">Quản lý Biên lai &amp; Thông tin xuất hóa đơn</div>
+            <div class="fo-hero-sub">In biên lai thanh toán và lưu thông tin công ty (Tên đơn vị, MST, Địa chỉ, Email) để bộ phận hóa đơn điện tử xuất &amp; gửi mail sau</div>
+        </div>
+        <div class="fo-hero-actions">
+            <a asp-controller="PhieuTinhTien" asp-action="Index" class="btn btn-sm btn-light border fw-semibold">Danh sách phiếu tính tiền</a>
+        </div>
+    </div>
+
+    <div class="fo-stats mb-3">
+        <div class="fo-stat">
+            <span class="fo-stat-icon tone-blue" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4" /></svg>
+            </span>
+            <div class="fo-stat-body">
+                <div class="fo-stat-label">Tổng biên lai</div>
+                <div class="fo-stat-value">@tongHd</div>
+            </div>
+        </div>
+        <div class="fo-stat">
+            <span class="fo-stat-icon tone-mint" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" /></svg>
+            </span>
+            <div class="fo-stat-body">
+                <div class="fo-stat-label">Đang hiệu lực</div>
+                <div class="fo-stat-value">@hieuLuc</div>
+            </div>
+        </div>
+        <div class="fo-stat">
+            <span class="fo-stat-icon tone-lilac" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2.5" /></svg>
+            </span>
+            <div class="fo-stat-body">
+                <div class="fo-stat-label">Chờ bổ sung thông tin</div>
+                <div class="fo-stat-value">@choBoSung</div>
+            </div>
+        </div>
+        <div class="fo-stat">
+            <span class="fo-stat-icon tone-rose" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3v18" /><path d="M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 3 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3" /></svg>
+            </span>
+            <div class="fo-stat-body">
+                <div class="fo-stat-label">Tổng giá trị hiệu lực</div>
+                <div class="fo-stat-value">@tongTienHd.ToString("#,##0") <small>đ</small></div>
+            </div>
+        </div>
+    </div>
+
+    @if (choBoSung > 0)
+    {
+        <div class="fo-card mb-3 border-warning">
+            <div class="fo-card-head bg-warning-subtle">
+                <span class="fo-head-dot" aria-hidden="true"></span>
+                <span>Lượt yêu cầu xuất hóa đơn chưa lưu biên lai / thông tin công ty (@choBoSung phiếu)</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm fo-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Phòng</th>
+                            <th>Khách lưu trú</th>
+                            <th>Ngày nghiệp vụ</th>
+                            <th class="text-end">Tổng chi phí</th>
+                            <th class="text-end">Còn thiếu</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.PhieuChoXuatHoaDon)
+                        {
+                            <tr>
+                                <td><strong>P.@p.SoPhong</strong> @(p.Tang.HasValue ? $"(T{p.Tang})" : "")</td>
+                                <td>@p.TenKhachHang</td>
+                                <td class="small">@(p.NgayNghiepVu?.ToString("dd/MM/yyyy"))</td>
+                                <td class="text-end fo-money">@p.TongChiPhi.ToString("#,##0") đ</td>
+                                <td class="text-end @(p.ConNo > 0 ? "text-danger fw-semibold" : "text-success")">@p.ConNo.ToString("#,##0") đ</td>
+                                <td class="text-center">
+                                    <a asp-action="ChiTiet" asp-route-id="@p.PhieuTinhTienId" class="btn btn-sm btn-warning fw-semibold">
+                                        Nhập thông tin &amp; Xuất biên lai
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <div class="fo-card">
+        <div class="fo-card-head">
+            <span class="fo-head-dot" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+            </span>
+            <span>Danh sách Biên lai &amp; Thông tin công ty đã lưu</span>
+            <span class="fo-total">@tongHd biên lai</span>
+        </div>
+
+        <form method="get" asp-action="Index" class="fo-filter row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="hdTuNgay">Từ ngày</label>
+                <input type="date" id="hdTuNgay" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="hdDenNgay">Đến ngày</label>
+                <input type="date" id="hdDenNgay" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="hdTrangThai">Trạng thái</label>
+                <select id="hdTrangThai" name="trangThaiFilter" class="form-select form-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đã phát hành</option>
+                    <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="hdTuKhoa">Tìm kiếm</label>
+                <input type="text" id="hdTuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Số HĐ, Công ty, MST, Phòng, Khách..." />
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table fo-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Số biên lai / Ngày</th>
+                        <th>Phòng &amp; Khách</th>
+                        <th>Thông tin Công ty nhận HĐĐT</th>
+                        <th>Email nhận HĐĐT</th>
+                        <th class="text-end">Tổng thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="fo-empty">
+                                    <div class="fo-empty-title">Chưa có biên lai / thông tin xuất hóa đơn nào phù hợp</div>
+                                    <div class="fo-empty-sub">Thông tin công ty nhận HĐĐT sẽ tự động lưu khi lễ tân thu tiền / trả phòng có chọn Xuất hóa đơn.</div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var hd in Model.Items)
+                        {
+                            var isActive = hd.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc;
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-primary">@hd.SoHoaDon</div>
+                                    <div class="fo-sub">Ký hiệu: @hd.KyHieuMau</div>
+                                    <div class="fo-sub">@(hd.NgayLap?.ToString("HH:mm dd/MM/yyyy"))</div>
+                                </td>
+                                <td>
+                                    <span class="fo-room-num">P.@hd.SoPhong</span>
+                                    <div class="fo-guest-name small">@hd.TenKhachHang</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@hd.TenDonVi</div>
+                                    <div class="fo-sub">MST: <strong>@(hd.MaSoThue ?? "---")</strong></div>
+                                    <div class="fo-sub text-truncate" style="max-width: 260px;" title="@hd.DiaChi">@(hd.DiaChi ?? "---")</div>
+                                </td>
+                                <td class="small">
+                                    @if (!string.IsNullOrWhiteSpace(hd.EmailNhan))
+                                    {
+                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">@hd.EmailNhan</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">---</span>
+                                    }
+                                </td>
+                                <td class="text-end fo-money">@hd.TongThanhToan.ToString("#,##0") đ</td>
+                                <td>
+                                    <span class="fo-pill @(isActive ? "fo-pill-done" : "bg-danger-subtle text-danger")">
+                                        @EnumExtensions.GetTrangThaiHoaDonTaiChinhDescription(hd.TrangThai)
+                                    </span>
+                                    @if (!isActive && !string.IsNullOrWhiteSpace(hd.LyDoHuy))
+                                    {
+                                        <div class="small text-danger mt-1">@hd.LyDoHuy</div>
+                                    }
+                                </td>
+                                <td class="text-center text-nowrap">
+                                    <a asp-action="ChiTiet" asp-route-id="@hd.HoaDonTaiChinhId" class="btn btn-sm btn-outline-primary fw-semibold">
+                                        Xem / In biên lai
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

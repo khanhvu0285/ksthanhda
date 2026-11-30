@@ -1,8 +1,8 @@
 namespace Hotel.Models.Entities;
 
-public class Folio
+public class PhieuTinhTien
 {
-    public Guid? FolioId { get; set; }
+    public Guid? PhieuTinhTienId { get; set; }
     public Guid? LuuTruId { get; set; }
     public Guid? PhongId { get; set; }
     public string? SoPhong { get; set; }
@@ -18,10 +18,10 @@ public class Folio
     public string? CurrentUser { get; set; }
 }
 
-public class ChiTietFolio
+public class ChiTietPhieuTinhTien
 {
-    public Guid? ChiTietFolioId { get; set; }
-    public Guid? FolioId { get; set; }
+    public Guid? ChiTietPhieuTinhTienId { get; set; }
+    public Guid? PhieuTinhTienId { get; set; }
     public int? LoaiDong { get; set; }
     public Guid? DichVuId { get; set; }
     public string? TenDichVu { get; set; }
@@ -41,14 +41,14 @@ public class ChiTietFolio
 public class ThanhToan
 {
     public Guid? ThanhToanId { get; set; }
-    public Guid? FolioId { get; set; }
+    public Guid? PhieuTinhTienId { get; set; }
     public Guid? DatPhongId { get; set; }
     public Guid? CaThuNganId { get; set; }
     public int? LoaiGiaoDich { get; set; }
     public int? PhuongThuc { get; set; }
     public decimal? SoTien { get; set; }
     public Guid? GiaoDichGocId { get; set; }
-    public string? LyDo { get; set; }
+    public string? GhiChu { get; set; }
     public DateTime? NgayNghiepVu { get; set; }
     public string? CreateBy { get; set; }
     public DateTime? CreateDate { get; set; }
@@ -60,7 +60,7 @@ public class PhanBoCoc
     public Guid? PhanBoCocId { get; set; }
     public Guid? DatPhongId { get; set; }
     public string? MaDatPhong { get; set; }
-    public Guid? FolioId { get; set; }
+    public Guid? PhieuTinhTienId { get; set; }
     public decimal? SoTien { get; set; }
     public string? CreateBy { get; set; }
     public DateTime? CreateDate { get; set; }

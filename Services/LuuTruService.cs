@@ -13,7 +13,7 @@ public sealed class LuuTruService : ILuuTruService
     private readonly ILoaiPhongRepository _loaiPhongs;
     private readonly IKhachHangRepository _khachHangs;
     private readonly IDatPhongRepository _datPhongs;
-    private readonly IFolioRepository _folios;
+    private readonly IPhieuTinhTienRepository _phieuTinhTiens;
     private readonly ICaThuNganRepository _caThuNgans;
     private readonly ILichSuTrangThaiPhongRepository _lichSuPhongs;
     private readonly IUserAccountRepository _userAccounts;
@@ -23,6 +23,8 @@ public sealed class LuuTruService : ILuuTruService
     private readonly RoleScopeResolver _roleScopeResolver;
     private readonly TransactionHelper _transactionHelper;
     private readonly IRoomChargeService _roomCharges;
+    private readonly IHoaDonTaiChinhRepository _hoaDons;
+    private readonly IHoaDonTaiChinhService _hoaDonService;
 
     public LuuTruService(
         ILuuTruRepository luuTrus,
@@ -30,7 +32,7 @@ public sealed class LuuTruService : ILuuTruService
         ILoaiPhongRepository loaiPhongs,
         IKhachHangRepository khachHangs,
         IDatPhongRepository datPhongs,
-        IFolioRepository folios,
+        IPhieuTinhTienRepository phieuTinhTiens,
         ICaThuNganRepository caThuNgans,
         ILichSuTrangThaiPhongRepository lichSuPhongs,
         IUserAccountRepository userAccounts,
@@ -39,14 +41,16 @@ public sealed class LuuTruService : ILuuTruService
         CurrentUserRoleCache roleCache,
         RoleScopeResolver roleScopeResolver,
         TransactionHelper transactionHelper,
-        IRoomChargeService roomCharges)
+        IRoomChargeService roomCharges,
+        IHoaDonTaiChinhRepository hoaDons,
+        IHoaDonTaiChinhService hoaDonService)
     {
         _luuTrus = luuTrus;
         _phongs = phongs;
         _loaiPhongs = loaiPhongs;
         _khachHangs = khachHangs;
         _datPhongs = datPhongs;
-        _folios = folios;
+        _phieuTinhTiens = phieuTinhTiens;
         _caThuNgans = caThuNgans;
         _lichSuPhongs = lichSuPhongs;
         _userAccounts = userAccounts;
@@ -56,6 +60,8 @@ public sealed class LuuTruService : ILuuTruService
         _roleScopeResolver = roleScopeResolver;
         _transactionHelper = transactionHelper;
         _roomCharges = roomCharges;
+        _hoaDons = hoaDons;
+        _hoaDonService = hoaDonService;
     }
 
     public async Task<Result<LuuTruIndexViewModel>> GetIndexAsync(
@@ -78,10 +84,33 @@ public sealed class LuuTruService : ILuuTruService
             coXuatHoaDonFilter,
             cancellationToken: cancellationToken);
 
-        var folios = await _folios.GetListFolioAsync(cancellationToken: cancellationToken);
-        var folioMap = folios
+        var phieuTinhTiens = await _phieuTinhTiens.GetListPhieuTinhTienAsync(cancellationToken: cancellationToken);
+        var phieuMap = phieuTinhTiens
             .Where(f => f.LuuTruId.HasValue)
             .ToDictionary(f => f.LuuTruId!.Value, f => f);
+
+        var (anyUpdated, rateByLuuTru) = await _roomCharges.SyncActiveStaysAsync(
+            items,
+            phieuMap,
+            currentUser,
+            cancellationToken);
+
+        if (anyUpdated)
+        {
+            phieuTinhTiens = await _phieuTinhTiens.GetListPhieuTinhTienAsync(cancellationToken: cancellationToken);
+            phieuMap = phieuTinhTiens
+                .Where(f => f.LuuTruId.HasValue)
+                .ToDictionary(f => f.LuuTruId!.Value, f => f);
+        }
+
+        var now = DateTime.Now;
+        var durationByLuuTru = new Dictionary<Guid, StayDurationSummary>();
+        foreach (var item in items)
+        {
+            if (!item.LuuTruId.HasValue) continue;
+            var rate = rateByLuuTru.TryGetValue(item.LuuTruId.Value, out var r) ? r : 0m;
+            durationByLuuTru[item.LuuTruId.Value] = _roomCharges.BuildStayDurationSummary(item, rate, now);
+        }
 
         var allStaysGuests = await _luuTrus.GetListLuuTruKhachAsync(cancellationToken: cancellationToken);
         var khachByLuuTru = allStaysGuests
@@ -112,8 +141,9 @@ public sealed class LuuTruService : ILuuTruService
         return Result<LuuTruIndexViewModel>.Ok(new LuuTruIndexViewModel
         {
             Items = items,
-            FolioByLuuTru = folioMap,
+            PhieuTinhTienByLuuTru = phieuMap,
             KhachByLuuTru = khachByLuuTru,
+            DurationByLuuTru = durationByLuuTru,
             TuKhoa = tuKhoa?.Trim(),
             TrangThaiFilter = trangThaiFilter,
             CoXuatHoaDonFilter = coXuatHoaDonFilter,
@@ -188,6 +218,17 @@ public sealed class LuuTruService : ILuuTruService
                 string.IsNullOrWhiteSpace(k.SoDienThoai) ? (k.HoTen ?? string.Empty) : $"{k.HoTen} ({k.SoDienThoai})"))
             .ToList();
 
+        var khMeta = khs
+            .Where(k => k.KhachHangId.HasValue)
+            .ToDictionary(
+                k => k.KhachHangId!.Value.ToString(),
+                k => new KhachHangOptionMeta(
+                    k.GioiTinh.HasValue ? EnumExtensions.GetGioiTinhDescription(k.GioiTinh) : string.Empty,
+                    k.NgaySinh.HasValue ? k.NgaySinh.Value.Year.ToString() : string.Empty,
+                    k.SoDienThoai ?? string.Empty,
+                    k.SoGiayTo ?? string.Empty),
+                StringComparer.OrdinalIgnoreCase);
+
         return Result<LuuTruNhanPhongViewModel>.Ok(new LuuTruNhanPhongViewModel
         {
             Phong = phong,
@@ -198,6 +239,7 @@ public sealed class LuuTruService : ILuuTruService
             DonGiaMacDinh = donGia,
             GioTraDuKienMacDinh = booking?.NgayTraDuKien,
             KhachHangOptions = khOptions,
+            KhachHangMeta = khMeta,
             ReturnUrl = string.IsNullOrWhiteSpace(returnUrl) ? "/Phong" : returnUrl
         });
     }
@@ -269,8 +311,10 @@ public sealed class LuuTruService : ILuuTruService
                 new KhachHang
                 {
                     HoTen = khachTen,
+                    NgaySinh = ResolveNgaySinh(model.NgaySinhMoi, model.NamSinhMoi),
                     SoDienThoai = model.SoDienThoaiMoi?.Trim(),
                     SoGiayTo = model.SoGiayToMoi?.Trim(),
+                    GioiTinh = ResolveGioiTinh(model.GioiTinhMoi),
                     CccdMatTruoc = frontBytesRes.Data,
                     CccdMatSau = backBytesRes.Data,
                     TrangThai = 1,
@@ -375,8 +419,10 @@ public sealed class LuuTruService : ILuuTruService
                 new KhachHang
                 {
                     HoTen = entry.HoTen.Trim(),
+                    NgaySinh = ResolveNgaySinh(entry.NgaySinh, entry.NamSinh),
                     SoDienThoai = entry.SoDienThoai?.Trim(),
                     SoGiayTo = entry.SoGiayTo?.Trim(),
+                    GioiTinh = ResolveGioiTinh(entry.GioiTinh),
                     CccdMatTruoc = coFrontRes.Data,
                     CccdMatSau = coBackRes.Data,
                     TrangThai = 1,
@@ -475,8 +521,8 @@ public sealed class LuuTruService : ILuuTruService
 
         var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
 
-        var folioRes = await _folios.CreateItemFolioAsync(
-            new Folio
+        var phieuRes = await _phieuTinhTiens.CreateItemPhieuTinhTienAsync(
+            new PhieuTinhTien
             {
                 LuuTruId = createLt.Data,
                 NgayNghiepVu = businessDate,
@@ -487,22 +533,19 @@ public sealed class LuuTruService : ILuuTruService
             tx.Connection,
             cancellationToken);
 
-        if (!folioRes.Success || folioRes.Data == Guid.Empty)
+        if (!phieuRes.Success || phieuRes.Data == Guid.Empty)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(folioRes.Code, folioRes.Message ?? "Không thể tạo Folio tính tiền.");
+            return Result<Guid>.Fail(phieuRes.Code, phieuRes.Message ?? "Không thể tạo phiếu tính tiền.");
         }
 
         var hinhThucText = EnumExtensions.GetHinhThucThueDescription(hinhThuc);
-        var endBanDau = model.GioTraDuKien.HasValue && model.GioTraDuKien.Value > nowLocal
-            ? model.GioTraDuKien.Value
-            : nowLocal;
-        var soLuongBanDau = RoomChargeService.ComputeQuantity(hinhThuc, nowLocal, endBanDau);
-        var lineRes = await _folios.CreateItemChiTietFolioAsync(
-            new ChiTietFolio
+        const decimal soLuongBanDau = 1m;
+        var lineRes = await _phieuTinhTiens.CreateItemChiTietPhieuTinhTienAsync(
+            new ChiTietPhieuTinhTien
             {
-                FolioId = folioRes.Data,
-                LoaiDong = (int)LoaiDongFolioEnum.TienPhong,
+                PhieuTinhTienId = phieuRes.Data,
+                LoaiDong = (int)LoaiDongPhieuTinhTienEnum.TienPhong,
                 DienGiai = $"Tiền phòng P.{phong.SoPhong} ({hinhThucText})",
                 SoLuong = soLuongBanDau,
                 DonGia = donGiaApDung,
@@ -517,6 +560,36 @@ public sealed class LuuTruService : ILuuTruService
         {
             await tx.RollbackAsync(cancellationToken);
             return lineRes;
+        }
+
+        if (model.CoXuatHoaDon
+            && (!string.IsNullOrWhiteSpace(model.TenDonVi)
+                || !string.IsNullOrWhiteSpace(model.MaSoThue)
+                || !string.IsNullOrWhiteSpace(model.DiaChi)
+                || !string.IsNullOrWhiteSpace(model.EmailNhan)))
+        {
+            var invRes = await _hoaDonService.UpsertInTransactionAsync(
+                phieuRes.Data,
+                model.TenDonVi,
+                model.MaSoThue,
+                model.DiaChi,
+                model.EmailNhan,
+                donGiaApDung,
+                "TM/CK",
+                0m,
+                false,
+                null,
+                model.GhiChu,
+                currentUser,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!invRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return invRes;
+            }
         }
 
         // Neu Check-in tu DatPhong -> phan bo tien coc vao Folio & danh dau ChiTietDatPhong / DatPhong
@@ -558,7 +631,7 @@ public sealed class LuuTruService : ILuuTruService
 
             if (dp is not null && (dp.TongTienCoc ?? 0m) > 0m)
             {
-                var existingAllocs = await _folios.GetListPhanBoCocAsync(
+                var existingAllocs = await _phieuTinhTiens.GetListPhanBoCocAsync(
                     datPhongId: dp.DatPhongId,
                     transaction: tx.Transaction,
                     connection: tx.Connection,
@@ -579,11 +652,11 @@ public sealed class LuuTruService : ILuuTruService
 
                     if (allocAmount > 0m)
                     {
-                        var allocRes = await _folios.CreateItemPhanBoCocAsync(
+                        var allocRes = await _phieuTinhTiens.CreateItemPhanBoCocAsync(
                             new PhanBoCoc
                             {
                                 DatPhongId = dp.DatPhongId,
-                                FolioId = folioRes.Data,
+                                PhieuTinhTienId = phieuRes.Data,
                                 SoTien = allocAmount,
                                 CurrentUser = currentUser
                             },
@@ -734,12 +807,12 @@ public sealed class LuuTruService : ILuuTruService
         // Đổi phòng sang đơn giá khác: chốt dòng tiền phòng cũ và tạo dòng mới.
         if (Math.Abs((luuTru.DonGiaApDung ?? 0m) - newPrice) >= 0.5m)
         {
-            var folio = await _folios.GetItemFolioAsync(luuTru.LuuTruId!.Value, tx.Transaction, tx.Connection, cancellationToken);
-            if (folio?.FolioId is Guid folioId)
+            var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(luuTru.LuuTruId!.Value, tx.Transaction, tx.Connection, cancellationToken);
+            if (phieu?.PhieuTinhTienId is Guid phieuTinhTienId)
             {
-                var chiTiet = await _folios.GetListChiTietFolioAsync(folioId, tx.Transaction, tx.Connection, cancellationToken);
+                var chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieuTinhTienId, tx.Transaction, tx.Connection, cancellationToken);
                 var splitRes = await _roomCharges.SplitOnRoomChangeAsync(
-                    folio,
+                    phieu,
                     luuTru,
                     chiTiet,
                     denPhong.SoPhong ?? string.Empty,
@@ -841,6 +914,93 @@ public sealed class LuuTruService : ILuuTruService
         return Result.Ok($"Đã chuyển khách từ P.{tuPhong.SoPhong} sang P.{denPhong.SoPhong}.");
     }
 
+    public async Task<Result<CheckOutPreviewViewModel>> GetCheckOutPreviewAsync(
+        string currentUser,
+        Guid luuTruId,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<CheckOutPreviewViewModel>.Fail(403, "Bạn không có quyền xem thông tin trả phòng.");
+        }
+
+        if (luuTruId == Guid.Empty)
+        {
+            return Result<CheckOutPreviewViewModel>.Fail(400, "Thiếu mã lưu trú.");
+        }
+
+        var luuTru = await _luuTrus.GetItemLuuTruAsync(luuTruId, cancellationToken: cancellationToken);
+        if (luuTru is null || !luuTru.LuuTruId.HasValue)
+        {
+            return Result<CheckOutPreviewViewModel>.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
+        }
+
+        var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(luuTru.LuuTruId.Value, cancellationToken: cancellationToken);
+        if (phieu is null || !phieu.PhieuTinhTienId.HasValue)
+        {
+            return Result<CheckOutPreviewViewModel>.Fail(404, "Không tìm thấy phiếu tính tiền của lượt lưu trú này.");
+        }
+
+        var phieuId = phieu.PhieuTinhTienId.Value;
+        var giaPhuThuQuaGio = await _roomCharges.ResolveOvertimeRateAsync(luuTru.PhongId, cancellationToken: cancellationToken);
+        var chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieuId, cancellationToken: cancellationToken);
+        var now = DateTime.Now;
+
+        if (luuTru.TrangThai == (int)TrangThaiLuuTruEnum.DangO)
+        {
+            var changed = await _roomCharges.SyncAsync(
+                phieu,
+                luuTru,
+                chiTiet,
+                currentUser,
+                cancellationToken: cancellationToken,
+                endOverride: now,
+                giaPhuThuQuaGio: giaPhuThuQuaGio);
+
+            if (changed > 0)
+            {
+                phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieuId, cancellationToken: cancellationToken) ?? phieu;
+                chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieuId, cancellationToken: cancellationToken);
+            }
+        }
+
+        var duration = _roomCharges.BuildStayDurationSummary(luuTru, giaPhuThuQuaGio, now, chiTiet);
+        var roomLines = chiTiet.Where(x => x.LoaiDong == (int)LoaiDongPhieuTinhTienEnum.TienPhong).ToList();
+        var tienPhong = roomLines.Sum(x => x.ThanhTien ?? ((x.SoLuong ?? 1m) * (x.DonGia ?? 0m)));
+        var donGiaPhong = roomLines.LastOrDefault()?.DonGia ?? luuTru.DonGiaApDung ?? 0m;
+        var tienDichVuKhac = phieu.TongChiPhi - tienPhong;
+        var hoaDon = await _hoaDons.GetItemAsync(phieuId, cancellationToken: cancellationToken);
+
+        return Result<CheckOutPreviewViewModel>.Ok(new CheckOutPreviewViewModel(
+            LuuTruId: luuTru.LuuTruId.Value,
+            PhieuTinhTienId: phieuId,
+            RoomLabel: RoomDisplayHelper.FormatRoom(luuTru.SoPhong, luuTru.Tang),
+            TenKhachHang: luuTru.TenKhachHang ?? "---",
+            HinhThucThueText: duration.HinhThucThueText,
+            DonViText: duration.DonViText,
+            GioNhanPhongText: luuTru.GioNhanPhong?.ToString("HH:mm dd/MM/yyyy") ?? "---",
+            GioTraDuKienText: luuTru.GioTraDuKien?.ToString("HH:mm dd/MM/yyyy"),
+            ThoiGianDaO: duration.ThoiGianDaO,
+            SoLuongTinhTien: duration.SoLuongTinhTien,
+            DonGiaPhong: donGiaPhong,
+            TienPhongTamTinh: tienPhong,
+            TienDichVuKhac: tienDichVuKhac,
+            TongChiPhi: phieu.TongChiPhi,
+            TongDaThu: phieu.TongDaThu,
+            ConNo: phieu.ConNo,
+            IsOvertime: duration.IsOvertime,
+            QuaGioText: duration.QuaGioText,
+            GiaPhuThuQuaGio: duration.GiaPhuThuQuaGio,
+            GoiYPhuThuQuaGio: duration.GoiYPhuThuQuaGio,
+            ApDungMienTangDonViViQuaGio: duration.ApDungMienTangDonViViQuaGio,
+            CoXuatHoaDon: luuTru.CoXuatHoaDon || hoaDon is not null,
+            TenDonVi: hoaDon?.TenDonVi,
+            MaSoThue: hoaDon?.MaSoThue,
+            DiaChi: hoaDon?.DiaChi,
+            EmailNhan: hoaDon?.EmailNhan));
+    }
+
     public async Task<Result> CheckOutAsync(
         string currentUser,
         CheckOutViewModel model,
@@ -867,36 +1027,38 @@ public sealed class LuuTruService : ILuuTruService
             return Result.Fail(400, "Hồ sơ lưu trú này đã trả phòng hoặc đã hủy.");
         }
 
-        var folio = await _folios.GetItemFolioAsync(luuTru.LuuTruId!.Value, tx.Transaction, tx.Connection, cancellationToken);
-        if (folio is null || folio.FolioId is null)
+        var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(luuTru.LuuTruId!.Value, tx.Transaction, tx.Connection, cancellationToken);
+        if (phieu is null || phieu.PhieuTinhTienId is null)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result.Fail(404, "Không tìm thấy Folio của lượt lưu trú này.");
+            return Result.Fail(404, "Không tìm thấy phiếu tính tiền của lượt lưu trú này.");
         }
 
         // Chốt lại SL tiền phòng theo thời gian lưu trú thực tế tại thời điểm trả phòng.
-        var chiTietTruoc = await _folios.GetListChiTietFolioAsync(folio.FolioId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        var giaPhuThuQuaGio = await _roomCharges.ResolveOvertimeRateAsync(luuTru.PhongId, tx.Transaction, tx.Connection, cancellationToken);
+        var chiTietTruoc = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, tx.Transaction, tx.Connection, cancellationToken);
         await _roomCharges.SyncAsync(
-            folio,
+            phieu,
             luuTru,
             chiTietTruoc,
             currentUser,
             tx.Transaction,
             tx.Connection,
             cancellationToken,
-            endOverride: DateTime.Now);
+            endOverride: DateTime.Now,
+            giaPhuThuQuaGio: giaPhuThuQuaGio);
 
-        folio = await _folios.GetItemFolioAsync(folio.FolioId.Value, tx.Transaction, tx.Connection, cancellationToken) ?? folio;
+        phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, tx.Transaction, tx.Connection, cancellationToken) ?? phieu;
 
         var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
 
         if (model.PhuThuQuaGio > 0)
         {
-            var surchargeRes = await _folios.CreateItemChiTietFolioAsync(
-                new ChiTietFolio
+            var surchargeRes = await _phieuTinhTiens.CreateItemChiTietPhieuTinhTienAsync(
+                new ChiTietPhieuTinhTien
                 {
-                    FolioId = folio.FolioId.Value,
-                    LoaiDong = (int)LoaiDongFolioEnum.PhuThuQuaGio,
+                    PhieuTinhTienId = phieu.PhieuTinhTienId.Value,
+                    LoaiDong = (int)LoaiDongPhieuTinhTienEnum.PhuThuQuaGio,
                     DienGiai = "Phụ thu quá giờ trả phòng",
                     SoLuong = 1m,
                     DonGia = model.PhuThuQuaGio,
@@ -934,15 +1096,15 @@ public sealed class LuuTruService : ILuuTruService
                 return Result.Fail(400, "Thu tiền mặt khi Check-out yêu cầu bạn phải mở Ca thu ngân trước.");
             }
 
-            var payRes = await _folios.CreateItemThanhToanAsync(
+            var payRes = await _phieuTinhTiens.CreateItemThanhToanAsync(
                 new ThanhToan
                 {
-                    FolioId = folio.FolioId.Value,
+                    PhieuTinhTienId = phieu.PhieuTinhTienId.Value,
                     CaThuNganId = openCaId,
                     LoaiGiaoDich = (int)LoaiGiaoDichEnum.ThuTien,
                     PhuongThuc = Enum.IsDefined(typeof(PhuongThucThanhToanEnum), model.PhuongThucThanhToan) ? model.PhuongThucThanhToan : 1,
                     SoTien = model.ThuThemTien,
-                    LyDo = "Thanh toán khi trả phòng",
+                    GhiChu = "Thanh toán khi trả phòng",
                     NgayNghiepVu = businessDate,
                     CurrentUser = currentUser
                 },
@@ -957,30 +1119,59 @@ public sealed class LuuTruService : ILuuTruService
             }
         }
 
-        var refreshedFolio = await _folios.GetItemFolioAsync(folio.FolioId.Value, tx.Transaction, tx.Connection, cancellationToken);
-        if (refreshedFolio is not null && refreshedFolio.ConNo > 0m)
+        var refreshedPhieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        if (refreshedPhieu is not null && refreshedPhieu.ConNo > 0m)
         {
             var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
             if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result.Fail(403, $"Phòng vẫn còn công nợ {refreshedFolio.ConNo:#,##0}đ chưa thanh toán đủ. Chỉ Quản trị viên (Admin) mới được phép trả phòng ghi nợ.");
+                return Result.Fail(403, $"Phòng vẫn còn công nợ {refreshedPhieu.ConNo:#,##0}đ chưa thanh toán đủ. Chỉ Quản trị viên (Admin) mới được phép trả phòng ghi nợ.");
             }
         }
 
-        var isSettled = refreshedFolio is not null && refreshedFolio.ConNo <= 0m;
+        var isSettled = refreshedPhieu is not null && refreshedPhieu.ConNo <= 0m;
 
-        await _folios.UpdateItemFolioAsync(
-            new Folio
+        await _phieuTinhTiens.UpdateItemPhieuTinhTienAsync(
+            new PhieuTinhTien
             {
-                FolioId = folio.FolioId.Value,
-                TrangThai = isSettled ? (int)TrangThaiFolioEnum.DaQuyetToan : (int)TrangThaiFolioEnum.DangMo,
+                PhieuTinhTienId = phieu.PhieuTinhTienId.Value,
+                TrangThai = isSettled ? (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan : (int)TrangThaiPhieuTinhTienEnum.DangMo,
                 GhiChu = model.GhiChu?.Trim(),
                 CurrentUser = currentUser
             },
             tx.Transaction,
             tx.Connection,
             cancellationToken);
+
+        if (model.CoXuatHoaDon)
+        {
+            var payMethodText = model.ThuThemTien > 0
+                ? EnumExtensions.GetPhuongThucDescription(Enum.IsDefined(typeof(PhuongThucThanhToanEnum), model.PhuongThucThanhToan) ? model.PhuongThucThanhToan : 1)
+                : "TM/CK";
+            var invRes = await _hoaDonService.UpsertInTransactionAsync(
+                phieu.PhieuTinhTienId.Value,
+                model.TenDonVi,
+                model.MaSoThue,
+                model.DiaChi,
+                model.EmailNhan,
+                refreshedPhieu?.TongChiPhi ?? phieu.TongChiPhi,
+                payMethodText,
+                0m,
+                false,
+                null,
+                model.GhiChu,
+                currentUser,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!invRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(invRes.Code, invRes.Message ?? "Vui lòng nhập đầy đủ thông tin công ty để xuất hóa đơn.");
+            }
+        }
 
         var updLt = await _luuTrus.UpdateItemLuuTruAsync(
             new LuuTru
@@ -1123,8 +1314,10 @@ public sealed class LuuTruService : ILuuTruService
                 new KhachHang
                 {
                     HoTen = khachTen,
+                    NgaySinh = ResolveNgaySinh(model.NgaySinhMoi, model.NamSinhMoi),
                     SoDienThoai = model.SoDienThoaiMoi?.Trim(),
                     SoGiayTo = model.SoGiayToMoi?.Trim(),
+                    GioiTinh = ResolveGioiTinh(model.GioiTinhMoi),
                     CccdMatTruoc = frontBytesRes.Data,
                     CccdMatSau = backBytesRes.Data,
                     TrangThai = 1,
@@ -1315,8 +1508,10 @@ public sealed class LuuTruService : ILuuTruService
                 new KhachHang
                 {
                     HoTen = model.TenKhachMoi?.Trim(),
+                    NgaySinh = ResolveNgaySinh(model.NgaySinhMoi, model.NamSinhMoi),
                     SoDienThoai = model.SoDienThoaiMoi?.Trim(),
                     SoGiayTo = model.SoGiayToMoi?.Trim(),
+                    GioiTinh = ResolveGioiTinh(model.GioiTinhMoi),
                     CccdMatTruoc = frontBytesRes.Data,
                     CccdMatSau = backBytesRes.Data,
                     TrangThai = 1,
@@ -1413,4 +1608,22 @@ public sealed class LuuTruService : ILuuTruService
         await tx.CommitAsync(cancellationToken);
         return Result.Ok($"Đã đổi người đại diện phòng P.{luuTru.SoPhong} sang {khachTen}.");
     }
+
+    private static DateTime? ResolveNgaySinh(DateTime? ngaySinh, int? namSinh)
+    {
+        if (ngaySinh.HasValue)
+        {
+            return ngaySinh.Value.Date;
+        }
+
+        if (namSinh is >= 1900 and <= 2100)
+        {
+            return new DateTime(namSinh.Value, 1, 1);
+        }
+
+        return null;
+    }
+
+    private static int? ResolveGioiTinh(int? gioiTinh)
+        => gioiTinh is 0 or 1 or 2 ? gioiTinh : null;
 }

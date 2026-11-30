@@ -58,8 +58,8 @@
         @if (isAdmin || isReceptionist)
         {
             <div class="sidebar-section-title">Lễ tân &amp; Lưu trú</div>
-            <a class="sidebar-link @(IsActive("Phong") ? "active" : "")"
-               aria-current="@(IsActive("Phong") ? "page" : null)"
+            <a class="sidebar-link @(IsActive("Phong", "Index") ? "active" : "")"
+               aria-current="@(IsActive("Phong", "Index") ? "page" : null)"
                asp-area="" asp-controller="Phong" asp-action="Index">
                 <span class="sb-link-main">
                     <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["bed"]" /></svg>
@@ -109,12 +109,20 @@
                     <span>Lưu trú &amp; Check-in/Out</span>
                 </span>
             </a>
-            <a class="sidebar-link @(IsActive("Folio") ? "active" : "")"
-               aria-current="@(IsActive("Folio") ? "page" : null)"
-               asp-area="" asp-controller="Folio" asp-action="Index">
+            <a class="sidebar-link @(IsActive("PhieuTinhTien") ? "active" : "")"
+               aria-current="@(IsActive("PhieuTinhTien") ? "page" : null)"
+               asp-area="" asp-controller="PhieuTinhTien" asp-action="Index">
                 <span class="sb-link-main">
                     <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["receipt"]" /></svg>
-                    <span>Phiếu tính tiền (Folio)</span>
+                    <span>Phiếu tính tiền</span>
+                </span>
+            </a>
+            <a class="sidebar-link @(IsActive("HoaDonTaiChinh") ? "active" : "")"
+               aria-current="@(IsActive("HoaDonTaiChinh") ? "page" : null)"
+               asp-area="" asp-controller="HoaDonTaiChinh" asp-action="Index">
+                <span class="sb-link-main">
+                    <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["receipt"]" /></svg>
+                    <span>Biên lai &amp; Xuất HĐ</span>
                 </span>
             </a>
             <a class="sidebar-link @(IsActive("CaThuNgan") ? "active" : "")"
@@ -143,8 +151,8 @@
             <div class="sidebar-section-title">Buồng phòng</div>
             @if (!isAdmin && !isReceptionist)
             {
-                <a class="sidebar-link @(IsActive("Phong") ? "active" : "")"
-                   aria-current="@(IsActive("Phong") ? "page" : null)"
+                <a class="sidebar-link @(IsActive("Phong", "Index") ? "active" : "")"
+                   aria-current="@(IsActive("Phong", "Index") ? "page" : null)"
                    asp-area="" asp-controller="Phong" asp-action="Index">
                     <span class="sb-link-main">
                         <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["bed"]" /></svg>
@@ -181,9 +189,9 @@
                     <span>Danh mục loại phòng</span>
                 </span>
             </a>
-            <a class="sidebar-link @(IsActive("Phong") ? "active" : "")"
-               aria-current="@(IsActive("Phong") ? "page" : null)"
-               asp-area="" asp-controller="Phong" asp-action="Index">
+            <a class="sidebar-link @(IsActive("Phong", "QuanLy") ? "active" : "")"
+               aria-current="@(IsActive("Phong", "QuanLy") ? "page" : null)"
+               asp-area="" asp-controller="Phong" asp-action="QuanLy">
                 <span class="sb-link-main">
                     <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["bed"]" /></svg>
                     <span>Quản lý danh mục phòng</span>
