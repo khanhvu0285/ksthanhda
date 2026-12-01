@@ -243,22 +243,6 @@
                             </div>
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
-                                    <label class="form-label" for="npGioiTinhMoi">Giới tính</label>
-                                    <select name="GioiTinhMoi" id="npGioiTinhMoi" class="form-select form-select-sm">
-                                        <option value="">-- Chọn --</option>
-                                        <option value="1">Nam</option>
-                                        <option value="2">Nữ</option>
-                                        <option value="0">Khác</option>
-                                    </select>
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label" for="npNamSinhMoi">Năm sinh</label>
-                                    <input type="number" name="NamSinhMoi" id="npNamSinhMoi" class="form-control form-control-sm" min="1900" max="2100" placeholder="VD: 1995" />
-                                    <input type="hidden" name="NgaySinhMoi" id="npNgaySinhMoi" />
-                                </div>
-                            </div>
-                            <div class="row g-2 mb-2">
-                                <div class="col-6">
                                     <label class="form-label" for="npSdtMoi">Số điện thoại</label>
                                     <input type="text" name="SoDienThoaiMoi" id="npSdtMoi" class="form-control form-control-sm" maxlength="20" />
                                 </div>
@@ -267,14 +251,39 @@
                                     <input type="text" name="SoGiayToMoi" id="npCccdMoi" class="form-control form-control-sm" maxlength="30" />
                                 </div>
                             </div>
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <label class="form-label" for="npFileCccdTruoc">Ảnh CCCD mặt trước</label>
-                                    <input type="file" id="npFileCccdTruoc" name="FileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                            <button type="button"
+                                    class="pms-inline-cust-toggle mb-2"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#npMoreGuestFields"
+                                    aria-expanded="false">
+                                Thông tin bổ sung &amp; Ảnh CCCD (Tùy chọn)
+                            </button>
+                            <div class="collapse" id="npMoreGuestFields">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label" for="npGioiTinhMoi">Giới tính</label>
+                                        <select name="GioiTinhMoi" id="npGioiTinhMoi" class="form-select form-select-sm">
+                                            <option value="">-- Chọn --</option>
+                                            <option value="1">Nam</option>
+                                            <option value="2">Nữ</option>
+                                            <option value="0">Khác</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label" for="npNamSinhMoi">Năm sinh</label>
+                                        <input type="number" name="NamSinhMoi" id="npNamSinhMoi" class="form-control form-control-sm" min="1900" max="2100" placeholder="VD: 1995" />
+                                        <input type="hidden" name="NgaySinhMoi" id="npNgaySinhMoi" />
+                                    </div>
                                 </div>
-                                <div class="col-6">
-                                    <label class="form-label" for="npFileCccdSau">Ảnh CCCD mặt sau</label>
-                                    <input type="file" id="npFileCccdSau" name="FileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label" for="npFileCccdTruoc">Ảnh CCCD mặt trước</label>
+                                        <input type="file" id="npFileCccdTruoc" name="FileCccdMatTruoc" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label" for="npFileCccdSau">Ảnh CCCD mặt sau</label>
+                                        <input type="file" id="npFileCccdSau" name="FileCccdMatSau" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                    </div>
                                 </div>
                             </div>
                         </div>

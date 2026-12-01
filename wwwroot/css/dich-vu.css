@@ -887,6 +887,77 @@
     .dv-avatar { display: none; }
 }
 
+/* ---------- Viewport lock & compact sync (match LoaiPhong) ---------- */
+.pms-workspace.dv-page {
+    padding: 0;
+    gap: 8px;
+}
+
+.pms-workspace.dv-page .dv-hero {
+    padding: 10px 14px;
+    margin-bottom: 0;
+}
+
+.pms-workspace.dv-page .dv-hero-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+
+.pms-workspace.dv-page .dv-hero-title { font-size: .94rem; }
+.pms-workspace.dv-page .dv-hero-sub { font-size: .74rem; }
+.pms-workspace.dv-page .dv-stat { padding: 4px 10px; }
+.pms-workspace.dv-page .dv-stat-value { font-size: .94rem; }
+
+.pms-workspace.dv-page .dv-card-head { padding: 8px 14px; }
+.pms-workspace.dv-page .dv-card-body { padding: 10px 14px; }
+.pms-workspace.dv-page .dv-filter { padding: 7px 12px; gap: 6px; }
+.pms-workspace.dv-page .dv-chips { padding: 6px 12px; gap: 5px; }
+
+@media (min-width: 992px) {
+    .pms-workspace.dv-page {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .dv-main-row {
+        flex: 1 1 auto;
+        min-height: 0;
+        align-items: stretch !important;
+    }
+
+    .dv-col-form,
+    .dv-col-table {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dv-col-form > .dv-card,
+    .dv-col-table > .dv-card {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .dv-col-form .dv-card-body {
+        overflow-x: hidden;
+        overflow-y: auto;
+        min-height: 0;
+    }
+
+    .dv-col-table .dv-table-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+}
+
 /* ---------- Motion preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
     .dv-page,

@@ -98,11 +98,21 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             }
         }
 
+        var allItems = trangThaiFilter.HasValue
+            ? await _phieuTinhTiens.GetListPhieuTinhTienAsync(ngayFilter, null, cancellationToken: cancellationToken)
+            : items;
+        var statusCounts = allItems
+            .GroupBy(x => x.TrangThai ?? (int)TrangThaiPhieuTinhTienEnum.DangMo)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         return Result<PhieuTinhTienIndexViewModel>.Ok(new PhieuTinhTienIndexViewModel
         {
             Items = items,
             NgayFilter = ngayFilter,
-            TrangThaiFilter = trangThaiFilter
+            TrangThaiFilter = trangThaiFilter,
+            TotalAllCount = allItems.Count,
+            StatusCounts = statusCounts,
+            TongConNoAll = allItems.Where(x => x.ConNo > 0).Sum(x => x.ConNo)
         });
     }
 

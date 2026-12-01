@@ -19,7 +19,10 @@
     var statusCounts = Enum.GetValues<TrangThaiPhongEnum>()
         .ToDictionary(
             st => (int)st,
-            st => Model.Items.Count(x => (x.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong) == (int)st));
+            st => Model.StatusCounts.Count > 0
+                ? Model.StatusCounts.GetValueOrDefault((int)st)
+                : Model.Items.Count(x => (x.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong) == (int)st));
+    var totalAllRooms = Model.TotalAllCount > 0 ? Model.TotalAllCount : totalRooms;
 
     var availableCount = statusCounts[(int)TrangThaiPhongEnum.PhongTrong]
         + statusCounts[(int)TrangThaiPhongEnum.SanSangDonKhach];
@@ -29,9 +32,7 @@
         + statusCounts[(int)TrangThaiPhongEnum.DangBaoTri]
         + statusCounts[(int)TrangThaiPhongEnum.NgungSuDung];
 
-    var occupancyPct = PercentOf(occupiedCount, totalRooms);
-    var availablePct = PercentOf(availableCount, totalRooms);
-    var attentionPct = PercentOf(attentionCount, totalRooms);
+    var occupancyPct = PercentOf(occupiedCount, totalAllRooms);
 
     var hasAnyFilter = !string.IsNullOrWhiteSpace(Model.TuKhoa)
         || Model.LoaiPhongIdFilter.HasValue
@@ -42,7 +43,7 @@
     <link rel="stylesheet" href="~/css/phong.css" asp-append-version="true" />
 }
 
-<div class="phong-page">
+<div class="pms-workspace phong-page">
     <svg class="phong-svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
         <symbol id="phong-i-door" viewBox="0 0 24 24">
             <path d="M4 21h16" />
@@ -142,111 +143,53 @@
         </symbol>
     </svg>
 
-    <!-- ============ HERO ============ -->
-    <section class="phong-hero" aria-labelledby="phongPageTitle">
-        <span class="phong-hero-glow" aria-hidden="true"></span>
-        <span class="phong-orb phong-orb-1" aria-hidden="true"></span>
-        <span class="phong-orb phong-orb-2" aria-hidden="true"></span>
-
-        <div class="phong-hero-main">
-            <h1 class="phong-hero-title" id="phongPageTitle">Sơ đồ phòng</h1>
-            <div class="phong-hero-meta">
-                <span class="phong-meta-pill">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-door" /></svg>
-                    <strong>@totalRooms</strong> phòng
-                </span>
-                <span class="phong-meta-pill">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-layers" /></svg>
-                    <strong>@totalFloors</strong> tầng
-                </span>
-                <span class="phong-meta-pill">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-activity" /></svg>
-                    <strong>@(occupancyPct)%</strong> công suất
-                </span>
+    <!-- ============ HEADER COMPACT ============ -->
+    <section class="pms-head" aria-labelledby="phongPageTitle">
+        <div class="pms-head-main">
+            <div class="pms-head-icon" aria-hidden="true">
+                <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-door" /></svg>
+            </div>
+            <div>
+                <h1 class="pms-head-title" id="phongPageTitle">Sơ đồ phòng</h1>
+                <p class="pms-head-sub">@totalAllRooms phòng · @totalFloors tầng · @(occupancyPct)% công suất</p>
             </div>
         </div>
-
-        <div class="phong-hero-side">
-            <div class="phong-hero-actions">
-                <button type="button"
-                        class="phong-hero-btn js-open-history-modal"
-                        data-phongid=""
-                        data-sophong="Tất cả phòng"
-                        data-historyurl="@Url.Action("History", "Phong")"
-                        aria-label="Lịch sử đổi trạng thái"
-                        title="Lịch sử đổi trạng thái">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-history" /></svg>
-                    Lịch sử
-                </button>
+        <div class="pms-head-right">
+            <div class="pms-kpi-strip" aria-label="Tổng quan nhanh">
+                <span class="pms-kpi-pill is-mint">Sẵn sàng: <strong>@availableCount</strong></span>
+                <span class="pms-kpi-pill is-blue">Đang ở: <strong>@occupiedCount</strong></span>
+                <span class="pms-kpi-pill @(attentionCount > 0 ? "is-amber" : "is-slate")">Cần xử lý: <strong>@attentionCount</strong></span>
             </div>
+            <button type="button"
+                    class="pms-toggle-btn"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#phongFilterCollapse"
+                    data-pms-toggle-target="#phongFilterCollapse"
+                    data-label-show="Hiện bộ lọc"
+                    data-label-hide="Ẩn bộ lọc"
+                    data-pms-save-key="hotel.phong.showFilter"
+                    aria-expanded="@(hasAnyFilter ? "true" : "false")">
+                <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-filter" /></svg>
+                <span data-pms-toggle-text>@(hasAnyFilter ? "Ẩn bộ lọc" : "Hiện bộ lọc")</span>
+            </button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary pms-btn-compact js-open-history-modal"
+                    data-phongid=""
+                    data-sophong="Tất cả phòng"
+                    data-historyurl="@Url.Action("History", "Phong")"
+                    aria-label="Lịch sử đổi trạng thái"
+                    title="Lịch sử đổi trạng thái">
+                <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-history" /></svg>
+                Lịch sử
+            </button>
         </div>
     </section>
 
-    <!-- ============ KPI ============ -->
-    <section class="phong-kpi-grid" aria-label="Tổng quan nhanh">
-        <article class="phong-kpi">
-            <div class="phong-kpi-head">
-                <span class="phong-kpi-icon">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-door" /></svg>
-                </span>
-                <span class="phong-kpi-label">Tổng phòng</span>
-            </div>
-            <div class="phong-kpi-value">
-                <span class="phong-count" data-count="@totalRooms">@totalRooms</span>
-                <span class="phong-kpi-unit">phòng</span>
-            </div>
-            <div class="phong-kpi-bar" aria-hidden="true"><span style="--pct:100%"></span></div>
-        </article>
-
-        <article class="phong-kpi phong-kpi--success">
-            <div class="phong-kpi-head">
-                <span class="phong-kpi-icon">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-check-circle" /></svg>
-                </span>
-                <span class="phong-kpi-label">Sẵn sàng</span>
-            </div>
-            <div class="phong-kpi-value">
-                <span class="phong-count" data-count="@availableCount">@availableCount</span>
-                <span class="phong-kpi-unit">phòng</span>
-            </div>
-            <div class="phong-kpi-bar" aria-hidden="true"><span style="--pct:@(availablePct)%"></span></div>
-        </article>
-
-        <article class="phong-kpi phong-kpi--info">
-            <div class="phong-kpi-head">
-                <span class="phong-kpi-icon">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-users" /></svg>
-                </span>
-                <span class="phong-kpi-label">Đang có khách</span>
-            </div>
-            <div class="phong-kpi-value">
-                <span class="phong-count" data-count="@occupiedCount">@occupiedCount</span>
-                <span class="phong-kpi-unit">phòng</span>
-            </div>
-            <div class="phong-kpi-bar" aria-hidden="true"><span style="--pct:@(occupancyPct)%"></span></div>
-        </article>
-
-        <article class="phong-kpi phong-kpi--warning">
-            <div class="phong-kpi-head">
-                <span class="phong-kpi-icon">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-sparkles" /></svg>
-                </span>
-                <span class="phong-kpi-label">Cần xử lý</span>
-            </div>
-            <div class="phong-kpi-value">
-                <span class="phong-count" data-count="@attentionCount">@attentionCount</span>
-                <span class="phong-kpi-unit">phòng</span>
-            </div>
-            <div class="phong-kpi-bar" aria-hidden="true"><span style="--pct:@(attentionPct)%"></span></div>
-        </article>
-    </section>
-
-    <!-- ============ BỘ LỌC ============ -->
-    <section class="phong-toolbar" aria-label="Bộ lọc phòng">
-        <form method="get" asp-action="Index" id="phongFilterForm" class="row g-2 align-items-end">
-            <div class="col-12 col-lg-3">
-                <label class="form-label" for="phongSearchInput">Tìm nhanh</label>
-                <div class="phong-search">
+    <!-- ============ BỘ LỌC THU GỌN + CHIP TRẠNG THÁI ============ -->
+    <section class="pms-toolbar phong-toolbar" aria-label="Bộ lọc phòng">
+        <div class="collapse @(hasAnyFilter ? "show" : "")" id="phongFilterCollapse">
+            <form method="get" asp-action="Index" id="phongFilterForm" class="pms-filter-row pb-1">
+                <div class="pms-search-wrap">
                     <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-search" /></svg>
                     <input type="text"
                            id="phongSearchInput"
@@ -256,60 +199,64 @@
                            autocomplete="off"
                            placeholder="Số phòng hoặc ghi chú..." />
                 </div>
-            </div>
-            <div class="col-6 col-lg-3">
-                <label class="form-label" for="phongLoaiPhongFilter">Loại phòng</label>
-                <select id="phongLoaiPhongFilter" name="loaiPhongIdFilter" class="form-select">
-                    <option value="">Tất cả loại phòng</option>
-                    @foreach (var lp in Model.LoaiPhongOptions)
-                    {
-                        <option value="@lp.Value" selected="@(Model.LoaiPhongIdFilter?.ToString() == lp.Value)">@lp.Text</option>
-                    }
-                </select>
-            </div>
-            <div class="col-6 col-lg-3">
-                <label class="form-label" for="phongTrangThaiFilter">Trạng thái</label>
-                <select id="phongTrangThaiFilter" name="trangThaiPhongFilter" class="form-select">
-                    <option value="">Tất cả trạng thái</option>
-                    @foreach (var st in Model.TrangThaiOptions)
-                    {
-                        <option value="@st.Value" selected="@(Model.TrangThaiPhongFilter?.ToString() == st.Value)">@st.Text</option>
-                    }
-                </select>
-            </div>
-            <div class="col-12 col-lg-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary flex-fill phong-btn-filter">
-                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-filter" /></svg>
-                    Lọc
-                </button>
-                <a asp-action="Index" class="phong-btn-clear">Xóa</a>
-            </div>
-        </form>
+                <div class="pms-filter-group">
+                    <label class="pms-filter-label" for="phongLoaiPhongFilter">Loại phòng</label>
+                    <select id="phongLoaiPhongFilter" name="loaiPhongIdFilter" class="form-select pms-select-sm">
+                        <option value="">Tất cả loại phòng</option>
+                        @foreach (var lp in Model.LoaiPhongOptions)
+                        {
+                            <option value="@lp.Value" selected="@(Model.LoaiPhongIdFilter?.ToString() == lp.Value)">@lp.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="pms-filter-group">
+                    <label class="pms-filter-label" for="phongTrangThaiFilter">Trạng thái</label>
+                    <select id="phongTrangThaiFilter" name="trangThaiPhongFilter" class="form-select pms-select-sm">
+                        <option value="">Tất cả (@totalAllRooms)</option>
+                        @foreach (var st in Model.TrangThaiOptions)
+                        {
+                            <option value="@st.Value" selected="@(Model.TrangThaiPhongFilter?.ToString() == st.Value)">@st.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="pms-filter-actions">
+                    <button type="submit" class="btn btn-sm btn-primary pms-btn-compact">
+                        <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-filter" /></svg>
+                        Lọc
+                    </button>
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary pms-btn-compact">Xóa lọc</a>
+                </div>
+            </form>
+        </div>
 
-        <div class="phong-status-block">
-            <div class="phong-status-strip" aria-label="Lọc nhanh theo trạng thái">
-                @foreach (var st in Enum.GetValues<TrangThaiPhongEnum>())
-                {
-                    var intVal = (int)st;
-                    var count = statusCounts[intVal];
-                    var isActiveChip = Model.TrangThaiPhongFilter == intVal;
-                    var targetStatus = isActiveChip ? (int?)null : intVal;
-                    var chipActiveClass = isActiveChip ? "is-active" : string.Empty;
-                    var chipTitle = isActiveChip ? "Bỏ lọc trạng thái này" : "Lọc theo trạng thái " + st.GetDescription();
-                    var chipCurrent = isActiveChip ? "page" : "false";
-                    <a asp-action="Index"
-                       asp-route-tuKhoa="@Model.TuKhoa"
-                       asp-route-loaiPhongIdFilter="@Model.LoaiPhongIdFilter"
-                       asp-route-trangThaiPhongFilter="@targetStatus"
-                       class="phong-chip phong-tone-@intVal @chipActiveClass"
-                       title="@chipTitle"
-                       aria-current="@chipCurrent">
-                        <span class="phong-chip-dot" aria-hidden="true"></span>
-                        <span class="phong-chip-label">@st.GetDescription()</span>
-                        <span class="phong-chip-count">@count</span>
-                    </a>
-                }
-            </div>
+        <div class="pms-status-chips @(hasAnyFilter ? "" : "border-0 pt-0")" aria-label="Lọc nhanh theo trạng thái">
+            <a asp-action="Index"
+               asp-route-tuKhoa="@Model.TuKhoa"
+               asp-route-loaiPhongIdFilter="@Model.LoaiPhongIdFilter"
+               class="pms-chip @(!Model.TrangThaiPhongFilter.HasValue ? "is-active" : "")">
+                Tất cả <span class="pms-chip-badge">@totalAllRooms</span>
+            </a>
+            @foreach (var st in Enum.GetValues<TrangThaiPhongEnum>())
+            {
+                var intVal = (int)st;
+                var count = statusCounts[intVal];
+                var isActiveChip = Model.TrangThaiPhongFilter == intVal;
+                var targetStatus = isActiveChip ? (int?)null : intVal;
+                var chipActiveClass = isActiveChip ? "is-active" : string.Empty;
+                var chipTitle = isActiveChip ? "Bỏ lọc trạng thái này" : "Lọc theo trạng thái " + st.GetDescription();
+                var chipCurrent = isActiveChip ? "page" : "false";
+                <a asp-action="Index"
+                   asp-route-tuKhoa="@Model.TuKhoa"
+                   asp-route-loaiPhongIdFilter="@Model.LoaiPhongIdFilter"
+                   asp-route-trangThaiPhongFilter="@targetStatus"
+                   class="phong-chip phong-tone-@intVal @chipActiveClass"
+                   title="@chipTitle"
+                   aria-current="@chipCurrent">
+                    <span class="phong-chip-dot" aria-hidden="true"></span>
+                    <span class="phong-chip-label">@st.GetDescription()</span>
+                    <span class="phong-chip-count">@count</span>
+                </a>
+            }
         </div>
     </section>
 
@@ -351,9 +298,37 @@
     }
     else
     {
-        <div class="phong-results-head">
-            <h2 class="phong-results-title">Sơ đồ theo tầng</h2>
-            <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap flex-shrink-0">
+            <div class="phong-floor-tabs" id="phongFloorTabs" role="tablist" aria-label="Sơ đồ theo tầng">
+                @{
+                    var firstFloorKey = groupedFloors.FirstOrDefault()?.Key;
+                }
+                @foreach (var floorGroup in groupedFloors)
+                {
+                    var isFirst = floorGroup.Key == firstFloorKey;
+                    var floorCount = floorGroup.Count();
+                    <button type="button"
+                            class="phong-floor-tab @(isFirst ? "is-active" : "")"
+                            role="tab"
+                            aria-selected="@(isFirst ? "true" : "false")"
+                            data-floor-tab="@floorGroup.Key">
+                        <span>Tầng @floorGroup.Key</span>
+                        <span class="phong-floor-tab-count">@floorCount</span>
+                    </button>
+                }
+                @if (groupedFloors.Count > 1)
+                {
+                    <button type="button"
+                            class="phong-floor-tab"
+                            role="tab"
+                            aria-selected="false"
+                            data-floor-tab="all">
+                        <span>Tất cả tầng</span>
+                        <span class="phong-floor-tab-count">@totalRooms</span>
+                    </button>
+                }
+            </div>
+            <div class="d-flex align-items-center gap-2 ms-auto">
                 <span class="phong-results-count">@totalRooms phòng · @totalFloors tầng</span>
                 @if (hasAnyFilter)
                 {
@@ -362,36 +337,7 @@
             </div>
         </div>
 
-        <div class="phong-floor-tabs" id="phongFloorTabs" role="tablist" aria-label="Sơ đồ theo tầng">
-            @{
-                var firstFloorKey = groupedFloors.FirstOrDefault()?.Key;
-            }
-            @foreach (var floorGroup in groupedFloors)
-            {
-                var isFirst = floorGroup.Key == firstFloorKey;
-                var floorCount = floorGroup.Count();
-                <button type="button"
-                        class="phong-floor-tab @(isFirst ? "is-active" : "")"
-                        role="tab"
-                        aria-selected="@(isFirst ? "true" : "false")"
-                        data-floor-tab="@floorGroup.Key">
-                    <span>Tầng @floorGroup.Key</span>
-                    <span class="phong-floor-tab-count">@floorCount</span>
-                </button>
-            }
-            @if (groupedFloors.Count > 1)
-            {
-                <button type="button"
-                        class="phong-floor-tab"
-                        role="tab"
-                        aria-selected="false"
-                        data-floor-tab="all">
-                    <span>Tất cả tầng</span>
-                    <span class="phong-floor-tab-count">@totalRooms</span>
-                </button>
-            }
-        </div>
-
+        <div class="phong-floors-scroll">
         @foreach (var floorGroup in groupedFloors)
         {
             var isFirstFloor = floorGroup.Key == firstFloorKey;
@@ -401,25 +347,14 @@
             var floorPct = PercentOf(floorOccupied, floorRooms.Count);
 
             <div class="phong-floor @(isFirstFloor ? "" : "d-none")" data-floor="@floorGroup.Key" role="tabpanel">
-                <div class="phong-floor-head">
+                <div class="phong-floor-head phong-floor-head--slim">
                     <div class="phong-floor-heading">
                         <span class="phong-floor-badge">Tầng @floorGroup.Key</span>
-                        <span class="phong-floor-count">@floorRooms.Count phòng</span>
-                    </div>
-                    <span class="phong-floor-line" aria-hidden="true"></span>
-                    <div class="phong-floor-meta">
-                        <span class="phong-floor-occ">
-                            <span class="phong-floor-occ-dot" aria-hidden="true"></span>
-                            @floorOccupied đang có khách
-                        </span>
-                        <span class="phong-floor-meter" aria-hidden="true">
-                            <span style="--pct:@(floorPct)%"></span>
-                        </span>
-                        <span class="phong-floor-pct">@(floorPct)%</span>
+                        <span class="phong-floor-count">@floorRooms.Count phòng · @floorOccupied đang ở (@(floorPct)%)</span>
                     </div>
                 </div>
 
-                <div class="row g-3">
+                <div class="phong-room-grid">
                     @for (var i = 0; i < floorRooms.Count; i++)
                     {
                         var room = floorRooms[i];
@@ -487,17 +422,17 @@
 
                         var isClickableStay = Model.CoQuyenLeTan && activeStay is not null && activeStay.LuuTruId.HasValue;
 
-                        <div class="col-12 col-sm-6 col-md-4 col-xl-3">
-                            <article class="phong-room-card phong-tone-@statusInt @(isClickableStay ? "phong-room-card--clickable js-open-stay-detail" : "") h-100"
+                        <div class="phong-room-cell">
+                            <article class="phong-room-card phong-room-card--compact phong-tone-@statusInt @(isClickableStay ? "phong-room-card--clickable js-open-stay-detail" : "") h-100"
                                      data-status="@statusInt"
                                      data-luutruid="@(isClickableStay ? activeStay!.LuuTruId!.Value.ToString() : "")"
                                      data-staydetailurl="@(isClickableStay ? Url.Action("StayDetail", "Phong") : "")"
                                      style="--d:@(delayMs)ms"
                                      title="@(isClickableStay ? "Bấm vào thẻ phòng để xem chi tiết khách & dịch vụ" : null)">
                                 <div class="phong-room-head">
-                                    <div class="phong-room-id">
+                                    <div class="d-flex align-items-baseline gap-1 min-w-0">
                                         <span class="phong-room-number"><small>P.</small>@room.SoPhong</span>
-                                        <span class="phong-room-caption">Phòng</span>
+                                        <span class="phong-room-type-inline text-truncate">@(room.TenLoaiPhong ?? "---")</span>
                                     </div>
                                     <span class="phong-room-status">
                                         <span class="phong-status-dot" aria-hidden="true"></span>
@@ -505,35 +440,12 @@
                                     </span>
                                 </div>
 
-                                <div class="phong-room-type">
-                                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-door" /></svg>
-                                    @(room.TenLoaiPhong ?? "Chưa gán loại phòng")
-                                </div>
-
                                 @if (Model.CoQuyenXemGia)
                                 {
-                                    <div class="phong-price-list">
-                                        <div class="phong-price-row">
-                                            <span class="phong-price-label">
-                                                <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-clock" /></svg>
-                                                Theo giờ
-                                            </span>
-                                            <span class="phong-price-value">@((room.GiaGio ?? 0m).ToString("#,##0")) <small>đ</small></span>
-                                        </div>
-                                        <div class="phong-price-row">
-                                            <span class="phong-price-label">
-                                                <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-moon" /></svg>
-                                                Qua đêm
-                                            </span>
-                                            <span class="phong-price-value">@((room.GiaQuaDem ?? 0m).ToString("#,##0")) <small>đ</small></span>
-                                        </div>
-                                        <div class="phong-price-row is-day">
-                                            <span class="phong-price-label">
-                                                <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-sun" /></svg>
-                                                Theo ngày
-                                            </span>
-                                            <span class="phong-price-value">@((room.GiaNgay ?? 0m).ToString("#,##0")) <small>đ</small></span>
-                                        </div>
+                                    <div class="phong-price-inline">
+                                        <span>Giờ <b>@((room.GiaGio ?? 0m).ToString("#,##0"))</b></span>
+                                        <span>Đêm <b>@((room.GiaQuaDem ?? 0m).ToString("#,##0"))</b></span>
+                                        <span class="is-day">Ngày <b>@((room.GiaNgay ?? 0m).ToString("#,##0"))đ</b></span>
                                     </div>
                                 }
 
@@ -564,11 +476,11 @@
                                                 <span class="phong-stay-unit js-stay-unit">---</span>
                                             </div>
                                         }
-                                        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                        <div class="d-flex align-items-center justify-content-between gap-1 flex-wrap">
                                             <span class="phong-guest-tag @(activeStay.CoXuatHoaDon ? "is-good" : "")">
-                                                @(activeStay.CoXuatHoaDon ? "Xuất hóa đơn" : "Không xuất HĐ")
+                                                @(activeStay.CoXuatHoaDon ? "Xuất HĐ" : "Không HĐ")
                                             </span>
-                                            <span class="phong-stay-hint">Chi tiết khách &amp; DV →</span>
+                                            <span class="phong-stay-hint">Chi tiết →</span>
                                         </div>
                                     </div>
                                 }
@@ -599,10 +511,13 @@
                                     </div>
                                 }
 
-                                <div class="phong-room-note">
-                                    <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-note" /></svg>
-                                    <span>@displayNote</span>
-                                </div>
+                                @if (!string.IsNullOrWhiteSpace(room.GhiChu) || (Model.ChiBuongPhong && statusInt == (int)TrangThaiPhongEnum.DangCoKhach))
+                                {
+                                    <div class="phong-room-note">
+                                        <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-note" /></svg>
+                                        <span>@displayNote</span>
+                                    </div>
+                                }
 
                                 <div class="phong-room-actions">
                                     @if (canCheckIn)
@@ -660,6 +575,7 @@
                 </div>
             </div>
         }
+        </div>
     }
 
     <partial name="_PhongStatusHistoryModals" model="Model" />

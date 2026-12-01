@@ -2,8 +2,14 @@
 @using Hotel.Common
 @{
     ViewData["Title"] = "Danh mục dịch vụ & phụ thu";
-    var colTable = Model.CoQuyenQuanTri ? "col-12 col-lg-8" : "col-12";
-    var activeCount = Model.Items.Count(x => x.TrangThai == 1);
+    var colTable = Model.CoQuyenQuanTri ? "col-12 col-lg-8 dv-col-table" : "col-12 dv-col-table";
+    var totalAllDv = Model.TotalAllCount > 0 ? Model.TotalAllCount : Model.Items.Count;
+    var activeCount = Model.StatusCounts.Count > 0
+        ? Model.StatusCounts.GetValueOrDefault(1)
+        : Model.Items.Count(x => x.TrangThai == 1);
+    var inactiveCount = Model.StatusCounts.Count > 0
+        ? Model.StatusCounts.GetValueOrDefault(0)
+        : Model.Items.Count(x => x.TrangThai == 0);
     var giaTu = Model.Items.Where(x => (x.DonGia ?? 0m) > 0).Select(x => x.DonGia!.Value).DefaultIfEmpty(0m).Min();
 }
 
@@ -11,7 +17,7 @@
     <link rel="stylesheet" href="~/css/dich-vu.css" asp-append-version="true" />
 }
 
-<div class="dv-page">
+<div class="pms-workspace dv-page">
     <!-- Hero -->
     <div class="dv-hero">
         <div class="dv-hero-main">
@@ -33,7 +39,7 @@
         <div class="dv-hero-stats">
             <div class="dv-stat">
                 <span class="dv-stat-label">Tổng dịch vụ</span>
-                <span class="dv-stat-value">@Model.Items.Count</span>
+                <span class="dv-stat-value">@totalAllDv</span>
             </div>
             <div class="dv-stat">
                 <span class="dv-stat-label">Hoạt động</span>
@@ -46,11 +52,11 @@
         </div>
     </div>
 
-    <div class="row g-3 align-items-start">
+    <div class="row g-2 dv-main-row">
         @if (Model.CoQuyenQuanTri)
         {
             <!-- Cột trái: Thêm mới dịch vụ (Admin) -->
-            <div class="col-12 col-lg-4">
+            <div class="col-12 col-lg-4 dv-col-form">
                 <div class="dv-card dv-form-card">
                     <div class="dv-card-head">
                         <div class="dv-head-text">
@@ -124,7 +130,7 @@
 
         <!-- Cột phải: Danh sách dịch vụ -->
         <div class="@colTable">
-            <div class="dv-card">
+            <div class="dv-card" data-pms-paginate="true" data-pms-unit="dịch vụ" data-pms-page-key="dichvu.index">
                 <div class="dv-card-head">
                     <div class="dv-head-text">
                         <h2 class="dv-card-title">
@@ -145,7 +151,7 @@
                     }
                 </div>
 
-                <form method="get" asp-action="Index" id="dichVuFilterForm" class="dv-filter">
+                <form method="get" asp-action="Index" id="dichVuFilterForm" class="dv-filter pms-filter-compact">
                     @if (Model.NhomDichVuFilter.HasValue)
                     {
                         <input type="hidden" name="nhomDichVuFilter" value="@Model.NhomDichVuFilter" />
@@ -163,12 +169,12 @@
                                placeholder="Tìm tên dịch vụ..." />
                     </div>
                     <select name="trangThaiFilter" class="form-select form-select-sm" aria-label="Lọc trạng thái">
-                        <option value="">Tất cả trạng thái</option>
-                        <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động</option>
-                        <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng</option>
+                        <option value="">Tất cả (@totalAllDv)</option>
+                        <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động (@activeCount)</option>
+                        <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng (@inactiveCount)</option>
                     </select>
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Tìm kiếm</button>
-                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
+                    <button type="submit" class="btn btn-sm btn-outline-primary pms-btn-compact">Tìm kiếm</button>
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary pms-btn-compact">Đặt lại</a>
                 </form>
 
                 <div class="dv-chips">
@@ -178,7 +184,7 @@
                        asp-route-tuKhoa="@Model.TuKhoa"
                        asp-route-trangThaiFilter="@Model.TrangThaiFilter">
                         Tất cả
-                        <span class="dv-chip-count">@Model.Items.Count</span>
+                        <span class="dv-chip-count">@totalAllDv</span>
                     </a>
                     @{
                         var chipIndex = 1;
@@ -187,7 +193,9 @@
                     {
                         var nhomVal = (int)nhom;
                         var nhomClass = nhomVal == 1 ? "is-drink" : nhomVal == 2 ? "is-laundry" : nhomVal == 3 ? "is-surcharge" : "is-other";
-                        var soLuong = Model.Items.Count(x => x.NhomDichVu == nhomVal);
+                        var soLuong = Model.GroupCounts.Count > 0
+                            ? Model.GroupCounts.GetValueOrDefault(nhomVal)
+                            : Model.Items.Count(x => x.NhomDichVu == nhomVal);
                         <a class="dv-chip @nhomClass @(Model.NhomDichVuFilter == nhomVal ? "is-active" : "")"
                            style="--dv-c: @chipIndex"
                            asp-action="Index"
@@ -202,8 +210,8 @@
                     }
                 </div>
 
-                <div class="table-responsive dv-table-wrap">
-                    <table class="table dv-table align-middle mb-0">
+                <div class="pms-table-wrap dv-table-wrap">
+                    <table class="table pms-table dv-table align-middle mb-0">
                         <thead>
                             <tr>
                                 <th style="width: 58px;">STT</th>

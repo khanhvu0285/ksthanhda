@@ -70,6 +70,9 @@ public class DatPhongIndexViewModel
     public IReadOnlyList<SelectOptionItem> PhongOptions { get; set; } = [];
     public IReadOnlyList<DatPhongRoomOption> RoomOptions { get; set; } = [];
     public DatPhongCreateViewModel CreateForm { get; set; } = new();
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
+    public decimal TongCocAll { get; set; }
 }
 
 public class DatPhongRoomOption

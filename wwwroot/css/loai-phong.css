@@ -806,6 +806,56 @@
     .lp-name-desc { max-width: 130px; }
 }
 
+/* ---------- Viewport lock & compact sync ---------- */
+.pms-workspace.lp-page {
+    padding: 0;
+    gap: 8px;
+}
+
+@media (min-width: 992px) {
+    .pms-workspace.lp-page {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .lp-main-row {
+        flex: 1 1 auto;
+        min-height: 0;
+        align-items: stretch !important;
+    }
+
+    .lp-col-form,
+    .lp-col-table {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .lp-col-form > .lp-card,
+    .lp-col-table > .lp-card {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .lp-col-form .lp-card-body {
+        overflow-x: hidden;
+        overflow-y: auto;
+        min-height: 0;
+    }
+
+    .lp-col-table .lp-table-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+}
+
 /* ---------- Motion preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
     .lp-page,

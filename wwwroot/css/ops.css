@@ -945,6 +945,77 @@
   color: #c2410c;
 }
 
+.pms-workspace.ops-page {
+  padding: 0;
+  gap: 8px;
+}
+
+.ops-user-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (min-width: 992px) {
+  .pms-workspace.ops-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .ops-main-row {
+    flex: 1 1 auto;
+    min-height: 0;
+    align-items: stretch !important;
+  }
+
+  .ops-col-side,
+  .ops-col-main {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ops-col-side > .ops-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ops-col-side .ops-panel-body {
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .ops-col-main > .ops-panel,
+  .ops-user-form {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ops-user-form > .ops-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ops-col-main .ops-scroll,
+  .ops-col-main .ops-scroll--tall {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ops-page *,
   .ops-page *::before,

@@ -46,6 +46,20 @@ public sealed class DichVuService : IDichVuService
             trangThaiFilter,
             cancellationToken: cancellationToken);
 
+        var allForStatus = trangThaiFilter.HasValue
+            ? await _dichVus.GetListDichVuAsync(tuKhoa?.Trim(), nhomDichVuFilter, null, cancellationToken: cancellationToken)
+            : items;
+        var statusCounts = allForStatus
+            .GroupBy(x => x.TrangThai ?? 1)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var allForGroup = nhomDichVuFilter.HasValue
+            ? await _dichVus.GetListDichVuAsync(tuKhoa?.Trim(), null, trangThaiFilter, cancellationToken: cancellationToken)
+            : items;
+        var groupCounts = allForGroup
+            .GroupBy(x => x.NhomDichVu ?? 1)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         var vm = new DichVuIndexViewModel
         {
             Items = items,
@@ -53,7 +67,10 @@ public sealed class DichVuService : IDichVuService
             NhomDichVuFilter = nhomDichVuFilter,
             TrangThaiFilter = trangThaiFilter,
             CoQuyenQuanTri = isAdmin,
-            CreateForm = new DichVuSaveViewModel()
+            CreateForm = new DichVuSaveViewModel(),
+            TotalAllCount = allForGroup.Count,
+            StatusCounts = statusCounts,
+            GroupCounts = groupCounts
         };
 
         return Result<DichVuIndexViewModel>.Ok(vm);

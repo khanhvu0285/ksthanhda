@@ -329,11 +329,12 @@
 
 .bc-btn-primary:active { transform: translateY(0) scale(.99); }
 
-/* ---------- KPI ---------- */
+/* ---------- KPI (gọn đồng bộ) ---------- */
 .bc-kpis {
+    flex-shrink: 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: 8px;
 }
 
 @media (max-width: 991.98px) {
@@ -348,13 +349,66 @@
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    padding: 14px 16px 14px 18px;
-    border: 1px solid #e8f0fb;
-    border-radius: 16px;
+    padding: 8px 12px 8px 14px;
+    border: 1px solid #e2ecf8;
+    border-radius: 12px;
     background: #fff;
-    box-shadow: 0 2px 6px rgba(16, 42, 71, .03), 0 20px 40px -40px rgba(16, 42, 71, .6);
-    animation: bcFadeUp .5s ease both;
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    box-shadow: 0 2px 8px rgba(16, 42, 71, .03);
+}
+
+.bc-kpi-value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -.2px;
+    line-height: 1.15;
+    color: var(--bc-primary-deep);
+    font-variant-numeric: tabular-nums;
+}
+
+.bc-kpi-sub {
+    margin-top: 2px;
+    font-size: .7rem;
+    color: #93a5b9;
+    line-height: 1.25;
+}
+
+.bc-page {
+    gap: 8px;
+}
+
+.bc-card + .bc-card {
+    margin-top: 0;
+}
+
+.bc-card--mini .bc-table-wrap {
+    max-height: 165px;
+}
+
+@media (min-width: 992px) {
+    .bc-audit-row {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .bc-audit-col {
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+.bc-table thead th {
+    padding: 7px 10px;
+}
+
+.bc-table tbody td {
+    padding: 6px 10px;
 }
 
 .bc-kpi::before {
@@ -794,11 +848,31 @@
     .bc-hero,
     .bc-filter,
     .bc-tabs,
-    .bc-hero-actions {
+    .bc-hero-actions,
+    .pms-head,
+    .pms-toolbar {
         display: none !important;
     }
 
+    .app-shell,
+    .app-main,
+    .app-content,
+    .container-fluid,
+    .pms-workspace,
+    .bc-page,
+    .bc-tab-content,
+    .bc-scroll {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+
     .bc-page { gap: 8px; }
+
+    .bc-stats-collapse {
+        display: block !important;
+        height: auto !important;
+    }
 
     .bc-kpi,
     .bc-card {

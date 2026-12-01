@@ -35,4 +35,7 @@ public class DichVuIndexViewModel
     public int? TrangThaiFilter { get; set; }
     public bool CoQuyenQuanTri { get; set; }
     public DichVuSaveViewModel CreateForm { get; set; } = new();
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
+    public Dictionary<int, int> GroupCounts { get; set; } = [];
 }

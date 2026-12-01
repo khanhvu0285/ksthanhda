@@ -4,158 +4,117 @@
     ViewData["Title"] = "Quản lý lưu trú & Check-in/Out";
 
     var tongLuot = Model.Items.Count;
-    var dangOLuot = Model.Items.Count(x => x.TrangThai == (int)TrangThaiLuuTruEnum.DangO);
-    var daTraLuot = Model.Items.Count(x => x.TrangThai == (int)TrangThaiLuuTruEnum.DaTraPhong);
-    decimal tongConNo = 0m;
-    foreach (var item in Model.Items)
-    {
-        if (item.LuuTruId.HasValue && Model.PhieuTinhTienByLuuTru.TryGetValue(item.LuuTruId.Value, out var f0) && f0.ConNo > 0)
-        {
-            tongConNo += f0.ConNo;
-        }
-    }
+    var dangOAll = Model.StatusCounts.GetValueOrDefault((int)TrangThaiLuuTruEnum.DangO);
+    var daTraAll = Model.StatusCounts.GetValueOrDefault((int)TrangThaiLuuTruEnum.DaTraPhong);
+    var tongConNo = Model.TongConNoAll;
+    var ltRowIdx = 0;
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/luu-tru.css" asp-append-version="true" />
 }
 
-<div class="lt-page">
-    <div class="lt-hero mb-3">
-        <div class="lt-hero-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-                <path d="M3 20V9.5l9-5.5 9 5.5V20" />
-                <path d="M3 20h18" />
-                <path d="M9 20v-6h6v6" />
-                <path d="M9.5 9.5h.01" />
-                <path d="M14.5 9.5h.01" />
-            </svg>
-        </div>
-        <div class="lt-hero-main">
-            <div class="lt-hero-title">Quản lý lưu trú &amp; Check-in / Check-out</div>
-            <div class="lt-hero-sub">Mọi lượt khách nhận phòng đều bắt buộc ghi nhận lưu trú &amp; Folio (kể cả không xuất hóa đơn)</div>
-        </div>
-        <div class="lt-hero-actions">
-            <span class="lt-count">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M20 6 9 17l-5-5" />
+<div class="pms-workspace lt-page">
+    <div class="pms-head">
+        <div class="pms-head-main">
+            <div class="pms-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 20V9.5l9-5.5 9 5.5V20" />
+                    <path d="M3 20h18" />
+                    <path d="M9 20v-6h6v6" />
                 </svg>
-                Tổng: <b>@tongLuot</b> lượt
-            </span>
-            <a asp-controller="Phong" asp-action="Index" class="lt-hero-cta">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <rect x="3" y="3" width="7" height="7" rx="1.6" />
-                    <rect x="14" y="3" width="7" height="7" rx="1.6" />
-                    <rect x="3" y="14" width="7" height="7" rx="1.6" />
-                    <rect x="14" y="14" width="7" height="7" rx="1.6" />
-                </svg>
+            </div>
+            <div>
+                <h1 class="pms-head-title">Quản lý lưu trú &amp; Check-in / Check-out</h1>
+                <p class="pms-head-sub">Theo dõi phòng đang ở, đã trả, đổi phòng và công nợ Folio</p>
+            </div>
+        </div>
+        <div class="pms-head-right">
+            <div class="pms-kpi-strip">
+                <span class="pms-kpi-pill">Tổng: <strong>@Model.TotalAllCount</strong></span>
+                <span class="pms-kpi-pill is-mint">Đang ở: <strong>@dangOAll</strong></span>
+                <span class="pms-kpi-pill is-blue">Đã trả: <strong>@daTraAll</strong></span>
+                <span class="pms-kpi-pill @(tongConNo > 0 ? "is-rose" : "is-mint")">Công nợ: <strong>@tongConNo.ToString("#,##0") đ</strong></span>
+            </div>
+            <a asp-controller="Phong" asp-action="Index" class="btn btn-sm btn-primary pms-btn-compact">
                 Mở Sơ đồ phòng
             </a>
         </div>
     </div>
 
-    <div class="lt-stats mb-3">
-        <div class="lt-stat">
-            <span class="lt-stat-icon tone-blue" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M4 7h16" />
-                    <path d="M4 12h16" />
-                    <path d="M4 17h10" />
+    <div class="pms-toolbar">
+        <form method="get" asp-action="Index" id="luuTruFilterForm" class="pms-filter-row">
+            <div class="pms-search-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m16 16 4 4" />
                 </svg>
-            </span>
-            <div class="lt-stat-body">
-                <div class="lt-stat-label">Tổng lượt</div>
-                <div class="lt-stat-value">@tongLuot</div>
+                <input type="text" id="tuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Số phòng, tên khách, SĐT..." />
             </div>
-        </div>
-        <div class="lt-stat">
-            <span class="lt-stat-icon tone-mint" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="8" />
-                    <path d="M12 8v4l2.5 2.5" />
-                </svg>
-            </span>
-            <div class="lt-stat-body">
-                <div class="lt-stat-label">Đang lưu trú</div>
-                <div class="lt-stat-value">@dangOLuot</div>
-            </div>
-        </div>
-        <div class="lt-stat">
-            <span class="lt-stat-icon tone-lilac" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M5 12.5 10 17l9-10" />
-                </svg>
-            </span>
-            <div class="lt-stat-body">
-                <div class="lt-stat-label">Đã trả phòng</div>
-                <div class="lt-stat-value">@daTraLuot</div>
-            </div>
-        </div>
-        <div class="lt-stat">
-            <span class="lt-stat-icon tone-peach" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M12 3v18" />
-                    <path d="M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 3 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3" />
-                </svg>
-            </span>
-            <div class="lt-stat-body">
-                <div class="lt-stat-label">Công nợ Folio</div>
-                <div class="lt-stat-value">@tongConNo.ToString("#,##0") <small>đ</small></div>
-            </div>
-        </div>
-    </div>
-
-    <div class="lt-card">
-        <div class="lt-card-head">
-            <span class="lt-head-dot" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M4 6h16" />
-                    <path d="M4 12h16" />
-                    <path d="M4 18h10" />
-                </svg>
-            </span>
-            <span>Danh sách lượt lưu trú</span>
-            <span class="lt-total">@tongLuot lượt</span>
-        </div>
-
-        <form method="get" asp-action="Index" id="luuTruFilterForm" class="lt-filter row g-2 align-items-end">
-            <div class="col-12 col-md-4">
-                <label class="form-label" for="tuKhoa">Tìm kiếm</label>
-                <div class="lt-search">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="11" cy="11" r="6.5" />
-                        <path d="m16 16 4 4" />
-                    </svg>
-                    <input type="text" id="tuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Số phòng, tên khách hoặc SĐT..." />
-                </div>
-            </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="trangThaiFilter">Trạng thái lưu trú</label>
-                <select id="trangThaiFilter" name="trangThaiFilter" class="form-select form-select-sm">
-                    <option value="">Tất cả</option>
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="trangThaiFilter">Trạng thái</label>
+                <select id="trangThaiFilter" name="trangThaiFilter" class="form-select pms-select-sm">
+                    <option value="">Tất cả (@Model.TotalAllCount)</option>
                     @foreach (var st in Enum.GetValues<TrangThaiLuuTruEnum>())
                     {
                         var val = (int)st;
-                        <option value="@val" selected="@(Model.TrangThaiFilter == val)">@st.GetDescription()</option>
+                        var cnt = Model.StatusCounts.GetValueOrDefault(val);
+                        <option value="@val" selected="@(Model.TrangThaiFilter == val)">@st.GetDescription() (@cnt)</option>
                     }
                 </select>
             </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="coXuatHoaDonFilter">Xuất hóa đơn</label>
-                <select id="coXuatHoaDonFilter" name="coXuatHoaDonFilter" class="form-select form-select-sm">
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="coXuatHoaDonFilter">Hóa đơn</label>
+                <select id="coXuatHoaDonFilter" name="coXuatHoaDonFilter" class="form-select pms-select-sm">
                     <option value="">Tất cả</option>
-                    <option value="true" selected="@(Model.CoXuatHoaDonFilter == true)">Có xuất hóa đơn</option>
-                    <option value="false" selected="@(Model.CoXuatHoaDonFilter == false)">Không xuất hóa đơn</option>
+                    <option value="true" selected="@(Model.CoXuatHoaDonFilter == true)">Có xuất HĐ</option>
+                    <option value="false" selected="@(Model.CoXuatHoaDonFilter == false)">Không xuất HĐ</option>
                 </select>
             </div>
-            <div class="col-12 col-md-2 d-flex gap-1">
-                <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
-                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa</a>
+            <div class="pms-filter-actions">
+                <button type="submit" class="btn btn-sm btn-primary pms-btn-compact">Lọc</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary pms-btn-compact">Xóa lọc</a>
             </div>
         </form>
 
-        <div class="table-responsive">
-            <table class="table lt-table align-middle mb-0">
+        <div class="pms-status-chips">
+            <a asp-action="Index"
+               asp-route-tuKhoa="@Model.TuKhoa"
+               asp-route-coXuatHoaDonFilter="@Model.CoXuatHoaDonFilter"
+               class="pms-chip @(!Model.TrangThaiFilter.HasValue ? "is-active" : "")">
+                Tất cả <span class="pms-chip-badge">@Model.TotalAllCount</span>
+            </a>
+            @foreach (var st in Enum.GetValues<TrangThaiLuuTruEnum>())
+            {
+                var val = (int)st;
+                var cnt = Model.StatusCounts.GetValueOrDefault(val);
+                var tone = st switch
+                {
+                    TrangThaiLuuTruEnum.DangO => "is-mint",
+                    TrangThaiLuuTruEnum.DaTraPhong => "is-blue",
+                    _ => "is-slate"
+                };
+                <a asp-action="Index"
+                   asp-route-tuKhoa="@Model.TuKhoa"
+                   asp-route-trangThaiFilter="@val"
+                   asp-route-coXuatHoaDonFilter="@Model.CoXuatHoaDonFilter"
+                   class="pms-chip @tone @(Model.TrangThaiFilter == val ? "is-active" : "")">
+                    <span class="pms-chip-dot"></span>
+                    @st.GetDescription()
+                    <span class="pms-chip-badge">@cnt</span>
+                </a>
+            }
+        </div>
+    </div>
+
+    <div class="pms-panel" data-pms-paginate="true" data-pms-unit="lượt" data-pms-page-key="luutru.index">
+        <div class="pms-panel-head">
+            <h2 class="pms-panel-title">Danh sách lượt lưu trú</h2>
+            <span class="pms-panel-sub">Hiển thị <strong>@tongLuot</strong> lượt</span>
+        </div>
+
+        <div class="pms-table-wrap">
+            <table class="table pms-table lt-table align-middle mb-0">
                 <thead>
                     <tr>
                         <th>Phòng</th>
@@ -189,6 +148,7 @@
                     {
                         foreach (var lt in Model.Items)
                         {
+                            ltRowIdx++;
                             var isActive = lt.TrangThai == (int)TrangThaiLuuTruEnum.DangO;
                             var trangThaiClass = isActive
                                 ? "lt-pill lt-pill-active"
@@ -205,6 +165,7 @@
                                 }
                                 Model.DurationByLuuTru.TryGetValue(lt.LuuTruId.Value, out dur);
                             }
+                            var custCollapseId = $"ltCust-{ltRowIdx}";
 
                             <tr>
                                 <td>
@@ -212,14 +173,23 @@
                                     <div class="lt-room-type">@(lt.Tang.HasValue ? $"Tầng {lt.Tang} • " : "")@lt.TenLoaiPhong</div>
                                 </td>
                                 <td>
-                                    <div class="lt-guest-name">@lt.TenKhachHang</div>
-                                    <div class="lt-sub">@(lt.SoDienThoai ?? "---") • @(lt.SoNguoiO ?? 1) khách</div>
-                                    @if (roomGuests.Count > 1)
-                                    {
-                                        <div class="lt-coguests">
-                                            Ở cùng: @string.Join(", ", roomGuests.Where(x => !x.LaKhachChinh).Select(x => x.HoTen))
-                                        </div>
-                                    }
+                                    <div class="d-flex align-items-center flex-wrap gap-1">
+                                        <span class="lt-guest-name">@lt.TenKhachHang</span>
+                                        <button type="button"
+                                                class="pms-inline-cust-toggle"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#@custCollapseId"
+                                                aria-expanded="false">
+                                            Khách (@(lt.SoNguoiO ?? 1))
+                                        </button>
+                                    </div>
+                                    <div class="collapse pms-inline-cust-detail" id="@custCollapseId">
+                                        <div>SĐT: @(lt.SoDienThoai ?? "---") • @(lt.SoNguoiO ?? 1) khách</div>
+                                        @if (roomGuests.Count > 1)
+                                        {
+                                            <div class="mt-1">Ở cùng: @string.Join(", ", roomGuests.Where(x => !x.LaKhachChinh).Select(x => x.HoTen))</div>
+                                        }
+                                    </div>
                                 </td>
                                 <td class="lt-sub">
                                     <div>@EnumExtensions.GetHinhThucThueDescription(lt.HinhThucThue)</div>
@@ -300,7 +270,7 @@
 
 <!-- Modal Đổi Phòng -->
 <div class="modal fade lt-modal" id="doiPhongModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <form asp-action="DoiPhong" method="post" id="doiPhongForm">
                 <div class="modal-header">

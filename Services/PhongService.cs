@@ -173,6 +173,13 @@ public sealed class PhongService : IPhongService
             .GroupBy(l => l.PhongId!.Value)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreateDate).First());
 
+        var allRoomsForCounts = trangThaiPhongFilter.HasValue
+            ? await _phongs.GetListPhongAsync(tuKhoa?.Trim(), loaiPhongIdFilter, null, cancellationToken: cancellationToken)
+            : rooms;
+        var statusCounts = allRoomsForCounts
+            .GroupBy(r => r.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         var vm = new PhongIndexViewModel
         {
             Items = items,
@@ -193,7 +200,9 @@ public sealed class PhongService : IPhongService
             CreateForm = new PhongSaveViewModel
             {
                 TrangThaiPhong = (int)TrangThaiPhongEnum.PhongTrong
-            }
+            },
+            TotalAllCount = allRoomsForCounts.Count,
+            StatusCounts = statusCounts
         };
 
         return Result<PhongIndexViewModel>.Ok(vm);

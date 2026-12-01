@@ -129,6 +129,13 @@ public sealed class DatPhongService : IDatPhongService
             (int)TrangThaiCaThuNganEnum.DangMo,
             cancellationToken: cancellationToken);
 
+        var allForCounts = trangThaiFilter.HasValue
+            ? await _datPhongs.GetListDatPhongAsync(tuKhoa?.Trim(), null, cancellationToken: cancellationToken)
+            : list;
+        var statusCounts = allForCounts
+            .GroupBy(x => x.TrangThai ?? (int)TrangThaiDatPhongEnum.ChoNhan)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         return Result<DatPhongIndexViewModel>.Ok(new DatPhongIndexViewModel
         {
             Items = list,
@@ -140,7 +147,10 @@ public sealed class DatPhongService : IDatPhongService
             KhachHangOptions = khOptions,
             PhongOptions = roomOptions,
             RoomOptions = roomDetails,
-            CreateForm = new DatPhongCreateViewModel()
+            CreateForm = new DatPhongCreateViewModel(),
+            TotalAllCount = allForCounts.Count,
+            StatusCounts = statusCounts,
+            TongCocAll = allForCounts.Sum(x => x.TongTienCoc ?? 0m)
         });
     }
 

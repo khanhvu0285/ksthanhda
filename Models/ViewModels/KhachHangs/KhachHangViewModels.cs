@@ -53,4 +53,6 @@ public class KhachHangIndexViewModel
     public int? TrangThaiFilter { get; set; }
     public bool CoQuyenQuanTri { get; set; }
     public KhachHangSaveViewModel CreateForm { get; set; } = new();
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
 }

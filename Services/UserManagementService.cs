@@ -75,21 +75,27 @@ public sealed class UserManagementService : IUserManagementService
             });
         }
 
-        IEnumerable<UserListItemDto> filtered = items;
+        IEnumerable<UserListItemDto> beforeStatus = items;
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var kw = keyword.Trim();
-            filtered = filtered.Where(u => u.UserName.Contains(kw, StringComparison.OrdinalIgnoreCase));
+            beforeStatus = beforeStatus.Where(u => u.UserName.Contains(kw, StringComparison.OrdinalIgnoreCase));
         }
 
         if (!string.IsNullOrWhiteSpace(roleFilter))
         {
             var rf = roleFilter.Trim();
-            filtered = filtered.Where(u =>
+            beforeStatus = beforeStatus.Where(u =>
                 u.RoleNames.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                     .Any(r => string.Equals(r, rf, StringComparison.OrdinalIgnoreCase)));
         }
 
+        var beforeStatusList = beforeStatus.ToList();
+        var statusCounts = beforeStatusList
+            .GroupBy(u => u.Status)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        IEnumerable<UserListItemDto> filtered = beforeStatusList;
         if (statusFilter.HasValue)
         {
             filtered = filtered.Where(u => u.Status == statusFilter.Value);
@@ -129,6 +135,8 @@ public sealed class UserManagementService : IUserManagementService
             PageIndex = safePageIndex,
             PageSize = safePageSize,
             TotalCount = totalCount,
+            TotalAllCount = beforeStatusList.Count,
+            StatusCounts = statusCounts,
             RoleOptions = roleOptions,
             CreateForm = new UserCreateViewModel
             {

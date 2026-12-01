@@ -62,6 +62,13 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
             .OrderByDescending(p => p.NgayNghiepVu)
             .ToList();
 
+        var allForCounts = (trangThaiFilter.HasValue || tuNgay.HasValue || denNgay.HasValue || !string.IsNullOrWhiteSpace(tuKhoa))
+            ? await _hoaDons.GetListHoaDonTaiChinhAsync(tuNgay, denNgay, null, tuKhoa, cancellationToken: cancellationToken)
+            : items;
+        var statusCounts = allForCounts
+            .GroupBy(h => h.TrangThai ?? (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         return Result<HoaDonTaiChinhIndexViewModel>.Ok(new HoaDonTaiChinhIndexViewModel
         {
             Items = items,
@@ -69,7 +76,12 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
             TuNgay = tuNgay,
             DenNgay = denNgay,
             TrangThaiFilter = trangThaiFilter,
-            TuKhoa = tuKhoa?.Trim()
+            TuKhoa = tuKhoa?.Trim(),
+            TotalAllCount = allForCounts.Count,
+            StatusCounts = statusCounts,
+            TongTienHieuLucAll = allForCounts
+                .Where(h => h.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc)
+                .Sum(h => h.TongThanhToan)
         });
     }
 

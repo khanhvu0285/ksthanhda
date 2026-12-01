@@ -115,4 +115,7 @@ public class PhieuTinhTienIndexViewModel
     public IReadOnlyList<PhieuTinhTien> Items { get; set; } = [];
     public DateTime? NgayFilter { get; set; }
     public int? TrangThaiFilter { get; set; }
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
+    public decimal TongConNoAll { get; set; }
 }

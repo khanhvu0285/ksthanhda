@@ -155,6 +155,13 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             .Where(d => d.DichVuId.HasValue)
             .ToList();
 
+        var roomsByFloorScope = activeRooms
+            .Where(r => !tangFilter.HasValue || r.Tang == tangFilter.Value)
+            .ToList();
+        var statusCounts = roomsByFloorScope
+            .GroupBy(r => r.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         return Result<VeSinhIndexViewModel>.Ok(new VeSinhIndexViewModel
         {
             Rooms = filteredRooms,
@@ -167,11 +174,13 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             PhongCoLuuTru = phongCoLuuTru,
             TangFilter = tangFilter,
             TrangThaiFilter = trangThaiFilter,
-            ChoDonCount = activeRooms.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.ChoDonPhong),
-            DangVeSinhCount = activeRooms.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.DangVeSinh),
-            SanSangCount = activeRooms.Count(r => r.TrangThaiPhong is (int)TrangThaiPhongEnum.SanSangDonKhach or (int)TrangThaiPhongEnum.PhongTrong),
-            BaoTriCount = activeRooms.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.DangBaoTri),
+            ChoDonCount = roomsByFloorScope.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.ChoDonPhong),
+            DangVeSinhCount = roomsByFloorScope.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.DangVeSinh),
+            SanSangCount = roomsByFloorScope.Count(r => r.TrangThaiPhong is (int)TrangThaiPhongEnum.SanSangDonKhach or (int)TrangThaiPhongEnum.PhongTrong),
+            BaoTriCount = roomsByFloorScope.Count(r => r.TrangThaiPhong == (int)TrangThaiPhongEnum.DangBaoTri),
             OpenAlertCount = alerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo),
+            AllRoomsCount = roomsByFloorScope.Count,
+            StatusCounts = statusCounts,
             CoQuyenQuanTri = isAdmin
         });
     }
@@ -287,7 +296,9 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
             TrangThaiFilter = trangThaiFilter,
             DangMoCount = allAlerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo),
             DaXuLyCount = allAlerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.DaXuLy),
+            BoQuaCount = allAlerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.BoQua),
             MucDoCaoCount = allAlerts.Count(a => a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo && a.MucDo == (int)MucDoCanhBaoEnum.Cao),
+            TotalAllCount = allAlerts.Count,
             CoQuyenXuLy = isAdmin
         });
     }

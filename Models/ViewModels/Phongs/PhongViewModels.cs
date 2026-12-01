@@ -75,4 +75,6 @@ public class PhongIndexViewModel
     public IReadOnlyList<SelectOptionItem> TrangThaiOptions { get; set; } = [];
     public IReadOnlyList<SelectOptionItem> KhachHangOptions { get; set; } = [];
     public PhongSaveViewModel CreateForm { get; set; } = new();
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
 }

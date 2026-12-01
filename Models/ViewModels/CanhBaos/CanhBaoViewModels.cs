@@ -48,6 +48,8 @@ public class VeSinhIndexViewModel
     public int SanSangCount { get; set; }
     public int BaoTriCount { get; set; }
     public int OpenAlertCount { get; set; }
+    public int AllRoomsCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
     public bool CoQuyenQuanTri { get; set; }
 }
 
@@ -74,6 +76,8 @@ public class CanhBaoIndexViewModel
     public int? TrangThaiFilter { get; set; }
     public int DangMoCount { get; set; }
     public int DaXuLyCount { get; set; }
+    public int BoQuaCount { get; set; }
     public int MucDoCaoCount { get; set; }
+    public int TotalAllCount { get; set; }
     public bool CoQuyenXuLy { get; set; }
 }

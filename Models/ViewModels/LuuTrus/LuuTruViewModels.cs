@@ -215,6 +215,9 @@ public class LuuTruIndexViewModel
     public bool? CoXuatHoaDonFilter { get; set; }
     public IReadOnlyList<SelectOptionItem> PhongTrongOptions { get; set; } = [];
     public IReadOnlyList<SelectOptionItem> KhachHangOptions { get; set; } = [];
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
+    public decimal TongConNoAll { get; set; }
 }
 
 public class LuuTruNhanPhongViewModel

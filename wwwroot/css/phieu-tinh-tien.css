@@ -1334,22 +1334,218 @@
 }
 
 @media (min-width: 992px) {
+    .fo-compact .fo-workspace-row {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+
     .fo-compact .fo-left-col {
-        max-height: calc(100vh - 165px);
-        overflow-y: auto;
-        scrollbar-width: thin;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .fo-compact .fo-right-col {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
     }
 
     .fo-compact .fo-tabs-card {
-        max-height: calc(100vh - 165px);
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
     }
 
     .fo-compact .fo-tabs-card .tab-content {
         flex: 1 1 auto;
         min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .fo-compact .fo-tabs-card .tab-pane {
+        display: none;
+    }
+
+    .fo-compact .fo-tabs-card .tab-pane.active {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .fo-compact .fo-action-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
         overflow-y: auto;
         scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 transparent;
     }
+}
+
+.fo-action-body {
+    padding: 12px 14px;
+}
+
+.fo-action-card .form-label {
+    font-size: 0.69rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #64748b;
+    margin-bottom: 3px;
+}
+
+.fo-compact .fo-tabs.fo-folder-tabs {
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 6px 10px 0;
+    margin: 0;
+    background: #f5f8fd;
+    border-bottom: 1px solid #dce6f5;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.fo-compact .fo-tabs.fo-folder-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.fo-compact .fo-tabs.fo-folder-tabs .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: -1px;
+    padding: 7px 12px;
+    border: 1px solid transparent;
+    border-bottom-color: transparent;
+    border-radius: 10px 10px 0 0;
+    background: transparent;
+    color: #556983;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.fo-compact .fo-tabs.fo-folder-tabs .nav-link:hover {
+    color: #2563eb;
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.fo-compact .fo-tabs.fo-folder-tabs .nav-link.active {
+    background: #ffffff;
+    color: #2563eb;
+    font-weight: 700;
+    border-color: #dce6f5 #dce6f5 #ffffff;
+    box-shadow: 0 -2px 8px rgba(37, 99, 235, 0.05);
+}
+
+.fo-compact .fo-tabs.fo-folder-tabs kbd {
+    font-size: 0.64rem;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: #eaf0fa;
+    color: #5b7290;
+    border: 1px solid #d7e3f5;
+}
+
+.fo-tab-due {
+    background: #fff1f2 !important;
+    color: #be123c !important;
+    border: 1px solid #fecdd3;
+}
+
+.fo-money,
+.fo-due,
+.fo-paid {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.fo-money-strip {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.fo-money-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #e1ebf7;
+    box-shadow: 0 2px 8px -6px rgba(15, 23, 42, 0.12);
+}
+
+.fo-money-item span {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #64748b;
+}
+
+.fo-money-item strong {
+    font-size: 0.92rem;
+    font-weight: 800;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.fo-money-item strong.is-blue { color: #1d4ed8; }
+.fo-money-item strong.is-mint { color: #0f7a55; }
+.fo-money-item strong.is-rose { color: #be123c; }
+
+@media (max-width: 575.98px) {
+    .fo-money-strip {
+        grid-template-columns: 1fr;
+    }
+}
+
+.fo-bar {
+    padding: 8px 12px;
+    gap: 10px;
+    border-radius: 12px;
+}
+
+.fo-bar .btn {
+    padding: 4px 10px;
+    font-size: 0.77rem;
+    border-radius: 8px;
+}
+
+.fo-page .fo-table > :not(caption) > * > * {
+    padding: 0.42rem 0.6rem;
+}
+
+.fo-page .fo-table tbody tr:hover {
+    transform: none;
+}
+
+.fo-room-num {
+    min-width: 42px;
+    padding: 2px 8px;
+    font-size: 0.8rem;
+    border-radius: 7px;
 }
 
 /* ---------- Responsive ---------- */

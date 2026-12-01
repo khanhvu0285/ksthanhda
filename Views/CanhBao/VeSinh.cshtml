@@ -2,9 +2,10 @@
 @using Hotel.Common
 @{
     ViewData["Title"] = "Vệ sinh buồng phòng & Đối soát";
-    var floors = Model.Rooms.Select(r => r.Tang ?? 0).Distinct().OrderBy(t => t).ToList();
-    var totalRooms = Model.Rooms.Count;
-    int Pct(int value) => totalRooms > 0 ? (int)Math.Round(value * 100d / totalRooms) : 0;
+    var floors = Model.Rooms.Select(r => r.Tang ?? 0).Union(Model.Floors).Distinct().OrderBy(t => t).ToList();
+    var allCount = Model.AllRoomsCount > 0 ? Model.AllRoomsCount : Model.Rooms.Count;
+    int Cnt(TrangThaiPhongEnum st) => Model.StatusCounts.TryGetValue((int)st, out var c) ? c : Model.Rooms.Count(r => (r.TrangThaiPhong ?? 0) == (int)st);
+    int Pct(int value) => allCount > 0 ? (int)Math.Round(value * 100d / allCount) : 0;
     var dichVus = Model.DichVuList.Where(d => d.DichVuId.HasValue).ToList();
 }
 
@@ -12,92 +13,127 @@
     <link rel="stylesheet" href="~/css/ve-sinh.css" asp-append-version="true" />
 }
 
-<div class="vs-page">
-    <!-- Header gọn -->
-    <div class="vs-head">
-        <div class="vs-head-main">
-            <span class="vs-head-icon" aria-hidden="true">
+<div class="pms-workspace vs-page">
+    <!-- Header gọn đồng bộ -->
+    <div class="pms-head">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
                     <path d="M4 21h16" />
                     <path d="m6 21 3-9h6l3 9" />
                     <path d="M10 12V7a2 2 0 0 1 4 0v5" />
                 </svg>
             </span>
-            <div>
-                <h1 class="vs-title">Vệ sinh buồng phòng &amp; đối soát</h1>
-                <p class="vs-sub">
-                    <span>Buồng phòng</span>
-                    <span class="vs-dot"></span>
-                    <span><strong>@totalRooms</strong> phòng</span>
-                    <span class="vs-dot"></span>
-                    <span>@floors.Count tầng</span>
-                    <span class="vs-dot"></span>
-                    <span>Cập nhật 1 chạm, không lộ thông tin khách</span>
+            <div class="min-w-0">
+                <h1 class="pms-head-title">Vệ sinh buồng phòng &amp; Đối soát</h1>
+                <p class="pms-head-sub">
+                    <strong>@allCount</strong> phòng · @floors.Count tầng · Cập nhật 1 chạm, không lộ thông tin khách
                 </p>
             </div>
         </div>
-        <button type="button" class="vs-report-btn js-open-report-anomaly" data-phongid="">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            Báo phòng bất thường
-        </button>
+        <div class="pms-head-right">
+            <div class="pms-kpi-strip d-none d-md-flex">
+                <span class="pms-kpi-pill is-amber">Chờ dọn <strong>@Model.ChoDonCount</strong></span>
+                <span class="pms-kpi-pill is-blue">Đang dọn <strong>@Model.DangVeSinhCount</strong></span>
+                <span class="pms-kpi-pill is-mint">Sẵn sàng <strong>@Model.SanSangCount</strong></span>
+                @if (Model.CoQuyenQuanTri)
+                {
+                    <a asp-controller="CanhBao" asp-action="Index" class="pms-kpi-pill is-rose text-decoration-none">
+                        Cảnh báo mở <strong>@Model.OpenAlertCount</strong>
+                    </a>
+                }
+                else
+                {
+                    <span class="pms-kpi-pill is-rose">Cảnh báo mở <strong>@Model.OpenAlertCount</strong></span>
+                }
+            </div>
+            <button type="button" class="vs-report-btn js-open-report-anomaly" data-phongid="">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                Báo bất thường
+            </button>
+        </div>
     </div>
 
-    <!-- Thanh lệnh: KPI nhanh + bộ lọc -->
-    <form method="get" asp-action="VeSinh" id="veSinhFilterForm" class="vs-toolbar">
-        <div class="vs-kpis">
-            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="3"
-               class="vs-kpi is-wait @(Model.TrangThaiFilter == 3 ? "is-active" : "")"
-               title="@Pct(Model.ChoDonCount)% tổng số phòng">
-                Chờ dọn <b>@Model.ChoDonCount</b>
-            </a>
-            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="4"
-               class="vs-kpi is-doing @(Model.TrangThaiFilter == 4 ? "is-active" : "")"
-               title="@Pct(Model.DangVeSinhCount)% tổng số phòng">
-                Đang dọn <b>@Model.DangVeSinhCount</b>
-            </a>
-            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="5"
-               class="vs-kpi is-done @(Model.TrangThaiFilter == 5 ? "is-active" : "")"
-               title="@Pct(Model.SanSangCount)% tổng số phòng">
-                Sẵn sàng <b>@Model.SanSangCount</b>
-            </a>
-            @if (Model.CoQuyenQuanTri)
-            {
-                <a asp-controller="CanhBao" asp-action="Index" class="vs-kpi is-alert">
-                    Cảnh báo mở <b>@Model.OpenAlertCount</b>
-                </a>
-            }
-            else
-            {
-                <span class="vs-kpi is-alert">
-                    Cảnh báo mở <b>@Model.OpenAlertCount</b>
-                </span>
-            }
+    <!-- Bộ lọc cố định + badge số lượng trạng thái -->
+    <form method="get" asp-action="VeSinh" id="veSinhFilterForm" class="pms-toolbar">
+        <div class="pms-filter-row">
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="tangFilter">Tầng</label>
+                <select name="tangFilter" id="tangFilter" class="form-select pms-select-sm">
+                    <option value="">Tất cả tầng</option>
+                    @foreach (var t in floors)
+                    {
+                        <option value="@t" selected="@(Model.TangFilter == t)">Tầng @t</option>
+                    }
+                </select>
+            </div>
+
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="trangThaiFilter">Trạng thái</label>
+                <select name="trangThaiFilter" id="trangThaiFilter" class="form-select pms-select-sm">
+                    <option value="">Tất cả (@allCount)</option>
+                    <option value="3" selected="@(Model.TrangThaiFilter == 3)">Chờ dọn phòng (@Cnt(TrangThaiPhongEnum.ChoDonPhong))</option>
+                    <option value="4" selected="@(Model.TrangThaiFilter == 4)">Đang vệ sinh (@Cnt(TrangThaiPhongEnum.DangVeSinh))</option>
+                    <option value="5" selected="@(Model.TrangThaiFilter == 5)">Sẵn sàng (@Cnt(TrangThaiPhongEnum.SanSangDonKhach))</option>
+                    <option value="0" selected="@(Model.TrangThaiFilter == 0)">Phòng trống (@Cnt(TrangThaiPhongEnum.PhongTrong))</option>
+                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đã đặt (@Cnt(TrangThaiPhongEnum.DaDat))</option>
+                    <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đang có khách (@Cnt(TrangThaiPhongEnum.DangCoKhach))</option>
+                    <option value="6" selected="@(Model.TrangThaiFilter == 6)">Đang bảo trì (@Cnt(TrangThaiPhongEnum.DangBaoTri))</option>
+                </select>
+            </div>
+
+            <div class="pms-filter-actions">
+                <button type="submit" class="btn btn-primary pms-btn-compact">Lọc</button>
+                <a asp-action="VeSinh" class="btn btn-outline-secondary pms-btn-compact">Đặt lại</a>
+            </div>
         </div>
 
-        <div class="vs-filters">
-            <label class="visually-hidden" for="tangFilter">Tầng</label>
-            <select name="tangFilter" id="tangFilter" class="form-select form-select-sm">
-                <option value="">Tất cả tầng</option>
-                @foreach (var t in floors)
-                {
-                    <option value="@t" selected="@(Model.TangFilter == t)">Tầng @t</option>
-                }
-            </select>
-
-            <label class="visually-hidden" for="trangThaiFilter">Trạng thái vệ sinh</label>
-            <select name="trangThaiFilter" id="trangThaiFilter" class="form-select form-select-sm">
-                <option value="">Tất cả trạng thái</option>
-                <option value="3" selected="@(Model.TrangThaiFilter == 3)">Chờ dọn phòng</option>
-                <option value="4" selected="@(Model.TrangThaiFilter == 4)">Đang vệ sinh</option>
-                <option value="5" selected="@(Model.TrangThaiFilter == 5)">Sẵn sàng đón khách</option>
-                <option value="0" selected="@(Model.TrangThaiFilter == 0)">Phòng trống</option>
-                <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đã đặt</option>
-                <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đang có khách</option>
-                <option value="6" selected="@(Model.TrangThaiFilter == 6)">Đang bảo trì</option>
-            </select>
-
-            <button type="submit" class="btn vs-filter-btn">Lọc</button>
-            <a asp-action="VeSinh" class="btn vs-reset-btn">Đặt lại</a>
+        <div class="pms-status-chips" aria-label="Lọc nhanh theo trạng thái">
+            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter"
+               class="pms-chip @(Model.TrangThaiFilter is null ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Tất cả
+                <span class="pms-chip-badge">@allCount</span>
+            </a>
+            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="3"
+               class="pms-chip is-amber @(Model.TrangThaiFilter == 3 ? "is-active" : "")"
+               title="@Pct(Cnt(TrangThaiPhongEnum.ChoDonPhong))% tổng số phòng">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Chờ dọn
+                <span class="pms-chip-badge">@Cnt(TrangThaiPhongEnum.ChoDonPhong)</span>
+            </a>
+            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="4"
+               class="pms-chip is-cyan @(Model.TrangThaiFilter == 4 ? "is-active" : "")"
+               title="@Pct(Cnt(TrangThaiPhongEnum.DangVeSinh))% tổng số phòng">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Đang dọn
+                <span class="pms-chip-badge">@Cnt(TrangThaiPhongEnum.DangVeSinh)</span>
+            </a>
+            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="5"
+               class="pms-chip is-mint @(Model.TrangThaiFilter == 5 ? "is-active" : "")"
+               title="@Pct(Cnt(TrangThaiPhongEnum.SanSangDonKhach))% tổng số phòng">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Sẵn sàng
+                <span class="pms-chip-badge">@Cnt(TrangThaiPhongEnum.SanSangDonKhach)</span>
+            </a>
+            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="0"
+               class="pms-chip is-slate @(Model.TrangThaiFilter == 0 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Phòng trống
+                <span class="pms-chip-badge">@Cnt(TrangThaiPhongEnum.PhongTrong)</span>
+            </a>
+            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="2"
+               class="pms-chip is-blue @(Model.TrangThaiFilter == 2 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Có khách
+                <span class="pms-chip-badge">@Cnt(TrangThaiPhongEnum.DangCoKhach)</span>
+            </a>
+            <a asp-action="VeSinh" asp-route-tangFilter="@Model.TangFilter" asp-route-trangThaiFilter="6"
+               class="pms-chip is-violet @(Model.TrangThaiFilter == 6 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Bảo trì
+                <span class="pms-chip-badge">@Cnt(TrangThaiPhongEnum.DangBaoTri)</span>
+            </a>
         </div>
     </form>
 
@@ -105,12 +141,12 @@
         @Html.AntiForgeryToken()
     </form>
 
-    <div id="vsGlobalError" class="alert alert-danger d-none py-2 small mb-0"></div>
+    <div id="vsGlobalError" class="alert alert-danger d-none py-2 small mb-0 flex-shrink-0"></div>
 
-    <div class="row g-2 align-items-start">
+    <div class="row g-2 vs-grid-row">
         <!-- Danh sách phòng -->
-        <div class="col-12 col-lg-8">
-            <div class="vs-panel">
+        <div class="col-12 col-lg-8 vs-col-main">
+            <div class="vs-panel h-100" data-pms-paginate="true" data-pms-unit="phòng" data-pms-page-key="vesinh.rooms">
                 <div class="vs-panel-head">
                     <span class="vs-panel-title">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
@@ -118,7 +154,7 @@
                     </span>
                     <span class="vs-panel-sub">@Model.Rooms.Count phòng · Chọn trạng thái để cập nhật ngay</span>
                 </div>
-                <div class="vs-scroll">
+                <div class="vs-scroll vs-scroll--rooms">
                     <table class="vs-table vs-table--rooms">
                         <thead>
                             <tr>
@@ -161,10 +197,10 @@
                                         _ => "is-empty"
                                     };
 
-                                    <tr class="vs-row" style="--d: @(Math.Min(i, 14) * 22)ms">
+                                    <tr class="vs-row" style="--d: @(Math.Min(i, 14) * 18)ms">
                                         <td>
                                             <div class="vs-room">P.@r.SoPhong</div>
-                                            <div class="vs-room-meta">@r.TenLoaiPhong • Tầng @(r.Tang ?? 0)</div>
+                                            <div class="vs-room-meta">@r.TenLoaiPhong • T@(r.Tang ?? 0)</div>
                                         </td>
                                         <td>
                                             <span class="vs-occ @occCls">@occText</span>
@@ -264,8 +300,8 @@
         </div>
 
         <!-- Cảnh báo + lịch sử -->
-        <div class="col-12 col-lg-4 d-flex flex-column gap-2">
-            <div class="vs-panel" style="animation-delay:.14s">
+        <div class="col-12 col-lg-4 vs-col-side d-flex flex-column gap-2">
+            <div class="vs-panel vs-side-panel">
                 <div class="vs-panel-head">
                     <span class="vs-panel-title">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3.5 19h17z" /><path d="M12 9.5v4M12 16.6h.01" /></svg>
@@ -299,7 +335,7 @@
                                 {
                                     var a = Model.Alerts[i];
                                     var open = a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo;
-                                    <tr class="vs-row" style="--d: @(Math.Min(i, 10) * 22)ms">
+                                    <tr class="vs-row">
                                         <td class="text-nowrap">
                                             <div class="vs-room">P.@a.SoPhong</div>
                                             <div class="vs-room-meta">@(a.ThoiGianPhatHien?.ToString("HH:mm dd/MM"))</div>
@@ -329,7 +365,7 @@
                 </div>
             </div>
 
-            <div class="vs-panel" style="animation-delay:.18s">
+            <div class="vs-panel vs-side-panel">
                 <div class="vs-panel-head">
                     <span class="vs-panel-title">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 1.8" /></svg>
@@ -356,7 +392,7 @@
                                 for (var i = 0; i < Model.Histories.Count; i++)
                                 {
                                     var h = Model.Histories[i];
-                                    <tr class="vs-row" style="--d: @(Math.Min(i, 10) * 22)ms">
+                                    <tr class="vs-row">
                                         <td class="vs-time">@(h.CreateDate?.ToString("HH:mm dd/MM"))</td>
                                         <td class="vs-room">P.@h.SoPhong</td>
                                         <td>
@@ -380,7 +416,7 @@
 
 <!-- Modal: ghi dịch vụ vào phiếu tính tiền -->
 <div class="modal fade vs-modal" id="serviceModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <form asp-action="ThemDichVu" method="post" id="serviceForm">
                 <div class="modal-header">
@@ -476,7 +512,7 @@
 
 <!-- Modal Báo bất thường -->
 <div class="modal fade vs-modal is-warn" id="reportAnomalyModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <form asp-action="BaoBatThuong" method="post" id="reportAnomalyForm">
                 <div class="modal-header">

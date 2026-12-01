@@ -2,17 +2,20 @@
 @using Hotel.Common
 @{
     ViewData["Title"] = "Quản lý khách hàng & CCCD";
+    var totalAllKh = Model.TotalAllCount > 0 ? Model.TotalAllCount : Model.Items.Count;
+    var activeKhCount = Model.StatusCounts.GetValueOrDefault(1);
+    var inactiveKhCount = Model.StatusCounts.GetValueOrDefault(0);
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/khach-hang.css" asp-append-version="true" />
 }
 
-<div class="kh-page">
-    <!-- Thanh công cụ gọn: tiêu đề + tìm kiếm + lọc + thêm mới -->
-    <div class="kh-bar">
-        <div class="kh-bar-head">
-            <span class="kh-bar-icon" aria-hidden="true">
+<div class="pms-workspace kh-page">
+    <!-- Header gọn chuẩn hệ thống -->
+    <div class="pms-head">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
                     <circle cx="9" cy="8" r="3.4" />
                     <path d="M2.8 20.2a6.2 6.2 0 0 1 12.4 0" />
@@ -20,43 +23,18 @@
                     <path d="M17.8 20.2a5.6 5.6 0 0 0-2-4.2" />
                 </svg>
             </span>
-            <div class="kh-bar-text">
-                <div class="kh-bar-title">Khách hàng &amp; CCCD</div>
-                <div class="kh-bar-sub d-none d-md-block">Hồ sơ lưu trú · Chỉ Admin &amp; Lễ tân</div>
+            <div class="min-w-0">
+                <h1 class="pms-head-title">Khách hàng &amp; CCCD</h1>
+                <p class="pms-head-sub">Hồ sơ lưu trú · Chỉ Admin &amp; Lễ tân</p>
             </div>
-            <span class="kh-count">
-                <b>@Model.Items.Count</b> hồ sơ
-            </span>
         </div>
-
-        <form method="get" asp-action="Index" id="khachHangFilterForm" class="kh-tools">
-            <div class="kh-search">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7" />
-                    <path d="m20 20-3.2-3.2" />
-                </svg>
-                <input type="text"
-                       name="tuKhoa"
-                       value="@Model.TuKhoa"
-                       class="form-control form-control-sm"
-                       aria-keyshortcuts="F3"
-                       placeholder="Tìm tên, SĐT, CCCD..." />
-            </div>
-            <select name="trangThaiFilter" class="form-select form-select-sm kh-status-filter" aria-label="Lọc trạng thái">
-                <option value="">Tất cả trạng thái</option>
-                <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động</option>
-                <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng</option>
-            </select>
-            <button type="submit" class="btn btn-sm btn-outline-primary kh-tool-btn">Tìm</button>
-            <a asp-action="Index" class="btn btn-sm btn-outline-secondary kh-tool-btn" title="Xóa bộ lọc">Đặt lại</a>
-        </form>
-
-        <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="pms-head-right">
+            <span class="pms-kpi-pill is-blue">Tổng: <strong>@totalAllKh</strong> hồ sơ</span>
             <button type="button"
-                    class="btn kh-scan-btn"
+                    class="btn btn-sm kh-scan-btn pms-btn-compact"
                     id="khToolbarQrScanBtn"
                     title="Quét mã QR hoặc chọn ảnh CCCD để thêm nhanh">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
                     <rect x="7" y="7" width="4" height="4" rx="0.5" />
                     <rect x="13" y="7" width="4" height="4" rx="0.5" />
@@ -67,12 +45,12 @@
             </button>
 
             <button type="button"
-                    class="btn btn-primary kh-add-btn"
+                    class="btn btn-sm btn-primary kh-add-btn pms-btn-compact"
                     data-bs-toggle="modal"
                     data-bs-target="#createKhachHangModal"
                     aria-keyshortcuts="F2"
                     title="Thêm khách hàng (F2)">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 5v14" />
                     <path d="M5 12h14" />
                 </svg>
@@ -82,8 +60,51 @@
         </div>
     </div>
 
+    <!-- Thanh bộ lọc gọn trên 1 hàng -->
+    <div class="pms-toolbar">
+        <form method="get" asp-action="Index" id="khachHangFilterForm" class="pms-filter-row">
+            <div class="pms-search-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.2-3.2" />
+                </svg>
+                <input type="text"
+                       name="tuKhoa"
+                       value="@Model.TuKhoa"
+                       class="form-control"
+                       aria-keyshortcuts="F3"
+                       placeholder="Tìm tên, SĐT, CCCD..." />
+            </div>
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="khTrangThaiFilter">Trạng thái</label>
+                <select id="khTrangThaiFilter" name="trangThaiFilter" class="form-select pms-select-sm" aria-label="Lọc trạng thái">
+                    <option value="">Tất cả (@totalAllKh)</option>
+                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động (@activeKhCount)</option>
+                    <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng (@inactiveKhCount)</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-sm btn-primary pms-btn-compact">Tìm</button>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary pms-btn-compact" title="Xóa bộ lọc">Đặt lại</a>
+
+            <div class="pms-status-chips border-0 pt-0 ms-lg-auto">
+                <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa"
+                   class="pms-chip @(!Model.TrangThaiFilter.HasValue ? "is-active" : "")">
+                    Tất cả <span class="pms-chip-badge">@totalAllKh</span>
+                </a>
+                <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThaiFilter="1"
+                   class="pms-chip is-mint @(Model.TrangThaiFilter == 1 ? "is-active" : "")">
+                    <span class="pms-chip-dot"></span>Hoạt động <span class="pms-chip-badge">@activeKhCount</span>
+                </a>
+                <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThaiFilter="0"
+                   class="pms-chip is-slate @(Model.TrangThaiFilter == 0 ? "is-active" : "")">
+                    <span class="pms-chip-dot"></span>Ngưng <span class="pms-chip-badge">@inactiveKhCount</span>
+                </a>
+            </div>
+        </form>
+    </div>
+
     <!-- Bảng danh sách: vùng cuộn riêng, trang không cuộn -->
-    <div class="kh-board">
+    <div class="kh-board" data-pms-paginate="true" data-pms-unit="hồ sơ" data-pms-page-key="khachhang.index">
         <div class="kh-board-head">
             <span class="kh-head-dot" aria-hidden="true">
                 <svg viewBox="0 0 24 24">

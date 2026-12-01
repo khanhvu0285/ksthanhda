@@ -3,86 +3,107 @@
     ViewData["Title"] = "Nhật ký hoạt động hệ thống";
 }
 
-<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <div>NHẬT KÝ HOẠT ĐỘNG HỆ THỐNG (CHỐNG THẤT THOÁT)</div>
-        <div class="small fw-normal opacity-75">Lưu vết bất biến mọi thao tác Đặt phòng, Nhận/Trả phòng, Đổi phòng, Thu/Hoàn tiền và Điều chỉnh doanh thu</div>
+<div class="pms-workspace">
+    <div class="pms-head pms-head--amber">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 8v4l3 2" />
+                    <circle cx="12" cy="12" r="9" />
+                </svg>
+            </span>
+            <div>
+                <h1 class="pms-head-title">Nhật ký hoạt động hệ thống (Chống thất thoát)</h1>
+                <p class="pms-head-sub">Lưu vết bất biến mọi thao tác Đặt phòng, Nhận/Trả phòng, Đổi phòng, Thu/Hoàn tiền và Điều chỉnh</p>
+            </div>
+        </div>
+        <div class="pms-head-right">
+            <span class="pms-kpi-pill is-amber">Tổng: <strong>@Model.Items.Count</strong> bản ghi</span>
+        </div>
     </div>
-    <span class="total-badge">Tổng: @Model.Items.Count bản ghi</span>
-</div>
 
-<div class="app-card">
-    <form method="get" asp-action="Index" class="p-3 border-bottom bg-light row g-2 align-items-end">
-        <div class="col-6 col-md-2">
-            <label class="form-label small fw-bold text-secondary mb-1">TỪ NGÀY</label>
-            <input type="date" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label small fw-bold text-secondary mb-1">ĐẾN NGÀY</label>
-            <input type="date" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label small fw-bold text-secondary mb-1">PHÂN HỆ</label>
-            <select name="tenBang" class="form-select form-select-sm">
-                <option value="">Tất cả</option>
-                <option value="DatPhong" selected="@(Model.TenBang == "DatPhong")">Đặt phòng</option>
-                <option value="LuuTru" selected="@(Model.TenBang == "LuuTru")">Lưu trú / Check-in / Out</option>
-                <option value="ChiTietPhieuTinhTien" selected="@(Model.TenBang == "ChiTietPhieuTinhTien")">Chi phí &amp; Điều chỉnh</option>
-                <option value="ThanhToan" selected="@(Model.TenBang == "ThanhToan")">Thu / Hoàn tiền</option>
-                <option value="CaThuNgan" selected="@(Model.TenBang == "CaThuNgan")">Ca thu ngân</option>
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <label class="form-label small fw-bold text-secondary mb-1">NHÂN VIÊN</label>
-            <input type="text" name="nguoiThucHien" value="@Model.NguoiThucHien" class="form-control form-control-sm" placeholder="Username..." />
-        </div>
-        <div class="col-12 col-md-2">
-            <label class="form-label small fw-bold text-secondary mb-1">TỪ KHÓA</label>
-            <input type="text" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Nội dung / Hành động..." />
-        </div>
-        <div class="col-12 col-md-2 d-flex gap-1">
-            <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
-            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa</a>
-        </div>
-    </form>
+    <div class="pms-toolbar">
+        <form method="get" asp-action="Index" class="pms-filter-row">
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="nkTuNgay">Từ</label>
+                <input type="date" id="nkTuNgay" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="form-control pms-date-input" />
+            </div>
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="nkDenNgay">Đến</label>
+                <input type="date" id="nkDenNgay" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="form-control pms-date-input" />
+            </div>
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="nkTenBang">Phân hệ</label>
+                <select id="nkTenBang" name="tenBang" class="form-select pms-select-sm">
+                    <option value="">Tất cả</option>
+                    <option value="DatPhong" selected="@(Model.TenBang == "DatPhong")">Đặt phòng</option>
+                    <option value="LuuTru" selected="@(Model.TenBang == "LuuTru")">Lưu trú / Check-in / Out</option>
+                    <option value="ChiTietPhieuTinhTien" selected="@(Model.TenBang == "ChiTietPhieuTinhTien")">Chi phí &amp; Điều chỉnh</option>
+                    <option value="ThanhToan" selected="@(Model.TenBang == "ThanhToan")">Thu / Hoàn tiền</option>
+                    <option value="CaThuNgan" selected="@(Model.TenBang == "CaThuNgan")">Ca thu ngân</option>
+                </select>
+            </div>
+            <div class="pms-filter-group">
+                <input type="text" name="nguoiThucHien" value="@Model.NguoiThucHien" class="form-control" style="width:130px" placeholder="Username..." />
+            </div>
+            <div class="pms-search-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="6.5" />
+                    <path d="m16 16 4 4" />
+                </svg>
+                <input type="text" name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Nội dung / Hành động..." />
+            </div>
+            <div class="pms-filter-actions">
+                <button type="submit" class="btn btn-sm btn-primary pms-btn-compact">Lọc</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary pms-btn-compact">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
 
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th style="width: 155px;">Thời gian</th>
-                    <th style="width: 130px;">Người thực hiện</th>
-                    <th style="width: 120px;">Phân hệ</th>
-                    <th style="width: 165px;">Hành động</th>
-                    <th>Nội dung chi tiết</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Items.Count == 0)
-                {
+    <div class="pms-panel" data-pms-paginate="true" data-pms-unit="bản ghi" data-pms-page-key="nhatky.index">
+        <div class="pms-panel-head">
+            <h2 class="pms-panel-title">Dòng nhật ký bất biến</h2>
+            <span class="pms-panel-sub">Hiển thị <strong>@Model.Items.Count</strong> bản ghi</span>
+        </div>
+
+        <div class="pms-table-wrap">
+            <table class="table pms-table table-hover align-middle mb-0">
+                <thead>
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">Chưa có nhật ký hoạt động nào phù hợp điều kiện lọc.</td>
+                        <th style="width: 145px;">Thời gian</th>
+                        <th style="width: 125px;">Người thực hiện</th>
+                        <th style="width: 135px;">Phân hệ</th>
+                        <th style="width: 165px;">Hành động</th>
+                        <th>Nội dung chi tiết</th>
                     </tr>
-                }
-                else
-                {
-                    foreach (var log in Model.Items)
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
                     {
-                        var isSensitive = log.HanhDong is "DieuChinhDoanhThu" or "HuyDatPhong" or "HoanTien";
                         <tr>
-                            <td class="small text-nowrap">@(log.CreateDate?.ToString("dd/MM/yyyy HH:mm:ss"))</td>
-                            <td class="fw-semibold">@log.CreateBy</td>
-                            <td><span class="badge bg-light text-dark border">@log.TenBang</span></td>
-                            <td>
-                                <span class="badge @(isSensitive ? "bg-danger-subtle text-danger-emphasis" : "bg-primary-subtle text-primary-emphasis")">
-                                    @log.HanhDong
-                                </span>
-                            </td>
-                            <td class="small">@log.NoiDung</td>
+                            <td colspan="5" class="text-center text-muted py-4">Chưa có nhật ký hoạt động nào phù hợp điều kiện lọc.</td>
                         </tr>
                     }
-                }
-            </tbody>
-        </table>
+                    else
+                    {
+                        foreach (var log in Model.Items)
+                        {
+                            var isSensitive = log.HanhDong is "DieuChinhDoanhThu" or "HuyDatPhong" or "HoanTien";
+                            <tr>
+                                <td class="small text-nowrap">@(log.CreateDate?.ToString("dd/MM/yyyy HH:mm:ss"))</td>
+                                <td class="fw-semibold">@log.CreateBy</td>
+                                <td><span class="badge bg-light text-dark border">@log.TenBang</span></td>
+                                <td>
+                                    <span class="badge @(isSensitive ? "bg-danger-subtle text-danger-emphasis" : "bg-primary-subtle text-primary-emphasis")">
+                                        @log.HanhDong
+                                    </span>
+                                </td>
+                                <td class="small">@log.NoiDung</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

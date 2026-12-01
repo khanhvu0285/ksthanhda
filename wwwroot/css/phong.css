@@ -1967,6 +1967,233 @@
     }
 }
 
+.pms-workspace.phong-page {
+    padding: 0;
+    gap: 8px;
+}
+
+.pms-workspace.phong-page .phong-toolbar {
+    padding: 8px 12px;
+    margin: 0;
+    gap: 6px;
+}
+
+.pms-workspace.phong-page .phong-results-head {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 2px;
+}
+
+.pms-workspace.phong-page .phong-floor-tabs {
+    flex-shrink: 0;
+    margin: 0;
+}
+
+.phong-floors-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 2px 4px 6px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+
+.pms-workspace.phong-page .phong-toolbar {
+    padding: 6px 10px;
+}
+
+.pms-workspace.phong-page .phong-chip {
+    padding: 2px 8px;
+    font-size: 0.71rem;
+}
+
+.phong-floor-head--slim {
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+}
+
+.phong-floor-head--slim .phong-floor-badge {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+}
+
+.phong-floor-head--slim .phong-floor-count {
+    font-size: 0.72rem;
+}
+
+.phong-room-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(258px, 1fr));
+    gap: 10px;
+}
+
+.phong-room-card--compact {
+    padding: 10px 11px !important;
+    gap: 7px !important;
+    border-radius: 13px !important;
+}
+
+.phong-room-card--compact:hover {
+    transform: translateY(-2px);
+}
+
+.phong-room-card--compact .phong-room-head {
+    padding: 0;
+    align-items: center;
+    gap: 6px;
+}
+
+.phong-room-card--compact .phong-room-head > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.phong-room-card--compact .phong-room-number {
+    font-size: 1.08rem;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.phong-room-card--compact .phong-room-number small {
+    font-size: 0.85rem;
+    vertical-align: baseline;
+    margin-right: 0;
+}
+
+.phong-room-type-inline {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #64748b;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.phong-room-card--compact .phong-room-status {
+    max-width: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: 0.67rem;
+    padding: 3px 8px;
+    line-height: 1.15;
+}
+
+.phong-price-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #f8fafd;
+    border: 1px solid #e9f0fa;
+    font-size: 0.69rem;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.phong-price-inline b {
+    color: #1e293b;
+    font-weight: 700;
+}
+
+.phong-price-inline .is-day b {
+    color: #1d4ed8;
+}
+
+.phong-room-card--compact .phong-guest-panel {
+    margin: 0;
+    padding: 7px 9px;
+    gap: 5px;
+    border-radius: 9px;
+}
+
+.phong-room-card--compact .phong-guest-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 0.7rem;
+}
+
+.phong-room-card--compact .phong-guest-name {
+    font-size: 0.78rem;
+}
+
+.phong-room-card--compact .phong-guest-meta {
+    font-size: 0.67rem;
+    gap: 4px;
+}
+
+.phong-room-card--compact .phong-stay-timer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 3px 8px;
+    font-size: 0.68rem;
+    margin-top: 0;
+}
+
+.phong-room-card--compact .phong-stay-timer-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.phong-room-card--compact .phong-stay-unit {
+    white-space: nowrap;
+}
+
+.phong-room-card--compact .phong-guest-tag {
+    margin-top: 0;
+}
+
+.phong-room-card--compact .phong-room-note {
+    margin: 0;
+    font-size: 0.7rem;
+    padding: 0;
+}
+
+.phong-room-card--compact .phong-hk-meta {
+    margin: 0;
+}
+
+.phong-room-card--compact .phong-room-actions {
+    padding: 6px 0 0;
+    gap: 5px;
+    margin-top: auto;
+}
+
+.phong-room-card--compact .phong-btn {
+    padding: 4px 8px;
+    font-size: 0.74rem;
+    min-height: 28px;
+    border-radius: 8px;
+}
+
+.phong-room-card--compact .phong-secondary-actions .phong-btn {
+    min-height: 25px;
+    padding: 2px 6px;
+    font-size: 0.71rem;
+}
+
+@media (min-width: 992px) {
+    .pms-workspace.phong-page {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .pms-workspace.phong-page .pms-table-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .phong-page *,
     .phong-page *::before,

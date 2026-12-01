@@ -60,6 +60,9 @@ public class HoaDonTaiChinhIndexViewModel
     public DateTime? DenNgay { get; set; }
     public int? TrangThaiFilter { get; set; }
     public string? TuKhoa { get; set; }
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
+    public decimal TongTienHieuLucAll { get; set; }
 }
 
 public class HoaDonTaiChinhDetailViewModel

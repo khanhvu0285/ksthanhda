@@ -8,6 +8,10 @@
         && !(u.LockoutEnd.HasValue && u.LockoutEnd.Value > nowUtc));
     var blockedOnPage = Model.Items.Count - activeOnPage;
 
+    var totalAllUsers = Model.TotalAllCount > 0 ? Model.TotalAllCount : Model.TotalCount;
+    var activeAllUsers = Model.StatusCounts.Count > 0 ? Model.StatusCounts.GetValueOrDefault(1) : activeOnPage;
+    var blockedAllUsers = Model.StatusCounts.Count > 0 ? Model.StatusCounts.GetValueOrDefault(0) : blockedOnPage;
+
     string Initial(string? name) => string.IsNullOrWhiteSpace(name)
         ? "?"
         : char.ToUpperInvariant(name.Trim()[0]).ToString();
@@ -17,10 +21,10 @@
     <link rel="stylesheet" href="~/css/ops.css" asp-append-version="true" />
 }
 
-<div class="ops-page">
-    <div class="ops-banner ops-banner--violet">
-        <div class="ops-banner-main">
-            <span class="ops-banner-icon" aria-hidden="true">
+<div class="pms-workspace ops-page">
+    <div class="pms-head pms-head--violet">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
                     <circle cx="9" cy="8" r="3.4" />
                     <path d="M2.8 19.2a6.2 6.2 0 0 1 12.4 0" />
@@ -29,63 +33,23 @@
                 </svg>
             </span>
             <div>
-                <div class="ops-eyebrow">Quản trị hệ thống</div>
-                <h1 class="ops-title">Quản lý tài khoản &amp; phân quyền</h1>
-                <p class="ops-sub">Cấp tài khoản, gán vai trò, khóa/mở khóa và đặt lại mật khẩu cho nhân viên.</p>
+                <h1 class="pms-head-title">Quản lý tài khoản &amp; phân quyền</h1>
+                <p class="pms-head-sub">Cấp tài khoản, gán vai trò, khóa/mở khóa và đặt lại mật khẩu nhân viên</p>
             </div>
         </div>
-        <div class="ops-banner-side">
-            <span class="ops-chip">Tổng <strong>@Model.TotalCount</strong> tài khoản</span>
-            <span class="ops-chip">Trang <strong>@Model.PageIndex</strong>/@Model.TotalPages</span>
+        <div class="pms-head-right">
+            <div class="pms-kpi-strip">
+                <span class="pms-kpi-pill">Tổng: <strong>@totalAllUsers</strong></span>
+                <span class="pms-kpi-pill is-mint">Hoạt động: <strong>@activeAllUsers</strong></span>
+                <span class="pms-kpi-pill is-rose">Đã khóa: <strong>@blockedAllUsers</strong></span>
+                <span class="pms-kpi-pill is-blue">Trang: <strong>@Model.PageIndex/@Model.TotalPages</strong></span>
+            </div>
         </div>
     </div>
 
-    <div class="ops-stats ops-stats--4">
-        <div class="ops-stat ops-stat--blue" style="--d: 0ms">
-            <div class="ops-stat-top">
-                <span class="ops-stat-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4" /><path d="M2.8 19.2a6.2 6.2 0 0 1 12.4 0" /><path d="M16.5 5.6a3.4 3.4 0 0 1 0 6.4" /></svg>
-                </span>
-                <span class="ops-stat-label">Tổng tài khoản</span>
-            </div>
-            <div class="ops-stat-value">@Model.TotalCount</div>
-            <div class="ops-stat-note">Toàn hệ thống</div>
-        </div>
-        <div class="ops-stat ops-stat--slate" style="--d: 45ms">
-            <div class="ops-stat-top">
-                <span class="ops-stat-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h10" /></svg>
-                </span>
-                <span class="ops-stat-label">Đang hiển thị</span>
-            </div>
-            <div class="ops-stat-value">@Model.Items.Count</div>
-            <div class="ops-stat-note">Dòng @Model.StartItemIndex–@Model.EndItemIndex</div>
-        </div>
-        <div class="ops-stat ops-stat--green" style="--d: 90ms">
-            <div class="ops-stat-top">
-                <span class="ops-stat-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-                </span>
-                <span class="ops-stat-label">Hoạt động</span>
-            </div>
-            <div class="ops-stat-value">@activeOnPage</div>
-            <div class="ops-stat-note">Trong trang hiện tại</div>
-        </div>
-        <div class="ops-stat ops-stat--rose" style="--d: 135ms">
-            <div class="ops-stat-top">
-                <span class="ops-stat-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7.5a4 4 0 0 1 8 0V10" /></svg>
-                </span>
-                <span class="ops-stat-label">Khóa / tạm khóa</span>
-            </div>
-            <div class="ops-stat-value">@blockedOnPage</div>
-            <div class="ops-stat-note">Trong trang hiện tại</div>
-        </div>
-    </div>
-
-    <div class="row g-3 align-items-start">
+    <div class="row g-2 ops-main-row">
         <!-- Cấp tài khoản mới -->
-        <div class="col-12 col-lg-4">
+        <div class="col-12 col-lg-4 ops-col-side">
             <div class="ops-panel ops-sticky" style="--d: 60ms">
                 <div class="ops-panel-head">
                     <span class="ops-panel-title">Cấp tài khoản mới</span>
@@ -135,44 +99,75 @@
         </div>
 
         <!-- Danh sách tài khoản -->
-        <div class="col-12 col-lg-8">
-            <form method="get" asp-action="Index" id="filterForm" class="d-flex flex-column gap-3">
+        <div class="col-12 col-lg-8 ops-col-main">
+            <form method="get" asp-action="Index" id="filterForm" class="ops-user-form">
                 <input type="hidden" name="pageIndex" value="1" />
 
-                <div class="ops-filter">
-                    <div class="ops-field" style="flex: 1 1 180px;">
-                        <label class="ops-label" for="keyword">Tìm tài khoản</label>
-                        <input type="text"
-                               id="keyword"
-                               name="keyword"
-                               value="@Model.Keyword"
-                               class="form-control form-control-sm"
-                               placeholder="Lọc theo tên tài khoản..." />
-                    </div>
-                    <div class="ops-field">
-                        <label class="ops-label" for="roleFilter">Vai trò</label>
-                        <select name="roleFilter" id="roleFilter" class="form-select form-select-sm">
-                            <option value="">Tất cả</option>
-                            @foreach (var role in Model.RoleOptions)
+                <div class="pms-toolbar">
+                    <div class="pms-filter-row">
+                        <div class="pms-search-wrap">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="11" cy="11" r="6.5" />
+                                <path d="m16 16 4 4" />
+                            </svg>
+                            <input type="text"
+                                   id="keyword"
+                                   name="keyword"
+                                   value="@Model.Keyword"
+                                   class="form-control"
+                                   placeholder="Lọc theo tên tài khoản..." />
+                        </div>
+                        <div class="pms-filter-group">
+                            <label class="pms-filter-label" for="roleFilter">Vai trò</label>
+                            <select name="roleFilter" id="roleFilter" class="form-select pms-select-sm">
+                                <option value="">Tất cả</option>
+                                @foreach (var role in Model.RoleOptions)
+                                {
+                                    <option value="@role.Value" selected="@role.Selected">@role.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="pms-filter-group">
+                            <label class="pms-filter-label" for="statusFilter">Trạng thái</label>
+                            <select name="statusFilter" id="statusFilter" class="form-select pms-select-sm">
+                                <option value="">Tất cả (@totalAllUsers)</option>
+                                <option value="1" selected="@(Model.StatusFilter == 1)">Hoạt động (@activeAllUsers)</option>
+                                <option value="0" selected="@(Model.StatusFilter == 0)">Đã khóa (@blockedAllUsers)</option>
+                            </select>
+                        </div>
+                        <div class="pms-filter-actions">
+                            <button type="submit" class="btn btn-sm btn-primary pms-btn-compact">Lọc</button>
+                            @if (!string.IsNullOrWhiteSpace(Model.Keyword) || !string.IsNullOrWhiteSpace(Model.RoleFilter) || Model.StatusFilter.HasValue)
                             {
-                                <option value="@role.Value" selected="@role.Selected">@role.Text</option>
+                                <a asp-action="Index" asp-route-pageSize="@Model.PageSize" class="btn btn-sm btn-outline-secondary pms-btn-compact">Xóa</a>
                             }
-                        </select>
+                        </div>
                     </div>
-                    <div class="ops-field">
-                        <label class="ops-label" for="statusFilter">Trạng thái</label>
-                        <select name="statusFilter" id="statusFilter" class="form-select form-select-sm">
-                            <option value="">Tất cả</option>
-                            <option value="1" selected="@(Model.StatusFilter == 1)">Hoạt động</option>
-                            <option value="0" selected="@(Model.StatusFilter == 0)">Đã khóa</option>
-                        </select>
-                    </div>
-                    <div class="d-flex gap-2 ms-auto">
-                        <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3">Lọc</button>
-                        @if (!string.IsNullOrWhiteSpace(Model.Keyword) || !string.IsNullOrWhiteSpace(Model.RoleFilter) || Model.StatusFilter.HasValue)
-                        {
-                            <a asp-action="Index" asp-route-pageSize="@Model.PageSize" class="btn btn-sm ops-btn-soft">Xóa</a>
-                        }
+
+                    <div class="pms-status-chips">
+                        <a asp-action="Index"
+                           asp-route-keyword="@Model.Keyword"
+                           asp-route-roleFilter="@Model.RoleFilter"
+                           asp-route-pageSize="@Model.PageSize"
+                           class="pms-chip @(!Model.StatusFilter.HasValue ? "is-active" : "")">
+                            Tất cả <span class="pms-chip-badge">@totalAllUsers</span>
+                        </a>
+                        <a asp-action="Index"
+                           asp-route-keyword="@Model.Keyword"
+                           asp-route-roleFilter="@Model.RoleFilter"
+                           asp-route-statusFilter="1"
+                           asp-route-pageSize="@Model.PageSize"
+                           class="pms-chip is-mint @(Model.StatusFilter == 1 ? "is-active" : "")">
+                            <span class="pms-chip-dot"></span>Hoạt động <span class="pms-chip-badge">@activeAllUsers</span>
+                        </a>
+                        <a asp-action="Index"
+                           asp-route-keyword="@Model.Keyword"
+                           asp-route-roleFilter="@Model.RoleFilter"
+                           asp-route-statusFilter="0"
+                           asp-route-pageSize="@Model.PageSize"
+                           class="pms-chip is-rose @(Model.StatusFilter == 0 ? "is-active" : "")">
+                            <span class="pms-chip-dot"></span>Đã khóa <span class="pms-chip-badge">@blockedAllUsers</span>
+                        </a>
                     </div>
                 </div>
 
@@ -291,47 +286,51 @@
                         </table>
                     </div>
 
-                    <div class="ops-action-bar">
-                        <div class="d-flex align-items-center gap-2">
-                            <span>Số dòng:</span>
-                            <select name="pageSize" class="form-select form-select-sm" style="width: auto;">
-                                <option value="10" selected="@(Model.PageSize == 10)">10</option>
-                                <option value="20" selected="@(Model.PageSize == 20)">20</option>
-                                <option value="50" selected="@(Model.PageSize == 50)">50</option>
-                            </select>
-                            <span>@Model.StartItemIndex đến @Model.EndItemIndex trên @Model.TotalCount</span>
+                    <div class="pms-table-footer">
+                        <div class="pms-pager-left">
+                            <span class="pms-pager-info">Hiển thị <strong>@Model.StartItemIndex–@Model.EndItemIndex / @Model.TotalCount</strong> tài khoản</span>
+                            <span class="pms-pager-sep">•</span>
+                            <label class="pms-pager-size-label">
+                                Số dòng mỗi trang:
+                                <select name="pageSize" class="form-select form-select-sm pms-page-size-select" aria-label="Số dòng mỗi trang">
+                                    <option value="10" selected="@(Model.PageSize == 10)">10 dòng</option>
+                                    <option value="20" selected="@(Model.PageSize == 20)">20 dòng</option>
+                                    <option value="50" selected="@(Model.PageSize == 50)">50 dòng</option>
+                                    <option value="100" selected="@(Model.PageSize == 100)">100 dòng</option>
+                                </select>
+                            </label>
                         </div>
 
-                        <div class="ops-pager" role="group" aria-label="Phân trang">
-                            <a class="btn ops-btn-soft @(Model.PageIndex <= 1 ? "disabled" : "")"
+                        <div class="pms-pager-nav" role="group" aria-label="Phân trang">
+                            <a class="pms-pager-btn @(Model.PageIndex <= 1 ? "disabled" : "")"
                                asp-action="Index"
                                asp-route-keyword="@Model.Keyword"
                                asp-route-roleFilter="@Model.RoleFilter"
                                asp-route-statusFilter="@Model.StatusFilter"
                                asp-route-pageIndex="1"
-                               asp-route-pageSize="@Model.PageSize">|&lt;</a>
-                            <a class="btn ops-btn-soft @(Model.PageIndex <= 1 ? "disabled" : "")"
+                               asp-route-pageSize="@Model.PageSize" title="Trang đầu">«</a>
+                            <a class="pms-pager-btn @(Model.PageIndex <= 1 ? "disabled" : "")"
                                asp-action="Index"
                                asp-route-keyword="@Model.Keyword"
                                asp-route-roleFilter="@Model.RoleFilter"
                                asp-route-statusFilter="@Model.StatusFilter"
                                asp-route-pageIndex="@(Model.PageIndex - 1)"
-                               asp-route-pageSize="@Model.PageSize">&lt;</a>
-                            <span class="btn ops-btn-soft disabled text-dark">Trang @Model.PageIndex / @Model.TotalPages</span>
-                            <a class="btn ops-btn-soft @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"
+                               asp-route-pageSize="@Model.PageSize" title="Trang trước">‹</a>
+                            <span class="pms-pager-page">Trang @Model.PageIndex / @Model.TotalPages</span>
+                            <a class="pms-pager-btn @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"
                                asp-action="Index"
                                asp-route-keyword="@Model.Keyword"
                                asp-route-roleFilter="@Model.RoleFilter"
                                asp-route-statusFilter="@Model.StatusFilter"
                                asp-route-pageIndex="@(Model.PageIndex + 1)"
-                               asp-route-pageSize="@Model.PageSize">&gt;</a>
-                            <a class="btn ops-btn-soft @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"
+                               asp-route-pageSize="@Model.PageSize" title="Trang sau">›</a>
+                            <a class="pms-pager-btn @(Model.PageIndex >= Model.TotalPages ? "disabled" : "")"
                                asp-action="Index"
                                asp-route-keyword="@Model.Keyword"
                                asp-route-roleFilter="@Model.RoleFilter"
                                asp-route-statusFilter="@Model.StatusFilter"
                                asp-route-pageIndex="@Model.TotalPages"
-                               asp-route-pageSize="@Model.PageSize">&gt;|</a>
+                               asp-route-pageSize="@Model.PageSize" title="Trang cuối">»</a>
                         </div>
                     </div>
                 </div>

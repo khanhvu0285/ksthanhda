@@ -1,8 +1,14 @@
 @model Hotel.Models.ViewModels.LoaiPhongs.LoaiPhongIndexViewModel
 @{
     ViewData["Title"] = "Quản lý loại phòng & bảng giá";
-    var colTable = Model.CoQuyenQuanTri ? "col-12 col-lg-8" : "col-12";
-    var activeCount = Model.Items.Count(x => x.TrangThai == 1);
+    var colTable = Model.CoQuyenQuanTri ? "col-12 col-lg-8 lp-col-table" : "col-12 lp-col-table";
+    var totalAllLp = Model.TotalAllCount > 0 ? Model.TotalAllCount : Model.Items.Count;
+    var activeCount = Model.StatusCounts.Count > 0
+        ? Model.StatusCounts.GetValueOrDefault(1)
+        : Model.Items.Count(x => x.TrangThai == 1);
+    var inactiveCount = Model.StatusCounts.Count > 0
+        ? Model.StatusCounts.GetValueOrDefault(0)
+        : Model.Items.Count(x => x.TrangThai == 0);
     var giaNgayTu = Model.Items.Where(x => (x.GiaNgay ?? 0m) > 0).Select(x => x.GiaNgay!.Value).DefaultIfEmpty(0m).Min();
 }
 
@@ -10,7 +16,7 @@
     <link rel="stylesheet" href="~/css/loai-phong.css" asp-append-version="true" />
 }
 
-<div class="lp-page">
+<div class="pms-workspace lp-page">
     <!-- Hero -->
     <div class="lp-hero">
         <div class="lp-hero-main">
@@ -31,7 +37,7 @@
         <div class="lp-hero-stats">
             <div class="lp-stat">
                 <span class="lp-stat-label">Loại phòng</span>
-                <span class="lp-stat-value" data-lp-count="@Model.Items.Count">@Model.Items.Count</span>
+                <span class="lp-stat-value" data-lp-count="@totalAllLp">@totalAllLp</span>
             </div>
             <div class="lp-stat">
                 <span class="lp-stat-label">Hoạt động</span>
@@ -44,11 +50,11 @@
         </div>
     </div>
 
-    <div class="row g-2 align-items-start">
+    <div class="row g-2 lp-main-row">
         @if (Model.CoQuyenQuanTri)
         {
             <!-- Cột trái: Thêm mới loại phòng (Admin) -->
-            <div class="col-12 col-lg-4">
+            <div class="col-12 col-lg-4 lp-col-form">
                 <div class="lp-card lp-form-card">
                     <div class="lp-card-head">
                         <div class="lp-head-text">
@@ -137,7 +143,7 @@
 
         <!-- Cột phải: Danh sách loại phòng -->
         <div class="@colTable">
-            <div class="lp-card">
+            <div class="lp-card" data-pms-paginate="true" data-pms-unit="loại phòng" data-pms-page-key="loaiphong.index">
                 <div class="lp-card-head">
                     <div class="lp-head-text">
                         <h2 class="lp-card-title">
@@ -157,7 +163,7 @@
                     }
                 </div>
 
-                <form method="get" asp-action="Index" id="loaiPhongFilterForm" class="lp-filter">
+                <form method="get" asp-action="Index" id="loaiPhongFilterForm" class="lp-filter pms-filter-compact">
                     <div class="lp-search">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="11" cy="11" r="7" />
@@ -171,16 +177,30 @@
                                placeholder="Tìm tên loại phòng hoặc mô tả..." />
                     </div>
                     <select name="trangThaiFilter" class="form-select form-select-sm" aria-label="Lọc trạng thái">
-                        <option value="">Tất cả trạng thái</option>
-                        <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động</option>
-                        <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng</option>
+                        <option value="">Tất cả (@totalAllLp)</option>
+                        <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động (@activeCount)</option>
+                        <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng (@inactiveCount)</option>
                     </select>
-                    <button type="submit" class="btn btn-sm btn-outline-primary">Tìm kiếm</button>
-                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Đặt lại</a>
+                    <button type="submit" class="btn btn-sm btn-outline-primary pms-btn-compact">Tìm kiếm</button>
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary pms-btn-compact">Đặt lại</a>
+                    <div class="pms-status-chips border-0 pt-0 ms-lg-auto">
+                        <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa"
+                           class="pms-chip @(!Model.TrangThaiFilter.HasValue ? "is-active" : "")">
+                            Tất cả <span class="pms-chip-badge">@totalAllLp</span>
+                        </a>
+                        <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThaiFilter="1"
+                           class="pms-chip is-mint @(Model.TrangThaiFilter == 1 ? "is-active" : "")">
+                            <span class="pms-chip-dot"></span>Hoạt động <span class="pms-chip-badge">@activeCount</span>
+                        </a>
+                        <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThaiFilter="0"
+                           class="pms-chip is-slate @(Model.TrangThaiFilter == 0 ? "is-active" : "")">
+                            <span class="pms-chip-dot"></span>Ngưng <span class="pms-chip-badge">@inactiveCount</span>
+                        </a>
+                    </div>
                 </form>
 
-                <div class="table-responsive lp-table-wrap">
-                    <table class="table lp-table align-middle mb-0">
+                <div class="pms-table-wrap lp-table-wrap">
+                    <table class="table pms-table lp-table align-middle mb-0">
                         <thead>
                             <tr>
                                 <th style="width: 40px;">STT</th>

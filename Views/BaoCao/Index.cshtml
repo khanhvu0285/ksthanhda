@@ -9,146 +9,161 @@
     <link rel="stylesheet" href="~/css/bao-cao.css" asp-append-version="true" />
 }
 
-<div class="bc-page">
-    <!-- Hero -->
-    <div class="bc-hero">
-        <div class="bc-hero-main">
-            <span class="bc-hero-icon" aria-hidden="true">
+<div class="pms-workspace bc-page">
+    <!-- Header gọn đồng bộ -->
+    <div class="pms-head d-print-none">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
                     <path d="M4 19V5.5A1.5 1.5 0 0 1 5.5 4H16l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" />
                     <path d="M8 13v2M12 11v6M16 14v3" />
                 </svg>
             </span>
-            <div>
-                <h1 class="bc-hero-title">Kiểm tra đột xuất &amp; Báo cáo chống thất thoát</h1>
-                <div class="bc-hero-sub">
-                    <span class="bc-chip">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
-                            <path d="M8 3v4M16 3v4M3.5 10h17" />
-                        </svg>
-                        Kỳ: @Model.TuNgay.ToString("dd/MM/yyyy") – @Model.DenNgay.ToString("dd/MM/yyyy")
-                    </span>
-                    <span class="bc-chip is-admin">Quản trị viên</span>
-                </div>
+            <div class="min-w-0">
+                <h1 class="pms-head-title">Kiểm tra đột xuất &amp; Báo cáo chống thất thoát</h1>
+                <p class="pms-head-sub">
+                    Kỳ báo cáo: <strong>@Model.TuNgay.ToString("dd/MM/yyyy") – @Model.DenNgay.ToString("dd/MM/yyyy")</strong> · Quản trị viên
+                </p>
             </div>
         </div>
-
-        <div class="bc-hero-actions">
-            <a asp-controller="CanhBao" asp-action="Index" class="btn btn-sm bc-btn-warn">
+        <div class="pms-head-right">
+            <button type="button"
+                    class="pms-toggle-btn"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#bcFilterCollapse"
+                    data-pms-toggle-target="#bcFilterCollapse"
+                    data-label-show="Hiện bộ lọc"
+                    data-label-hide="Ẩn bộ lọc"
+                    data-pms-save-key="hotel.bc.showFilter"
+                    aria-expanded="false">
+                <span data-pms-toggle-text>Hiện bộ lọc</span>
+            </button>
+            <button type="button"
+                    class="pms-toggle-btn"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#bcStatsCollapse"
+                    data-pms-toggle-target="#bcStatsCollapse"
+                    data-label-show="Hiện thống kê"
+                    data-label-hide="Ẩn thống kê"
+                    data-pms-save-key="hotel.bc.showStats"
+                    aria-expanded="false">
+                <span data-pms-toggle-text>Hiện thống kê</span>
+            </button>
+            <a asp-controller="CanhBao" asp-action="Index" class="btn btn-sm bc-btn-warn pms-btn-compact">
                 Cảnh báo đối soát (@Model.TongCanhBaoDangMo)
             </a>
-            <button type="button" class="btn btn-sm bc-btn-print" id="btnPrintBaoCao">
+            <button type="button" class="btn btn-sm bc-btn-print pms-btn-compact" id="btnPrintBaoCao">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M7 8V4.5A1.5 1.5 0 0 1 8.5 3h7A1.5 1.5 0 0 1 17 4.5V8" />
                     <path d="M7 17H5a1.5 1.5 0 0 1-1.5-1.5v-4A1.5 1.5 0 0 1 5 10h14a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 19 17h-2" />
                     <rect x="7" y="14" width="10" height="7" rx="1.4" />
                 </svg>
-                In biên bản kiểm tra
+                In biên bản
             </button>
         </div>
     </div>
 
-    <!-- Bộ lọc kỳ báo cáo -->
-    <form method="get" asp-action="Index" class="bc-filter">
-        <input type="hidden" name="tab" id="bcActiveTabInput" value="@tab" />
-        <div class="bc-filter-field">
-            <label for="bcTuNgay" class="form-label">Từ ngày</label>
-            <input type="date" id="bcTuNgay" name="tuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
-        </div>
-        <div class="bc-filter-field">
-            <label for="bcDenNgay" class="form-label">Đến ngày</label>
-            <input type="date" id="bcDenNgay" name="denNgay" value="@Model.DenNgay.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
-        </div>
-        <div class="bc-filter-actions">
-            <button type="submit" class="btn btn-sm bc-btn-primary px-3">Xem báo cáo</button>
-            <a asp-action="Index" class="btn btn-sm bc-btn-ghost">7 ngày gần nhất</a>
-        </div>
-    </form>
+    <!-- Bộ lọc kỳ báo cáo (Ẩn/Hiện) -->
+    <div class="collapse d-print-none flex-shrink-0" id="bcFilterCollapse">
+        <form method="get" asp-action="Index" class="pms-toolbar">
+            <input type="hidden" name="tab" id="bcActiveTabInput" value="@tab" />
+            <div class="pms-filter-row">
+                <div class="pms-filter-group">
+                    <label for="bcTuNgay" class="pms-filter-label">Từ</label>
+                    <input type="date" id="bcTuNgay" name="tuNgay" value="@Model.TuNgay.ToString("yyyy-MM-dd")" class="form-control pms-date-input" />
+                </div>
+                <div class="pms-filter-group">
+                    <label for="bcDenNgay" class="pms-filter-label">Đến</label>
+                    <input type="date" id="bcDenNgay" name="denNgay" value="@Model.DenNgay.ToString("yyyy-MM-dd")" class="form-control pms-date-input" />
+                </div>
+                <div class="pms-filter-actions">
+                    <button type="submit" class="btn btn-primary pms-btn-compact">Xem báo cáo</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary pms-btn-compact">7 ngày gần nhất</a>
+                </div>
+            </div>
+        </form>
+    </div>
 
-    <!-- KPI tổng hợp -->
-    <div class="bc-kpis">
+    <!-- KPI tổng hợp (Ẩn/Hiện) -->
+    <div class="collapse flex-shrink-0 bc-stats-collapse" id="bcStatsCollapse">
+        <div class="bc-kpis">
         <div class="bc-kpi">
             <div class="bc-kpi-label">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4" /></svg>
-                Doanh thu phát sinh kỳ
+                Doanh thu kỳ
             </div>
             <div class="bc-kpi-value">@Model.TongDoanhThuKy.ToString("#,##0")<small>đ</small></div>
-            <div class="bc-kpi-sub"><b>@Model.TongLuotCheckInKy</b> lượt lưu trú phát sinh</div>
+            <div class="bc-kpi-sub"><b>@Model.TongLuotCheckInKy</b> lượt lưu trú</div>
         </div>
 
         <div class="bc-kpi is-mint">
             <div class="bc-kpi-label">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h3" /></svg>
-                Thực thu giao dịch kỳ
+                Thực thu kỳ
             </div>
             <div class="bc-kpi-value">@Model.TongThucThuKy.ToString("#,##0")<small>đ</small></div>
-            <div class="bc-kpi-sub">
-                Hoàn tiền: <b>@Model.TongHoanTienKy.ToString("#,##0") đ</b> · Áp cọc: <b>@Model.TongTienMatKhauTruCocKy.ToString("#,##0") đ</b>
-            </div>
+            <div class="bc-kpi-sub">Hoàn: <b>@Model.TongHoanTienKy.ToString("#,##0")đ</b> · Cọc: <b>@Model.TongTienMatKhauTruCocKy.ToString("#,##0")đ</b></div>
         </div>
 
         <div class="bc-kpi is-amber">
             <div class="bc-kpi-label">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h9L19 6.5v15H6z" /><path d="M9 11h7M9 15h5" /></svg>
-                Lưu trú không xuất HĐ
+                Không xuất HĐ
             </div>
             <div class="bc-kpi-value">@Model.TongLuotKhongHoaDonKy<small>lượt</small></div>
-            <div class="bc-kpi-sub">Công nợ tồn hiện tại: <b>@Model.TongCongNoHienTai.ToString("#,##0") đ</b></div>
+            <div class="bc-kpi-sub">Công nợ tồn: <b>@Model.TongCongNoHienTai.ToString("#,##0") đ</b></div>
         </div>
 
         <div class="bc-kpi is-rose">
             <div class="bc-kpi-label">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.5 20h19L12 3.5Z" /><path d="M12 10v4M12 17h.01" /></svg>
-                Cảnh báo đối soát mở
+                Cảnh báo mở
             </div>
             <div class="bc-kpi-value">@Model.TongCanhBaoDangMo<small>cảnh báo</small></div>
             <div class="bc-kpi-sub">Cần kiểm tra xác minh</div>
         </div>
     </div>
+    </div>
 
-    <!-- Tabs điều hướng -->
-    <ul class="nav nav-tabs bc-tabs" id="baoCaoTabs" role="tablist">
+    <!-- Tabs điều hướng cố định (không đổi kích thước màn hình) -->
+    <ul class="nav pms-tabs bc-tabs d-print-none" id="baoCaoTabs" role="tablist">
         <li class="nav-item" role="presentation">
             <button class="nav-link @(tab == "spotcheck" ? "active" : "")"
                     data-bs-toggle="tab" data-bs-target="#tabSpotCheck" data-tabkey="spotcheck" type="button">
                 1. Kiểm tra đột xuất phòng
-                <span class="bc-tab-count">@Model.SpotCheckRooms.Count</span>
+                <span class="pms-tab-badge">@Model.SpotCheckRooms.Count</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link @(tab == "revenue" ? "active" : "")"
                     data-bs-toggle="tab" data-bs-target="#tabRevenue" data-tabkey="revenue" type="button">
                 2. Doanh thu &amp; Ca thu ngân
-                <span class="bc-tab-count">@Model.CaThuNgans.Count</span>
+                <span class="pms-tab-badge">@Model.CaThuNgans.Count</span>
             </button>
         </li>
         <li class="nav-item" role="presentation">
             <button class="nav-link @(tab == "audit" ? "active" : "")"
                     data-bs-toggle="tab" data-bs-target="#tabAudit" data-tabkey="audit" type="button">
                 3. Kiểm soát chống thất thoát
-                <span class="bc-tab-count">@(Model.TongLuotKhongHoaDonKy + Model.DieuChinhPhieuTinhTiens.Count)</span>
+                <span class="pms-tab-badge">@(Model.TongLuotKhongHoaDonKy + Model.DieuChinhPhieuTinhTiens.Count)</span>
             </button>
         </li>
     </ul>
 
-    <div class="tab-content bc-tab-content">
+    <div class="tab-content pms-tab-content bc-tab-content">
         <!-- TAB 1: KIỂM TRA ĐỘT XUẤT -->
         <div class="tab-pane fade @(tab == "spotcheck" ? "show active" : "")" id="tabSpotCheck" role="tabpanel">
-            <div class="bc-card">
-                <div class="bc-card-head">
+            <div class="pms-panel bc-card" data-pms-paginate="true" data-pms-unit="phòng" data-pms-page-key="baocao.spotcheck">
+                <div class="pms-panel-head">
                     <div>
-                        <h2 class="bc-card-title">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V6.5A1.5 1.5 0 0 1 5.5 5H12v15" /><path d="M12 9h7.5A1.5 1.5 0 0 1 21 10.5V20" /><path d="M2 20h20" /></svg>
-                            Đối chiếu hiện trạng phòng thực tế
-                        </h2>
-                        <p class="bc-card-sub">So sánh trạng thái phòng với hồ sơ lưu trú &amp; folio · Chốt thời điểm hiện tại</p>
+                        <span class="pms-panel-title">Đối chiếu hiện trạng phòng thực tế</span>
+                        <span class="pms-panel-sub ms-2">So sánh trạng thái phòng với lưu trú &amp; Folio</span>
                     </div>
                     <span class="bc-soft-badge">@Model.SpotCheckRooms.Count phòng</span>
                 </div>
 
-                <div class="table-responsive bc-table-wrap">
-                    <table class="table bc-table mb-0">
+                <div class="pms-table-wrap bc-table-wrap">
+                    <table class="table pms-table bc-table mb-0">
                         <thead>
                             <tr>
                                 <th>Phòng</th>
@@ -166,9 +181,6 @@
                                 <tr>
                                     <td colspan="7">
                                         <div class="bc-empty">
-                                            <span class="bc-empty-icon" aria-hidden="true">
-                                                <svg viewBox="0 0 24 24"><path d="M4 20V6.5A1.5 1.5 0 0 1 5.5 5H12v15" /><path d="M12 9h7.5A1.5 1.5 0 0 1 21 10.5V20" /><path d="M2 20h20" /></svg>
-                                            </span>
                                             <div class="bc-empty-title">Chưa có dữ liệu đối chiếu</div>
                                             <div class="bc-empty-sub">Không có phòng nào trong phạm vi kiểm tra hiện tại.</div>
                                         </div>
@@ -182,10 +194,10 @@
                                 {
                                     i++;
                                     var rowCls = r.BatThuongDoiSoat ? "is-alert" : (r.QuaGioTra ? "is-warn" : "");
-                                    <tr class="bc-row @rowCls" style="--bc-i:@i;">
+                                    <tr class="bc-row @rowCls">
                                         <td>
                                             <div class="bc-room">P.@r.SoPhong</div>
-                                            <div class="bc-room-meta">@r.TenLoaiPhong • Tầng @r.Tang</div>
+                                            <div class="bc-room-meta">@r.TenLoaiPhong • T.@r.Tang</div>
                                         </td>
                                         <td class="bc-cell-meta fw-semibold">@EnumExtensions.GetTrangThaiPhongDescription(r.TrangThaiPhong)</td>
                                         <td class="bc-cell-meta">
@@ -203,7 +215,7 @@
                                             }
                                             else
                                             {
-                                                <span class="bc-muted">Không có stay đang mở</span>
+                                                <span class="bc-muted">Không có stay</span>
                                             }
                                         </td>
                                         <td class="text-center bc-cell-meta">
@@ -234,8 +246,7 @@
                                         <td class="text-end bc-cell-meta">
                                             @if (r.PhieuTinhTienId.HasValue)
                                             {
-                                                <div>CP: <strong class="bc-num">@r.TongChiPhi.ToString("#,##0") đ</strong></div>
-                                                <div class="bc-num-pos">Thu: @r.TongDaThu.ToString("#,##0") đ</div>
+                                                <div>CP: <strong class="bc-num">@r.TongChiPhi.ToString("#,##0")đ</strong> · <span class="bc-num-pos">Thu: @r.TongDaThu.ToString("#,##0")đ</span></div>
                                                 @if (r.ConNo > 0)
                                                 {
                                                     <div class="bc-num-neg">Nợ: @r.ConNo.ToString("#,##0") đ</div>
@@ -272,20 +283,14 @@
 
         <!-- TAB 2: DOANH THU & CA THU NGÂN -->
         <div class="tab-pane fade @(tab == "revenue" ? "show active" : "")" id="tabRevenue" role="tabpanel">
-            <div class="row g-3">
+            <div class="row g-2 flex-shrink-0">
                 <div class="col-12 col-lg-6">
-                    <div class="bc-card h-100">
-                        <div class="bc-card-head">
-                            <div>
-                                <h2 class="bc-card-title">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4" /></svg>
-                                    Cơ cấu doanh thu
-                                </h2>
-                                <p class="bc-card-sub">Theo nhóm chi phí phát sinh trong kỳ</p>
-                            </div>
+                    <div class="pms-panel bc-card bc-card--mini">
+                        <div class="pms-panel-head">
+                            <span class="pms-panel-title">Cơ cấu doanh thu theo nhóm</span>
                         </div>
-                        <div class="table-responsive bc-table-wrap">
-                            <table class="table bc-table mb-0">
+                        <div class="pms-table-wrap bc-table-wrap">
+                            <table class="table pms-table bc-table mb-0">
                                 <thead>
                                     <tr>
                                         <th>Loại phát sinh</th>
@@ -296,24 +301,13 @@
                                 <tbody>
                                     @if (Model.DoanhThuTheoLoais.Count == 0)
                                     {
-                                        <tr>
-                                            <td colspan="3">
-                                                <div class="bc-empty">
-                                                    <span class="bc-empty-icon" aria-hidden="true">
-                                                        <svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4" /></svg>
-                                                    </span>
-                                                    <div class="bc-empty-title">Chưa phát sinh doanh thu</div>
-                                                </div>
-                                            </td>
-                                        </tr>
+                                        <tr><td colspan="3" class="text-center text-muted py-3">Chưa phát sinh doanh thu</td></tr>
                                     }
                                     else
                                     {
-                                        var k = 0;
                                         foreach (var d in Model.DoanhThuTheoLoais)
                                         {
-                                            k++;
-                                            <tr class="bc-row" style="--bc-i:@k;">
+                                            <tr>
                                                 <td class="bc-strong">@d.TenLoai</td>
                                                 <td class="text-center bc-cell-meta bc-num">@d.SoDong</td>
                                                 <td class="text-end bc-num @(d.TongTien < 0 ? "bc-num-neg" : "bc-num-main")">@d.TongTien.ToString("#,##0") đ</td>
@@ -333,18 +327,12 @@
                 </div>
 
                 <div class="col-12 col-lg-6">
-                    <div class="bc-card h-100">
-                        <div class="bc-card-head">
-                            <div>
-                                <h2 class="bc-card-title">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18M7 15h3" /></svg>
-                                    Thực thu &amp; hoàn tiền
-                                </h2>
-                                <p class="bc-card-sub">Phân tích theo phương thức thanh toán</p>
-                            </div>
+                    <div class="pms-panel bc-card bc-card--mini">
+                        <div class="pms-panel-head">
+                            <span class="pms-panel-title">Thực thu &amp; hoàn tiền theo phương thức</span>
                         </div>
-                        <div class="table-responsive bc-table-wrap">
-                            <table class="table bc-table mb-0">
+                        <div class="pms-table-wrap bc-table-wrap">
+                            <table class="table pms-table bc-table mb-0">
                                 <thead>
                                     <tr>
                                         <th>Phương thức</th>
@@ -356,24 +344,13 @@
                                 <tbody>
                                     @if (Model.ThanhToanTheoPhuongThucs.Count == 0)
                                     {
-                                        <tr>
-                                            <td colspan="4">
-                                                <div class="bc-empty">
-                                                    <span class="bc-empty-icon" aria-hidden="true">
-                                                        <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10h18" /></svg>
-                                                    </span>
-                                                    <div class="bc-empty-title">Chưa có giao dịch</div>
-                                                </div>
-                                            </td>
-                                        </tr>
+                                        <tr><td colspan="4" class="text-center text-muted py-3">Chưa có giao dịch</td></tr>
                                     }
                                     else
                                     {
-                                        var p2 = 0;
                                         foreach (var pm in Model.ThanhToanTheoPhuongThucs)
                                         {
-                                            p2++;
-                                            <tr class="bc-row" style="--bc-i:@p2;">
+                                            <tr>
                                                 <td class="bc-strong">@pm.TenPhuongThuc</td>
                                                 <td class="text-end bc-num bc-num-pos">@pm.TongThu.ToString("#,##0") đ</td>
                                                 <td class="text-end bc-num bc-num-neg">@pm.TongHoan.ToString("#,##0") đ</td>
@@ -394,19 +371,13 @@
                 </div>
             </div>
 
-            <div class="bc-card">
-                <div class="bc-card-head">
-                    <div>
-                        <h2 class="bc-card-title">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 1.8" /></svg>
-                            Đối chiếu ca thu ngân
-                        </h2>
-                        <p class="bc-card-sub">Chênh lệch tiền mặt giữa dự kiến và thực tế</p>
-                    </div>
+            <div class="pms-panel bc-card flex-grow-1 min-h-0" data-pms-paginate="true" data-pms-unit="ca" data-pms-page-key="baocao.cathungan">
+                <div class="pms-panel-head">
+                    <span class="pms-panel-title">Đối chiếu ca thu ngân</span>
                     <span class="bc-soft-badge">@Model.CaThuNgans.Count ca trong kỳ</span>
                 </div>
-                <div class="table-responsive bc-table-wrap">
-                    <table class="table bc-table mb-0">
+                <div class="pms-table-wrap bc-table-wrap">
+                    <table class="table pms-table bc-table mb-0">
                         <thead>
                             <tr>
                                 <th>Nhân viên</th>
@@ -422,29 +393,18 @@
                             @if (Model.CaThuNgans.Count == 0)
                             {
                                 <tr>
-                                    <td colspan="7">
-                                        <div class="bc-empty">
-                                            <span class="bc-empty-icon" aria-hidden="true">
-                                                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 1.8" /></svg>
-                                            </span>
-                                            <div class="bc-empty-title">Không có ca thu ngân nào</div>
-                                            <div class="bc-empty-sub">Chưa mở ca nào trong khoảng thời gian đã chọn.</div>
-                                        </div>
-                                    </td>
+                                    <td colspan="7" class="text-center text-muted py-4">Không có ca thu ngân nào trong khoảng thời gian đã chọn.</td>
                                 </tr>
                             }
                             else
                             {
-                                var c2 = 0;
                                 foreach (var c in Model.CaThuNgans)
                                 {
-                                    c2++;
                                     var isOpen = c.TrangThai == (int)TrangThaiCaThuNganEnum.DangMo;
-                                    <tr class="bc-row" style="--bc-i:@c2;">
+                                    <tr>
                                         <td class="bc-strong">@c.NguoiDung</td>
                                         <td class="bc-cell-meta text-nowrap">
-                                            <div>Mở: @(c.ThoiGianMo?.ToString("HH:mm dd/MM"))</div>
-                                            <div class="bc-muted">Đóng: @(c.ThoiGianDong?.ToString("HH:mm dd/MM") ?? "Đang mở")</div>
+                                            Mở: @(c.ThoiGianMo?.ToString("HH:mm dd/MM")) · Đóng: @(c.ThoiGianDong?.ToString("HH:mm dd/MM") ?? "Đang mở")
                                         </td>
                                         <td>
                                             @if (isOpen)
@@ -471,51 +431,33 @@
 
         <!-- TAB 3: CHỐNG THẤT THOÁT -->
         <div class="tab-pane fade @(tab == "audit" ? "show active" : "")" id="tabAudit" role="tabpanel">
-            <div class="row g-3">
-                <div class="col-12 col-lg-6">
-                    <div class="bc-card h-100">
-                        <div class="bc-card-head">
-                            <div>
-                                <h2 class="bc-card-title">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h9L19 6.5v15H6z" /><path d="M9 11h7M9 15h5" /></svg>
-                                    Lưu trú không xuất hóa đơn
-                                </h2>
-                                <p class="bc-card-sub">Lượt lưu trú thiếu chứng từ trong kỳ</p>
-                            </div>
+            <div class="row g-2 flex-grow-1 min-h-0 bc-audit-row">
+                <div class="col-12 col-lg-6 bc-audit-col">
+                    <div class="pms-panel bc-card h-100" data-pms-paginate="true" data-pms-unit="lượt" data-pms-page-key="baocao.nohd">
+                        <div class="pms-panel-head">
+                            <span class="pms-panel-title">Lưu trú không xuất hóa đơn</span>
                             <span class="bc-soft-badge">@Model.LuuTruKhongHoaDons.Count lượt</span>
                         </div>
-                        <div class="table-responsive bc-table-wrap">
-                            <table class="table bc-table mb-0">
+                        <div class="pms-table-wrap bc-table-wrap">
+                            <table class="table pms-table bc-table mb-0">
                                 <thead>
                                     <tr>
                                         <th>Phòng / Khách</th>
                                         <th>Thời gian</th>
                                         <th class="text-end">Chi phí / Đã thu</th>
-                                        <th>Phiếu tính tiền</th>
+                                        <th>Phiếu</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @if (Model.LuuTruKhongHoaDons.Count == 0)
                                     {
-                                        <tr>
-                                            <td colspan="4">
-                                                <div class="bc-empty">
-                                                    <span class="bc-empty-icon" aria-hidden="true">
-                                                        <svg viewBox="0 0 24 24"><path d="M6 2.5h9L19 6.5v15H6z" /><path d="M9 11h7" /></svg>
-                                                    </span>
-                                                    <div class="bc-empty-title">Không có lượt thiếu hóa đơn</div>
-                                                    <div class="bc-empty-sub">Toàn bộ lượt lưu trú trong kỳ đều có chứng từ.</div>
-                                                </div>
-                                            </td>
-                                        </tr>
+                                        <tr><td colspan="4" class="text-center text-muted py-4">Không có lượt thiếu hóa đơn.</td></tr>
                                     }
                                     else
                                     {
-                                        var l = 0;
                                         foreach (var lt in Model.LuuTruKhongHoaDons)
                                         {
-                                            l++;
-                                            <tr class="bc-row" style="--bc-i:@l;">
+                                            <tr>
                                                 <td class="bc-cell-meta">
                                                     <span class="bc-strong">@RoomDisplayHelper.FormatRoom(lt.SoPhong, lt.Tang)</span> — @lt.TenKhachHang
                                                     <div class="bc-muted">@EnumExtensions.GetTrangThaiLuuTruDescription(lt.TrangThai)</div>
@@ -543,20 +485,14 @@
                     </div>
                 </div>
 
-                <div class="col-12 col-lg-6">
-                    <div class="bc-card h-100">
-                        <div class="bc-card-head">
-                            <div>
-                                <h2 class="bc-card-title">
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 16l4-4 3 3 5-6" /></svg>
-                                    Giảm giá &amp; điều chỉnh doanh thu
-                                </h2>
-                                <p class="bc-card-sub">Các dòng điều chỉnh phát sinh trong kỳ</p>
-                            </div>
+                <div class="col-12 col-lg-6 bc-audit-col">
+                    <div class="pms-panel bc-card h-100" data-pms-paginate="true" data-pms-unit="lượt" data-pms-page-key="baocao.nohd">
+                        <div class="pms-panel-head">
+                            <span class="pms-panel-title">Giảm giá &amp; điều chỉnh doanh thu</span>
                             <span class="bc-soft-badge">@Model.DieuChinhPhieuTinhTiens.Count dòng</span>
                         </div>
-                        <div class="table-responsive bc-table-wrap">
-                            <table class="table bc-table mb-0">
+                        <div class="pms-table-wrap bc-table-wrap">
+                            <table class="table pms-table bc-table mb-0">
                                 <thead>
                                     <tr>
                                         <th>Thời gian / Phòng</th>
@@ -567,25 +503,13 @@
                                 <tbody>
                                     @if (Model.DieuChinhPhieuTinhTiens.Count == 0)
                                     {
-                                        <tr>
-                                            <td colspan="3">
-                                                <div class="bc-empty">
-                                                    <span class="bc-empty-icon" aria-hidden="true">
-                                                        <svg viewBox="0 0 24 24"><path d="M4 20h16M6 16l4-4 3 3 5-6" /></svg>
-                                                    </span>
-                                                    <div class="bc-empty-title">Không có điều chỉnh</div>
-                                                    <div class="bc-empty-sub">Không ghi nhận giảm giá hay điều chỉnh doanh thu nào.</div>
-                                                </div>
-                                            </td>
-                                        </tr>
+                                        <tr><td colspan="3" class="text-center text-muted py-4">Không ghi nhận giảm giá hay điều chỉnh nào.</td></tr>
                                     }
                                     else
                                     {
-                                        var dc2 = 0;
                                         foreach (var dc in Model.DieuChinhPhieuTinhTiens)
                                         {
-                                            dc2++;
-                                            <tr class="bc-row" style="--bc-i:@dc2;">
+                                            <tr>
                                                 <td class="bc-cell-meta text-nowrap">
                                                     <span class="bc-strong">@RoomDisplayHelper.FormatRoom(dc.SoPhong, dc.Tang)</span> (@dc.TenKhachHang)
                                                     <div class="bc-muted">@(dc.CreateDate?.ToString("HH:mm dd/MM")) • @dc.CreateBy</div>

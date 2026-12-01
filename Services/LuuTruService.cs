@@ -138,6 +138,21 @@ public sealed class LuuTruService : ILuuTruService
                 string.IsNullOrWhiteSpace(k.SoDienThoai) ? (k.HoTen ?? string.Empty) : $"{k.HoTen} ({k.SoDienThoai})"))
             .ToList();
 
+        var allForCounts = trangThaiFilter.HasValue
+            ? await _luuTrus.GetListLuuTruAsync(tuKhoa?.Trim(), null, null, coXuatHoaDonFilter, cancellationToken: cancellationToken)
+            : items;
+        var statusCounts = allForCounts
+            .GroupBy(x => x.TrangThai ?? (int)TrangThaiLuuTruEnum.DangO)
+            .ToDictionary(g => g.Key, g => g.Count());
+        decimal tongConNoAll = 0m;
+        foreach (var st in allForCounts)
+        {
+            if (st.LuuTruId.HasValue && phieuMap.TryGetValue(st.LuuTruId.Value, out var f0) && f0.ConNo > 0)
+            {
+                tongConNoAll += f0.ConNo;
+            }
+        }
+
         return Result<LuuTruIndexViewModel>.Ok(new LuuTruIndexViewModel
         {
             Items = items,
@@ -148,7 +163,10 @@ public sealed class LuuTruService : ILuuTruService
             TrangThaiFilter = trangThaiFilter,
             CoXuatHoaDonFilter = coXuatHoaDonFilter,
             PhongTrongOptions = freeRooms,
-            KhachHangOptions = khOptions
+            KhachHangOptions = khOptions,
+            TotalAllCount = allForCounts.Count,
+            StatusCounts = statusCounts,
+            TongConNoAll = tongConNoAll
         });
     }
 

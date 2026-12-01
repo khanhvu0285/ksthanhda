@@ -3,229 +3,249 @@
 @{
     ViewData["Title"] = "Biên lai thanh toán & Thông tin xuất HĐĐT";
 
-    var tongHd = Model.Items.Count;
-    var hieuLuc = Model.Items.Count(x => x.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc);
+    var tongAll = Model.TotalAllCount > 0 ? Model.TotalAllCount : Model.Items.Count;
+    var hieuLucCount = Model.StatusCounts.TryGetValue((int)TrangThaiHoaDonTaiChinhEnum.HieuLuc, out var hl)
+        ? hl
+        : Model.Items.Count(x => x.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc);
+    var daHuyCount = Model.StatusCounts.TryGetValue((int)TrangThaiHoaDonTaiChinhEnum.DaHuy, out var dh)
+        ? dh
+        : Model.Items.Count(x => x.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.DaHuy);
     var choBoSung = Model.PhieuChoXuatHoaDon.Count;
-    var tongTienHd = Model.Items
-        .Where(x => x.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc)
-        .Sum(x => x.TongThanhToan);
+    var tongTienHd = Model.TotalAllCount > 0
+        ? Model.TongTienHieuLucAll
+        : Model.Items.Where(x => x.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc).Sum(x => x.TongThanhToan);
+
+    var tuNgayVal = Model.TuNgay?.ToString("yyyy-MM-dd");
+    var denNgayVal = Model.DenNgay?.ToString("yyyy-MM-dd");
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/phieu-tinh-tien.css" asp-append-version="true" />
 }
 
-<div class="fo-page">
-    <div class="fo-hero mb-3">
-        <div class="fo-hero-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-                <path d="M6 3h9l4 4v14H6z" />
-                <path d="M15 3v4h4" />
-                <path d="M9 11h6" />
-                <path d="M9 15h6" />
-                <path d="M9 19h4" />
-            </svg>
+<div class="pms-workspace fo-page">
+    <div class="pms-head">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M6 3h9l4 4v14H6z" />
+                    <path d="M15 3v4h4" />
+                    <path d="M9 11h6M9 15h6M9 19h4" />
+                </svg>
+            </span>
+            <div class="min-w-0">
+                <h1 class="pms-head-title">Biên lai &amp; Thông tin xuất HĐĐT</h1>
+                <p class="pms-head-sub">In biên lai khổ 80×40 mm và lưu thông tin công ty (MST, Địa chỉ, Email) để xuất hóa đơn điện tử</p>
+            </div>
         </div>
-        <div class="fo-hero-main">
-            <div class="fo-hero-title">Quản lý Biên lai &amp; Thông tin xuất hóa đơn</div>
-            <div class="fo-hero-sub">In biên lai thanh toán và lưu thông tin công ty (Tên đơn vị, MST, Địa chỉ, Email) để bộ phận hóa đơn điện tử xuất &amp; gửi mail sau</div>
-        </div>
-        <div class="fo-hero-actions">
-            <a asp-controller="PhieuTinhTien" asp-action="Index" class="btn btn-sm btn-light border fw-semibold">Danh sách phiếu tính tiền</a>
+        <div class="pms-head-right">
+            <div class="pms-kpi-strip">
+                <span class="pms-kpi-pill">Tổng <strong>@tongAll</strong></span>
+                <span class="pms-kpi-pill is-mint">Hiệu lực <strong>@hieuLucCount</strong></span>
+                <span class="pms-kpi-pill @(choBoSung > 0 ? "is-amber" : "")">Chờ bổ sung <strong>@choBoSung</strong></span>
+                <span class="pms-kpi-pill is-blue">Giá trị <strong>@tongTienHd.ToString("#,##0") đ</strong></span>
+            </div>
+            <a asp-controller="PhieuTinhTien" asp-action="Index" class="btn btn-light border pms-btn-compact fw-semibold">
+                Phiếu tính tiền
+            </a>
         </div>
     </div>
 
-    <div class="fo-stats mb-3">
-        <div class="fo-stat">
-            <span class="fo-stat-icon tone-blue" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4" /></svg>
-            </span>
-            <div class="fo-stat-body">
-                <div class="fo-stat-label">Tổng biên lai</div>
-                <div class="fo-stat-value">@tongHd</div>
+    <form method="get" asp-action="Index" class="pms-toolbar">
+        <div class="pms-filter-row">
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="hdTuNgay">Từ</label>
+                <input type="date" id="hdTuNgay" name="tuNgay" value="@tuNgayVal" class="form-control pms-date-input" />
             </div>
-        </div>
-        <div class="fo-stat">
-            <span class="fo-stat-icon tone-mint" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10" /></svg>
-            </span>
-            <div class="fo-stat-body">
-                <div class="fo-stat-label">Đang hiệu lực</div>
-                <div class="fo-stat-value">@hieuLuc</div>
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="hdDenNgay">Đến</label>
+                <input type="date" id="hdDenNgay" name="denNgay" value="@denNgayVal" class="form-control pms-date-input" />
             </div>
-        </div>
-        <div class="fo-stat">
-            <span class="fo-stat-icon tone-lilac" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2.5" /></svg>
-            </span>
-            <div class="fo-stat-body">
-                <div class="fo-stat-label">Chờ bổ sung thông tin</div>
-                <div class="fo-stat-value">@choBoSung</div>
-            </div>
-        </div>
-        <div class="fo-stat">
-            <span class="fo-stat-icon tone-rose" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M12 3v18" /><path d="M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 3 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3" /></svg>
-            </span>
-            <div class="fo-stat-body">
-                <div class="fo-stat-label">Tổng giá trị hiệu lực</div>
-                <div class="fo-stat-value">@tongTienHd.ToString("#,##0") <small>đ</small></div>
-            </div>
-        </div>
-    </div>
-
-    @if (choBoSung > 0)
-    {
-        <div class="fo-card mb-3 border-warning">
-            <div class="fo-card-head bg-warning-subtle">
-                <span class="fo-head-dot" aria-hidden="true"></span>
-                <span>Lượt yêu cầu xuất hóa đơn chưa lưu biên lai / thông tin công ty (@choBoSung phiếu)</span>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-sm fo-table align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>Phòng</th>
-                            <th>Khách lưu trú</th>
-                            <th>Ngày nghiệp vụ</th>
-                            <th class="text-end">Tổng chi phí</th>
-                            <th class="text-end">Còn thiếu</th>
-                            <th class="text-center">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var p in Model.PhieuChoXuatHoaDon)
-                        {
-                            <tr>
-                                <td><strong>P.@p.SoPhong</strong> @(p.Tang.HasValue ? $"(T{p.Tang})" : "")</td>
-                                <td>@p.TenKhachHang</td>
-                                <td class="small">@(p.NgayNghiepVu?.ToString("dd/MM/yyyy"))</td>
-                                <td class="text-end fo-money">@p.TongChiPhi.ToString("#,##0") đ</td>
-                                <td class="text-end @(p.ConNo > 0 ? "text-danger fw-semibold" : "text-success")">@p.ConNo.ToString("#,##0") đ</td>
-                                <td class="text-center">
-                                    <a asp-action="ChiTiet" asp-route-id="@p.PhieuTinhTienId" class="btn btn-sm btn-warning fw-semibold">
-                                        Nhập thông tin &amp; Xuất biên lai
-                                    </a>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    }
-
-    <div class="fo-card">
-        <div class="fo-card-head">
-            <span class="fo-head-dot" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
-            </span>
-            <span>Danh sách Biên lai &amp; Thông tin công ty đã lưu</span>
-            <span class="fo-total">@tongHd biên lai</span>
-        </div>
-
-        <form method="get" asp-action="Index" class="fo-filter row g-2 align-items-end">
-            <div class="col-6 col-md-2">
-                <label class="form-label" for="hdTuNgay">Từ ngày</label>
-                <input type="date" id="hdTuNgay" name="tuNgay" value="@(Model.TuNgay?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
-            </div>
-            <div class="col-6 col-md-2">
-                <label class="form-label" for="hdDenNgay">Đến ngày</label>
-                <input type="date" id="hdDenNgay" name="denNgay" value="@(Model.DenNgay?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
-            </div>
-            <div class="col-6 col-md-2">
-                <label class="form-label" for="hdTrangThai">Trạng thái</label>
-                <select id="hdTrangThai" name="trangThaiFilter" class="form-select form-select-sm">
-                    <option value="">Tất cả</option>
-                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đã phát hành</option>
-                    <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã hủy</option>
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="hdTrangThai">Trạng thái</label>
+                <select id="hdTrangThai" name="trangThaiFilter" class="form-select pms-select-sm">
+                    <option value="">Tất cả (@tongAll)</option>
+                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đã phát hành (@hieuLucCount)</option>
+                    <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã hủy (@daHuyCount)</option>
                 </select>
             </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="hdTuKhoa">Tìm kiếm</label>
-                <input type="text" id="hdTuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control form-control-sm" placeholder="Số HĐ, Công ty, MST, Phòng, Khách..." />
+            <div class="pms-search-wrap">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
+                <input type="text" id="hdTuKhoa" name="tuKhoa" value="@Model.TuKhoa" class="form-control" placeholder="Số BL, Công ty, MST, Phòng, Khách..." />
             </div>
-            <div class="col-12 col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
-                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            <div class="pms-filter-actions">
+                <button type="submit" class="btn btn-primary pms-btn-compact">Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary pms-btn-compact">Xóa lọc</a>
             </div>
-        </form>
+        </div>
 
-        <div class="table-responsive">
-            <table class="table fo-table align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Số biên lai / Ngày</th>
-                        <th>Phòng &amp; Khách</th>
-                        <th>Thông tin Công ty nhận HĐĐT</th>
-                        <th>Email nhận HĐĐT</th>
-                        <th class="text-end">Tổng thanh toán</th>
-                        <th>Trạng thái</th>
-                        <th class="text-center">Thao tác</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @if (Model.Items.Count == 0)
-                    {
-                        <tr>
-                            <td colspan="7">
-                                <div class="fo-empty">
-                                    <div class="fo-empty-title">Chưa có biên lai / thông tin xuất hóa đơn nào phù hợp</div>
-                                    <div class="fo-empty-sub">Thông tin công ty nhận HĐĐT sẽ tự động lưu khi lễ tân thu tiền / trả phòng có chọn Xuất hóa đơn.</div>
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                    else
-                    {
-                        foreach (var hd in Model.Items)
-                        {
-                            var isActive = hd.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc;
+        <div class="pms-status-chips" aria-label="Lọc nhanh theo trạng thái">
+            <a asp-action="Index" asp-route-tuNgay="@tuNgayVal" asp-route-denNgay="@denNgayVal" asp-route-tuKhoa="@Model.TuKhoa"
+               class="pms-chip @(Model.TrangThaiFilter is null ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Tất cả
+                <span class="pms-chip-badge">@tongAll</span>
+            </a>
+            <a asp-action="Index" asp-route-tuNgay="@tuNgayVal" asp-route-denNgay="@denNgayVal" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThaiFilter="1"
+               class="pms-chip is-mint @(Model.TrangThaiFilter == 1 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Đã phát hành
+                <span class="pms-chip-badge">@hieuLucCount</span>
+            </a>
+            <a asp-action="Index" asp-route-tuNgay="@tuNgayVal" asp-route-denNgay="@denNgayVal" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThaiFilter="2"
+               class="pms-chip is-rose @(Model.TrangThaiFilter == 2 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Đã hủy
+                <span class="pms-chip-badge">@daHuyCount</span>
+            </a>
+        </div>
+    </form>
+
+    <div class="pms-panel">
+        <div class="pms-panel-head py-1 px-2">
+            <ul class="nav pms-tabs border-0 bg-transparent p-0" id="hdTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="hdTabListBtn" data-bs-toggle="tab" data-bs-target="#hdTabList" type="button" role="tab">
+                        Biên lai đã lưu
+                        <span class="pms-tab-badge">@Model.Items.Count</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="hdTabPendingBtn" data-bs-toggle="tab" data-bs-target="#hdTabPending" type="button" role="tab">
+                        Chờ bổ sung thông tin công ty
+                        <span class="pms-tab-badge @(choBoSung > 0 ? "bg-warning text-dark" : "")">@choBoSung</span>
+                    </button>
+                </li>
+            </ul>
+            <span class="pms-panel-sub pe-2">Hiển thị @Model.Items.Count biên lai · @choBoSung chờ xuất</span>
+        </div>
+
+        <div class="tab-content pms-tab-content">
+            <div class="tab-pane fade show active" id="hdTabList" role="tabpanel" data-pms-paginate="true" data-pms-unit="biên lai" data-pms-page-key="hoadon.list">
+                <div class="pms-table-wrap">
+                    <table class="table pms-table fo-table align-middle mb-0">
+                        <thead>
                             <tr>
-                                <td>
-                                    <div class="fw-bold text-primary">@hd.SoHoaDon</div>
-                                    <div class="fo-sub">Ký hiệu: @hd.KyHieuMau</div>
-                                    <div class="fo-sub">@(hd.NgayLap?.ToString("HH:mm dd/MM/yyyy"))</div>
-                                </td>
-                                <td>
-                                    <span class="fo-room-num">P.@hd.SoPhong</span>
-                                    <div class="fo-guest-name small">@hd.TenKhachHang</div>
-                                </td>
-                                <td>
-                                    <div class="fw-semibold">@hd.TenDonVi</div>
-                                    <div class="fo-sub">MST: <strong>@(hd.MaSoThue ?? "---")</strong></div>
-                                    <div class="fo-sub text-truncate" style="max-width: 260px;" title="@hd.DiaChi">@(hd.DiaChi ?? "---")</div>
-                                </td>
-                                <td class="small">
-                                    @if (!string.IsNullOrWhiteSpace(hd.EmailNhan))
-                                    {
-                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">@hd.EmailNhan</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">---</span>
-                                    }
-                                </td>
-                                <td class="text-end fo-money">@hd.TongThanhToan.ToString("#,##0") đ</td>
-                                <td>
-                                    <span class="fo-pill @(isActive ? "fo-pill-done" : "bg-danger-subtle text-danger")">
-                                        @EnumExtensions.GetTrangThaiHoaDonTaiChinhDescription(hd.TrangThai)
-                                    </span>
-                                    @if (!isActive && !string.IsNullOrWhiteSpace(hd.LyDoHuy))
-                                    {
-                                        <div class="small text-danger mt-1">@hd.LyDoHuy</div>
-                                    }
-                                </td>
-                                <td class="text-center text-nowrap">
-                                    <a asp-action="ChiTiet" asp-route-id="@hd.HoaDonTaiChinhId" class="btn btn-sm btn-outline-primary fw-semibold">
-                                        Xem / In biên lai
-                                    </a>
-                                </td>
+                                <th>Số biên lai / Ngày</th>
+                                <th>Phòng &amp; Khách</th>
+                                <th>Thông tin Công ty nhận HĐĐT</th>
+                                <th>Email nhận HĐĐT</th>
+                                <th class="text-end">Tổng thanh toán</th>
+                                <th>Trạng thái</th>
+                                <th class="text-center">Thao tác</th>
                             </tr>
-                        }
-                    }
-                </tbody>
-            </table>
+                        </thead>
+                        <tbody>
+                            @if (Model.Items.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="7">
+                                        <div class="fo-empty py-4">
+                                            <div class="fo-empty-title">Chưa có biên lai / thông tin xuất hóa đơn nào phù hợp</div>
+                                            <div class="fo-empty-sub">Thông tin công ty nhận HĐĐT sẽ tự động lưu khi lễ tân thu tiền / trả phòng có chọn Xuất hóa đơn.</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var hd in Model.Items)
+                                {
+                                    var isActive = hd.TrangThai == (int)TrangThaiHoaDonTaiChinhEnum.HieuLuc;
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold text-primary">@hd.SoHoaDon</div>
+                                            <div class="fo-sub">KH: @hd.KyHieuMau • @(hd.NgayLap?.ToString("HH:mm dd/MM/yyyy"))</div>
+                                        </td>
+                                        <td>
+                                            <span class="fo-room-num">P.@hd.SoPhong</span>
+                                            <div class="fo-guest-name small mt-1">@hd.TenKhachHang</div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">@hd.TenDonVi</div>
+                                            <div class="fo-sub">MST: <strong>@(hd.MaSoThue ?? "---")</strong></div>
+                                            <div class="fo-sub text-truncate" style="max-width: 240px;" title="@hd.DiaChi">@(hd.DiaChi ?? "---")</div>
+                                        </td>
+                                        <td class="small">
+                                            @if (!string.IsNullOrWhiteSpace(hd.EmailNhan))
+                                            {
+                                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">@hd.EmailNhan</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">---</span>
+                                            }
+                                        </td>
+                                        <td class="text-end fo-money">@hd.TongThanhToan.ToString("#,##0") đ</td>
+                                        <td>
+                                            <span class="fo-pill @(isActive ? "fo-pill-done" : "bg-danger-subtle text-danger")">
+                                                @EnumExtensions.GetTrangThaiHoaDonTaiChinhDescription(hd.TrangThai)
+                                            </span>
+                                            @if (!isActive && !string.IsNullOrWhiteSpace(hd.LyDoHuy))
+                                            {
+                                                <div class="small text-danger mt-1">@hd.LyDoHuy</div>
+                                            }
+                                        </td>
+                                        <td class="text-center text-nowrap">
+                                            <a asp-action="ChiTiet" asp-route-id="@hd.HoaDonTaiChinhId" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold">
+                                                Xem / In 80×40
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="hdTabPending" role="tabpanel" data-pms-paginate="true" data-pms-unit="phiếu" data-pms-page-key="hoadon.pending">
+                <div class="pms-table-wrap">
+                    <table class="table pms-table fo-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Phòng</th>
+                                <th>Khách lưu trú</th>
+                                <th>Ngày nghiệp vụ</th>
+                                <th class="text-end">Tổng chi phí</th>
+                                <th class="text-end">Còn thiếu</th>
+                                <th class="text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (choBoSung == 0)
+                            {
+                                <tr>
+                                    <td colspan="6">
+                                        <div class="fo-empty py-4">
+                                            <div class="fo-empty-title">Không có phiếu nào chờ bổ sung thông tin</div>
+                                            <div class="fo-empty-sub">Mọi lượt yêu cầu xuất hóa đơn đã có đầy đủ thông tin công ty.</div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var p in Model.PhieuChoXuatHoaDon)
+                                {
+                                    <tr>
+                                        <td><span class="fo-room-num">P.@p.SoPhong</span> @(p.Tang.HasValue ? $"(T{p.Tang})" : "")</td>
+                                        <td class="fo-guest-name">@p.TenKhachHang</td>
+                                        <td class="fo-sub">@(p.NgayNghiepVu?.ToString("dd/MM/yyyy"))</td>
+                                        <td class="text-end fo-money">@p.TongChiPhi.ToString("#,##0") đ</td>
+                                        <td class="text-end @(p.ConNo > 0 ? "fo-due" : "fo-paid")">@p.ConNo.ToString("#,##0") đ</td>
+                                        <td class="text-center">
+                                            <a asp-action="ChiTiet" asp-route-id="@p.PhieuTinhTienId" class="btn btn-sm btn-warning py-0 px-2 fw-semibold">
+                                                Nhập thông tin &amp; Xuất biên lai
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </div>

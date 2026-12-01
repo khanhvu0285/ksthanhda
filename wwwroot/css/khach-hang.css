@@ -803,17 +803,17 @@
 
 /* ---------- Màn hình lớn: khóa chiều cao, chỉ bảng cuộn ---------- */
 @media (min-width: 992px) {
-    .kh-page {
-        height: calc(100vh - 146px);
-        height: calc(100dvh - 146px);
-        max-height: calc(100vh - 146px);
-        max-height: calc(100dvh - 146px);
-        min-height: 340px;
+    .kh-page,
+    .pms-workspace.kh-page {
+        flex: 1 1 auto;
+        height: 100%;
+        max-height: none;
+        min-height: 0;
         overflow: hidden;
     }
 
     .kh-tools {
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
     }
 }
 

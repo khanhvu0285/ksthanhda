@@ -2,186 +2,235 @@
 @using Hotel.Common
 @{
     ViewData["Title"] = "Cảnh báo đối soát";
+    var totalAll = Model.TotalAllCount > 0 ? Model.TotalAllCount : (Model.DangMoCount + Model.DaXuLyCount + Model.BoQuaCount);
 }
 
-<div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <div>
-        <div>TRUNG TÂM CẢNH BÁO ĐỐI SOÁT &amp; KIỂM SOÁT</div>
-        <div class="small fw-normal opacity-75">
-            Phát hiện lệch trạng thái phòng, Stay không khớp, quá giờ trả và sai lệch số dư Folio
+<div class="pms-workspace">
+    <div class="pms-head pms-head--amber">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 4 3 20h18L12 4Z" />
+                    <path d="M12 10v4M12 17h.01" />
+                </svg>
+            </span>
+            <div class="min-w-0">
+                <h1 class="pms-head-title">Trung tâm Cảnh báo Đối soát &amp; Kiểm soát</h1>
+                <p class="pms-head-sub">Phát hiện lệch trạng thái phòng, Stay không khớp, quá giờ trả và sai lệch số dư Folio</p>
+            </div>
         </div>
-    </div>
-    @if (Model.CoQuyenXuLy)
-    {
-        <form asp-action="QuetDoiSoat" method="post" id="quetDoiSoatForm" class="m-0">
-            <button type="submit" class="btn btn-sm btn-warning fw-semibold" id="quetDoiSoatBtn">
-                Quét đối soát hệ thống ngay
+        <div class="pms-head-right">
+            <div class="collapse collapse-horizontal show" id="cbStatsCollapse">
+                <div class="pms-kpi-strip">
+                    <span class="pms-kpi-pill is-rose">Đang mở <strong>@Model.DangMoCount</strong></span>
+                    <span class="pms-kpi-pill is-amber">Mức cao <strong>@Model.MucDoCaoCount</strong></span>
+                    <span class="pms-kpi-pill is-mint">Đã xử lý <strong>@Model.DaXuLyCount</strong></span>
+                </div>
+            </div>
+            <button type="button"
+                    class="pms-toggle-btn"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#cbStatsCollapse"
+                    data-pms-toggle-target="#cbStatsCollapse"
+                    data-label-show="Hiện thống kê"
+                    data-label-hide="Ẩn thống kê"
+                    data-pms-save-key="hotel.cb.showStats"
+                    aria-expanded="true">
+                <span data-pms-toggle-text>Ẩn thống kê</span>
             </button>
-        </form>
-    }
-</div>
-
-<div id="cbGlobalError" class="alert alert-danger d-none py-2 small mb-3"></div>
-
-<!-- KPI Đối soát -->
-<div class="row g-3 mb-3">
-    <div class="col-12 col-md-4">
-        <div class="app-card p-3 border-start border-4 border-danger">
-            <div class="small text-muted fw-semibold">CẢNH BÁO ĐANG MỞ</div>
-            <div class="fs-4 fw-bold text-danger">@Model.DangMoCount</div>
+            <button type="button"
+                    class="pms-toggle-btn"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#cbFilterCollapse"
+                    data-pms-toggle-target="#cbFilterCollapse"
+                    data-label-show="Hiện bộ lọc"
+                    data-label-hide="Ẩn bộ lọc"
+                    data-pms-save-key="hotel.cb.showFilter"
+                    aria-expanded="@(Model.LoaiFilter.HasValue ? "true" : "false")">
+                <span data-pms-toggle-text>@(Model.LoaiFilter.HasValue ? "Ẩn bộ lọc" : "Hiện bộ lọc")</span>
+            </button>
+            @if (Model.CoQuyenXuLy)
+            {
+                <form asp-action="QuetDoiSoat" method="post" id="quetDoiSoatForm" class="m-0">
+                    <button type="submit" class="btn btn-warning pms-btn-compact fw-semibold" id="quetDoiSoatBtn">
+                        Quét đối soát ngay
+                    </button>
+                </form>
+            }
         </div>
     </div>
-    <div class="col-12 col-md-4">
-        <div class="app-card p-3 border-start border-4 border-warning">
-            <div class="small text-muted fw-semibold">MỨC ĐỘ CAO (ĐANG MỞ)</div>
-            <div class="fs-4 fw-bold text-warning-emphasis">@Model.MucDoCaoCount</div>
-        </div>
-    </div>
-    <div class="col-12 col-md-4">
-        <div class="app-card p-3 border-start border-4 border-success">
-            <div class="small text-muted fw-semibold">ĐÃ XỬ LÝ</div>
-            <div class="fs-4 fw-bold text-success">@Model.DaXuLyCount</div>
-        </div>
-    </div>
-</div>
 
-<!-- Bộ lọc -->
-<div class="app-card mb-3">
-    <div class="p-3">
-        <form method="get" asp-action="Index" id="canhBaoFilterForm" class="row g-2 align-items-end">
-            <div class="col-12 col-md-4">
-                <label class="form-label small fw-bold text-secondary mb-1">LOẠI CẢNH BÁO</label>
-                <select name="loaiFilter" class="form-select form-select-sm">
-                    <option value="">Tất cả loại</option>
-                    @foreach (var item in Enum.GetValues<LoaiCanhBaoDoiSoatEnum>())
-                    {
-                        var val = (int)item;
-                        <option value="@val" selected="@(Model.LoaiFilter == val)">@item.GetDescription()</option>
-                    }
-                </select>
-            </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label small fw-bold text-secondary mb-1">TRẠNG THÁI</label>
-                <select name="trangThaiFilter" class="form-select form-select-sm">
-                    <option value="">Tất cả trạng thái</option>
-                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đang mở</option>
-                    <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã xử lý</option>
-                    <option value="3" selected="@(Model.TrangThaiFilter == 3)">Bỏ qua (Không sai lệch)</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-auto">
-                <button type="submit" class="btn btn-sm btn-primary fw-semibold px-3">Lọc</button>
-                <a asp-action="Index" class="btn btn-sm btn-light border">Đặt lại</a>
-            </div>
-        </form>
-    </div>
-</div>
+    <div id="cbGlobalError" class="alert alert-danger d-none py-2 small mb-0 flex-shrink-0"></div>
 
-<!-- Bảng cảnh báo -->
-<div class="app-card">
-    <div class="app-card-header d-flex justify-content-between align-items-center">
-        <span>Danh Sách Cảnh Báo Đối Soát (@Model.Alerts.Count)</span>
-        @if (!Model.CoQuyenXuLy)
-        {
-            <span class="small text-muted">Chế độ xem — chỉ Admin được phép đóng cảnh báo</span>
-        }
-    </div>
-    <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Thời gian</th>
-                    <th>Phòng</th>
-                    <th>Loại cảnh báo</th>
-                    <th>Mức độ</th>
-                    <th>Mô tả / Kết quả xử lý</th>
-                    <th>Người báo</th>
-                    <th>Trạng thái</th>
-                    @if (Model.CoQuyenXuLy)
-                    {
-                        <th class="text-center">Thao tác</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Alerts.Count == 0)
-                {
+    <!-- Bộ lọc (Ẩn/Hiện) + badge số lượng trạng thái -->
+    <form method="get" asp-action="Index" id="canhBaoFilterForm" class="pms-toolbar">
+        <div class="collapse @(Model.LoaiFilter.HasValue ? "show" : "")" id="cbFilterCollapse">
+            <div class="pms-filter-row pb-1">
+                <div class="pms-filter-group">
+                    <label class="pms-filter-label" for="loaiFilter">Loại</label>
+                    <select id="loaiFilter" name="loaiFilter" class="form-select pms-select-sm" style="max-width: 240px;">
+                        <option value="">Tất cả loại cảnh báo</option>
+                        @foreach (var item in Enum.GetValues<LoaiCanhBaoDoiSoatEnum>())
+                        {
+                            var val = (int)item;
+                            <option value="@val" selected="@(Model.LoaiFilter == val)">@item.GetDescription()</option>
+                        }
+                    </select>
+                </div>
+                <div class="pms-filter-group">
+                    <label class="pms-filter-label" for="trangThaiFilter">Trạng thái</label>
+                    <select id="trangThaiFilter" name="trangThaiFilter" class="form-select pms-select-sm">
+                        <option value="">Tất cả (@totalAll)</option>
+                        <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đang mở (@Model.DangMoCount)</option>
+                        <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã xử lý (@Model.DaXuLyCount)</option>
+                        <option value="3" selected="@(Model.TrangThaiFilter == 3)">Bỏ qua (@Model.BoQuaCount)</option>
+                    </select>
+                </div>
+                <div class="pms-filter-actions">
+                    <button type="submit" class="btn btn-primary pms-btn-compact">Lọc</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary pms-btn-compact">Đặt lại</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="pms-status-chips @(Model.LoaiFilter.HasValue ? "" : "border-0 pt-0")" aria-label="Lọc nhanh theo trạng thái">
+            <a asp-action="Index" asp-route-loaiFilter="@Model.LoaiFilter"
+               class="pms-chip @(Model.TrangThaiFilter is null ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Tất cả
+                <span class="pms-chip-badge">@totalAll</span>
+            </a>
+            <a asp-action="Index" asp-route-loaiFilter="@Model.LoaiFilter" asp-route-trangThaiFilter="1"
+               class="pms-chip is-rose @(Model.TrangThaiFilter == 1 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Đang mở
+                <span class="pms-chip-badge">@Model.DangMoCount</span>
+            </a>
+            <a asp-action="Index" asp-route-loaiFilter="@Model.LoaiFilter" asp-route-trangThaiFilter="2"
+               class="pms-chip is-mint @(Model.TrangThaiFilter == 2 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Đã xử lý
+                <span class="pms-chip-badge">@Model.DaXuLyCount</span>
+            </a>
+            <a asp-action="Index" asp-route-loaiFilter="@Model.LoaiFilter" asp-route-trangThaiFilter="3"
+               class="pms-chip is-slate @(Model.TrangThaiFilter == 3 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Bỏ qua
+                <span class="pms-chip-badge">@Model.BoQuaCount</span>
+            </a>
+        </div>
+    </form>
+
+    <!-- Bảng cảnh báo (chỉ cuộn phần bảng) -->
+    <div class="pms-panel" data-pms-paginate="true" data-pms-unit="cảnh báo" data-pms-page-key="canhbao.index">
+        <div class="pms-panel-head">
+            <span class="pms-panel-title">Danh sách cảnh báo đối soát (@Model.Alerts.Count)</span>
+            @if (!Model.CoQuyenXuLy)
+            {
+                <span class="pms-panel-sub">Chế độ xem — chỉ Admin được phép đóng cảnh báo</span>
+            }
+            else
+            {
+                <span class="pms-panel-sub">Hiển thị @Model.Alerts.Count cảnh báo</span>
+            }
+        </div>
+        <div class="pms-table-wrap">
+            <table class="table pms-table align-middle mb-0">
+                <thead>
                     <tr>
-                        <td colspan="@(Model.CoQuyenXuLy ? 8 : 7)" class="text-center text-muted py-4">
-                            Không có cảnh báo đối soát nào khớp điều kiện.
-                        </td>
+                        <th>Thời gian</th>
+                        <th>Phòng</th>
+                        <th>Loại cảnh báo</th>
+                        <th>Mức độ</th>
+                        <th>Mô tả / Kết quả xử lý</th>
+                        <th>Người báo</th>
+                        <th>Trạng thái</th>
+                        @if (Model.CoQuyenXuLy)
+                        {
+                            <th class="text-center">Thao tác</th>
+                        }
                     </tr>
-                }
-                else
-                {
-                    foreach (var a in Model.Alerts)
+                </thead>
+                <tbody>
+                    @if (Model.Alerts.Count == 0)
                     {
-                        var mucDoCls = a.MucDo switch
-                        {
-                            (int)MucDoCanhBaoEnum.Cao => "bg-danger-subtle text-danger-emphasis",
-                            (int)MucDoCanhBaoEnum.TrungBinh => "bg-warning-subtle text-warning-emphasis",
-                            _ => "bg-secondary-subtle text-secondary-emphasis"
-                        };
-                        var stCls = a.TrangThai switch
-                        {
-                            (int)TrangThaiCanhBaoEnum.DangMo => "bg-danger text-white",
-                            (int)TrangThaiCanhBaoEnum.DaXuLy => "bg-success-subtle text-success-emphasis",
-                            _ => "bg-secondary-subtle text-secondary-emphasis"
-                        };
                         <tr>
-                            <td class="small text-nowrap">@(a.ThoiGianPhatHien?.ToString("HH:mm dd/MM/yyyy"))</td>
-                            <td class="fw-bold">
-                                P.@a.SoPhong
-                                @if (a.Tang.HasValue)
-                                {
-                                    <div class="small text-muted fw-normal">Tầng @a.Tang</div>
-                                }
+                            <td colspan="@(Model.CoQuyenXuLy ? 8 : 7)" class="text-center text-muted py-4">
+                                Không có cảnh báo đối soát nào khớp điều kiện.
                             </td>
-                            <td class="small fw-semibold">@EnumExtensions.GetLoaiCanhBaoDescription(a.LoaiCanhBao)</td>
-                            <td class="small"><span class="badge @mucDoCls">@EnumExtensions.GetMucDoCanhBaoDescription(a.MucDo)</span></td>
-                            <td class="small">
-                                <div>@a.MoTa</div>
-                                @if (!string.IsNullOrWhiteSpace(a.GhiChuXuLy))
-                                {
-                                    <div class="text-success mt-1">
-                                        <strong>Xử lý (@a.NguoiXuLy • @(a.ThoiGianXuLy?.ToString("HH:mm dd/MM"))):</strong> @a.GhiChuXuLy
-                                    </div>
-                                }
-                            </td>
-                            <td class="small">@a.NguoiBao</td>
-                            <td class="small"><span class="badge @stCls">@EnumExtensions.GetTrangThaiCanhBaoDescription(a.TrangThai)</span></td>
-                            @if (Model.CoQuyenXuLy)
-                            {
-                                <td class="text-center text-nowrap">
-                                    @if (a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo)
-                                    {
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-success fw-semibold js-open-resolve-alert"
-                                                data-id="@a.CanhBaoId"
-                                                data-sophong="@a.SoPhong"
-                                                data-roomlabel="@RoomDisplayHelper.FormatRoom(a.SoPhong, a.Tang)"
-                                                data-mota="@a.MoTa">
-                                            Xử lý / Đóng
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <span class="small text-muted">Đã chốt</span>
-                                    }
-                                </td>
-                            }
                         </tr>
                     }
-                }
-            </tbody>
-        </table>
+                    else
+                    {
+                        foreach (var a in Model.Alerts)
+                        {
+                            var mucDoCls = a.MucDo switch
+                            {
+                                (int)MucDoCanhBaoEnum.Cao => "pms-badge--rose",
+                                (int)MucDoCanhBaoEnum.TrungBinh => "pms-badge--amber",
+                                _ => "pms-badge--slate"
+                            };
+                            var stCls = a.TrangThai switch
+                            {
+                                (int)TrangThaiCanhBaoEnum.DangMo => "pms-badge--rose",
+                                (int)TrangThaiCanhBaoEnum.DaXuLy => "pms-badge--mint",
+                                _ => "pms-badge--slate"
+                            };
+                            <tr>
+                                <td class="small text-nowrap text-muted">@(a.ThoiGianPhatHien?.ToString("HH:mm dd/MM/yyyy"))</td>
+                                <td class="fw-bold text-nowrap">
+                                    P.@a.SoPhong
+                                    @if (a.Tang.HasValue)
+                                    {
+                                        <span class="small text-muted fw-normal ms-1">T.@a.Tang</span>
+                                    }
+                                </td>
+                                <td class="small fw-semibold">@EnumExtensions.GetLoaiCanhBaoDescription(a.LoaiCanhBao)</td>
+                                <td class="small"><span class="pms-badge @mucDoCls">@EnumExtensions.GetMucDoCanhBaoDescription(a.MucDo)</span></td>
+                                <td class="small">
+                                    <div>@a.MoTa</div>
+                                    @if (!string.IsNullOrWhiteSpace(a.GhiChuXuLy))
+                                    {
+                                        <div class="text-success mt-1">
+                                            <strong>Xử lý (@a.NguoiXuLy • @(a.ThoiGianXuLy?.ToString("HH:mm dd/MM"))):</strong> @a.GhiChuXuLy
+                                        </div>
+                                    }
+                                </td>
+                                <td class="small">@a.NguoiBao</td>
+                                <td class="small"><span class="pms-badge @stCls">@EnumExtensions.GetTrangThaiCanhBaoDescription(a.TrangThai)</span></td>
+                                @if (Model.CoQuyenXuLy)
+                                {
+                                    <td class="text-center text-nowrap">
+                                        @if (a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo)
+                                        {
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-success py-0 px-2 fw-semibold js-open-resolve-alert"
+                                                    data-id="@a.CanhBaoId"
+                                                    data-sophong="@a.SoPhong"
+                                                    data-roomlabel="@RoomDisplayHelper.FormatRoom(a.SoPhong, a.Tang)"
+                                                    data-mota="@a.MoTa">
+                                                Xử lý / Đóng
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted">Đã chốt</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
 @if (Model.CoQuyenXuLy)
 {
     <div class="modal fade" id="xuLyCanhBaoModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <form asp-action="XuLy" method="post" id="xuLyCanhBaoForm">
                     <div class="modal-header">

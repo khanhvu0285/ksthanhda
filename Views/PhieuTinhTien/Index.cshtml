@@ -3,127 +3,98 @@
 @{
     ViewData["Title"] = "Danh sách phiếu tính tiền";
 
-    var tongPhieu = Model.Items.Count;
-    var dangMo = Model.Items.Count(x => x.TrangThai != (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan);
-    var daQuyetToan = Model.Items.Count(x => x.TrangThai == (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan);
-    var tongConNo = Model.Items.Where(x => x.ConNo > 0).Sum(x => x.ConNo);
+    var tongAll = Model.TotalAllCount > 0 ? Model.TotalAllCount : Model.Items.Count;
+    var dangMoCount = Model.StatusCounts.TryGetValue((int)TrangThaiPhieuTinhTienEnum.DangMo, out var dm)
+        ? dm
+        : Model.Items.Count(x => x.TrangThai != (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan);
+    var daQuyetToanCount = Model.StatusCounts.TryGetValue((int)TrangThaiPhieuTinhTienEnum.DaQuyetToan, out var dqt)
+        ? dqt
+        : Model.Items.Count(x => x.TrangThai == (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan);
+    var tongConNo = Model.TotalAllCount > 0
+        ? Model.TongConNoAll
+        : Model.Items.Where(x => x.ConNo > 0).Sum(x => x.ConNo);
+    var ngayVal = Model.NgayFilter?.ToString("yyyy-MM-dd");
 }
 
 @section Styles {
     <link rel="stylesheet" href="~/css/phieu-tinh-tien.css" asp-append-version="true" />
 }
 
-<div class="fo-page">
-    <div class="fo-hero mb-3">
-        <div class="fo-hero-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-                <path d="M6 3h9l4 4v14H6z" />
-                <path d="M15 3v4h4" />
-                <path d="M9 11h6" />
-                <path d="M9 15h6" />
-                <path d="M9 19h3" />
-            </svg>
-        </div>
-        <div class="fo-hero-main">
-            <div class="fo-hero-title">Phiếu tính tiền &amp; Công nợ phòng</div>
-            <div class="fo-hero-sub">Theo dõi tổng chi phí, số tiền đã thu và công nợ của mọi lượt khách lưu trú</div>
-        </div>
-        <div class="fo-hero-actions">
-            <span class="fo-count">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M20 6 9 17l-5-5" />
-                </svg>
-                Tổng: <b>@tongPhieu</b> phiếu
-            </span>
-        </div>
-    </div>
-
-    <div class="fo-stats mb-3">
-        <div class="fo-stat">
-            <span class="fo-stat-icon tone-blue" aria-hidden="true">
+<div class="pms-workspace fo-page">
+    <div class="pms-head">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24">
                     <path d="M6 3h9l4 4v14H6z" />
                     <path d="M15 3v4h4" />
-                    <path d="M9 12h6" />
-                    <path d="M9 16h6" />
+                    <path d="M9 11h6M9 15h6M9 19h3" />
                 </svg>
             </span>
-            <div class="fo-stat-body">
-                <div class="fo-stat-label">Tổng phiếu</div>
-                <div class="fo-stat-value">@tongPhieu</div>
+            <div class="min-w-0">
+                <h1 class="pms-head-title">Phiếu tính tiền &amp; Công nợ phòng</h1>
+                <p class="pms-head-sub">Theo dõi chi phí phát sinh, số tiền đã thu và công nợ của từng lượt lưu trú</p>
             </div>
         </div>
-        <div class="fo-stat">
-            <span class="fo-stat-icon tone-lilac" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="8" />
-                    <path d="M12 8v4l2.5 2.5" />
-                </svg>
-            </span>
-            <div class="fo-stat-body">
-                <div class="fo-stat-label">Đang mở</div>
-                <div class="fo-stat-value">@dangMo</div>
-            </div>
-        </div>
-        <div class="fo-stat">
-            <span class="fo-stat-icon tone-mint" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M5 12.5 10 17l9-10" />
-                </svg>
-            </span>
-            <div class="fo-stat-body">
-                <div class="fo-stat-label">Đã quyết toán</div>
-                <div class="fo-stat-value">@daQuyetToan</div>
-            </div>
-        </div>
-        <div class="fo-stat">
-            <span class="fo-stat-icon tone-rose" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M12 3v18" />
-                    <path d="M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 3 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3" />
-                </svg>
-            </span>
-            <div class="fo-stat-body">
-                <div class="fo-stat-label">Tổng còn thiếu</div>
-                <div class="fo-stat-value">@tongConNo.ToString("#,##0") <small>đ</small></div>
+        <div class="pms-head-right">
+            <div class="pms-kpi-strip">
+                <span class="pms-kpi-pill">Tổng <strong>@tongAll</strong></span>
+                <span class="pms-kpi-pill is-blue">Đang mở <strong>@dangMoCount</strong></span>
+                <span class="pms-kpi-pill is-mint">Đã quyết toán <strong>@daQuyetToanCount</strong></span>
+                <span class="pms-kpi-pill is-rose">Còn thiếu <strong>@tongConNo.ToString("#,##0") đ</strong></span>
             </div>
         </div>
     </div>
 
-    <div class="fo-card">
-        <div class="fo-card-head">
-            <span class="fo-head-dot" aria-hidden="true">
-                <svg viewBox="0 0 24 24">
-                    <path d="M4 6h16" />
-                    <path d="M4 12h16" />
-                    <path d="M4 18h10" />
-                </svg>
-            </span>
-            <span>Danh sách phiếu tính tiền</span>
-            <span class="fo-total">@tongPhieu phiếu</span>
-        </div>
-
-        <form method="get" asp-action="Index" class="fo-filter row g-2 align-items-end">
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="ngayFilter">Ngày nghiệp vụ</label>
-                <input type="date" id="ngayFilter" name="ngayFilter" value="@(Model.NgayFilter?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" />
+    <form method="get" asp-action="Index" class="pms-toolbar">
+        <div class="pms-filter-row">
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="ngayFilter">Ngày NV</label>
+                <input type="date" id="ngayFilter" name="ngayFilter" value="@ngayVal" class="form-control pms-date-input" />
             </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="trangThaiFilter">Trạng thái</label>
-                <select id="trangThaiFilter" name="trangThaiFilter" class="form-select form-select-sm">
-                    <option value="">Tất cả</option>
-                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đang mở</option>
-                    <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã quyết toán</option>
+            <div class="pms-filter-group">
+                <label class="pms-filter-label" for="trangThaiFilter">Trạng thái</label>
+                <select id="trangThaiFilter" name="trangThaiFilter" class="form-select pms-select-sm">
+                    <option value="">Tất cả (@tongAll)</option>
+                    <option value="1" selected="@(Model.TrangThaiFilter == 1)">Đang mở (@dangMoCount)</option>
+                    <option value="2" selected="@(Model.TrangThaiFilter == 2)">Đã quyết toán (@daQuyetToanCount)</option>
                 </select>
             </div>
-            <div class="col-12 col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-primary flex-fill fw-semibold">Lọc</button>
-                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Xóa lọc</a>
+            <div class="pms-filter-actions">
+                <button type="submit" class="btn btn-primary pms-btn-compact">Lọc</button>
+                <a asp-action="Index" class="btn btn-outline-secondary pms-btn-compact">Xóa lọc</a>
             </div>
-        </form>
+        </div>
 
-        <div class="table-responsive">
-            <table class="table fo-table align-middle mb-0">
+        <div class="pms-status-chips" aria-label="Lọc nhanh theo trạng thái">
+            <a asp-action="Index" asp-route-ngayFilter="@ngayVal"
+               class="pms-chip @(Model.TrangThaiFilter is null ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Tất cả
+                <span class="pms-chip-badge">@tongAll</span>
+            </a>
+            <a asp-action="Index" asp-route-ngayFilter="@ngayVal" asp-route-trangThaiFilter="1"
+               class="pms-chip is-blue @(Model.TrangThaiFilter == 1 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Đang mở
+                <span class="pms-chip-badge">@dangMoCount</span>
+            </a>
+            <a asp-action="Index" asp-route-ngayFilter="@ngayVal" asp-route-trangThaiFilter="2"
+               class="pms-chip is-mint @(Model.TrangThaiFilter == 2 ? "is-active" : "")">
+                <span class="pms-chip-dot" aria-hidden="true"></span>
+                Đã quyết toán
+                <span class="pms-chip-badge">@daQuyetToanCount</span>
+            </a>
+        </div>
+    </form>
+
+    <div class="pms-panel" data-pms-paginate="true" data-pms-unit="phiếu" data-pms-page-key="phieutinhtien.index">
+        <div class="pms-panel-head">
+            <span class="pms-panel-title">Danh sách phiếu tính tiền</span>
+            <span class="fo-total">@Model.Items.Count phiếu hiển thị</span>
+        </div>
+
+        <div class="pms-table-wrap">
+            <table class="table pms-table fo-table align-middle mb-0">
                 <thead>
                     <tr>
                         <th>Phòng</th>
@@ -142,12 +113,11 @@
                     {
                         <tr>
                             <td colspan="9">
-                                <div class="fo-empty">
+                                <div class="fo-empty py-4">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M6 3h9l4 4v14H6z" />
                                         <path d="M15 3v4h4" />
-                                        <path d="M9 12h6" />
-                                        <path d="M9 16h6" />
+                                        <path d="M9 12h6M9 16h6" />
                                     </svg>
                                     <div class="fo-empty-title">Chưa có phiếu tính tiền nào phù hợp</div>
                                     <div class="fo-empty-sub">Thử đổi ngày nghiệp vụ hoặc bộ lọc trạng thái.</div>
@@ -165,7 +135,7 @@
                                     <span class="fo-room-num">P.@f.SoPhong</span>
                                     @if (f.Tang.HasValue)
                                     {
-                                        <div class="fo-sub">Tầng @f.Tang</div>
+                                        <span class="fo-sub ms-1">T.@f.Tang</span>
                                     }
                                 </td>
                                 <td class="fo-guest-name">@f.TenKhachHang</td>
@@ -186,12 +156,12 @@
                                     </span>
                                 </td>
                                 <td class="text-center text-nowrap">
-                                    <a asp-action="ChiTiet" asp-route-id="@f.PhieuTinhTienId" class="btn btn-sm btn-outline-primary fw-semibold">
+                                    <a asp-action="ChiTiet" asp-route-id="@f.PhieuTinhTienId" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold">
                                         Mở chi tiết
                                     </a>
                                     @if (f.CoXuatHoaDon)
                                     {
-                                        <a asp-controller="HoaDonTaiChinh" asp-action="ChiTiet" asp-route-id="@f.PhieuTinhTienId" class="btn btn-sm btn-outline-success fw-semibold">
+                                        <a asp-controller="HoaDonTaiChinh" asp-action="ChiTiet" asp-route-id="@f.PhieuTinhTienId" class="btn btn-sm btn-outline-success py-0 px-2 fw-semibold">
                                             Biên lai
                                         </a>
                                     }

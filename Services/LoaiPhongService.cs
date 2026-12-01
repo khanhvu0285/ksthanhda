@@ -44,13 +44,22 @@ public sealed class LoaiPhongService : ILoaiPhongService
             trangThaiFilter,
             cancellationToken: cancellationToken);
 
+        var allForCounts = trangThaiFilter.HasValue
+            ? await _loaiPhongs.GetListLoaiPhongAsync(tuKhoa?.Trim(), null, cancellationToken: cancellationToken)
+            : items;
+        var statusCounts = allForCounts
+            .GroupBy(x => x.TrangThai ?? 1)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         var vm = new LoaiPhongIndexViewModel
         {
             Items = items,
             TuKhoa = tuKhoa?.Trim(),
             TrangThaiFilter = trangThaiFilter,
             CoQuyenQuanTri = isAdmin,
-            CreateForm = new LoaiPhongSaveViewModel()
+            CreateForm = new LoaiPhongSaveViewModel(),
+            TotalAllCount = allForCounts.Count,
+            StatusCounts = statusCounts
         };
 
         return Result<LoaiPhongIndexViewModel>.Ok(vm);

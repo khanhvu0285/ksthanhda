@@ -47,4 +47,6 @@ public class LoaiPhongIndexViewModel
     public int? TrangThaiFilter { get; set; }
     public bool CoQuyenQuanTri { get; set; }
     public LoaiPhongSaveViewModel CreateForm { get; set; } = new();
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
 }

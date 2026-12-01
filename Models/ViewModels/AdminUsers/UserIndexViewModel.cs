@@ -14,6 +14,8 @@ public class UserIndexViewModel
     public int TotalCount { get; set; }
     public IReadOnlyList<SelectOptionItem> RoleOptions { get; set; } = [];
     public UserCreateViewModel CreateForm { get; set; } = new();
+    public int TotalAllCount { get; set; }
+    public Dictionary<int, int> StatusCounts { get; set; } = [];
 
     public int TotalPages => PageSize <= 0 ? 1 : Math.Max(1, (int)Math.Ceiling((double)TotalCount / PageSize));
 

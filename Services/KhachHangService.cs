@@ -45,13 +45,22 @@ public sealed class KhachHangService : IKhachHangService
             trangThaiFilter,
             cancellationToken: cancellationToken);
 
+        var allForCounts = trangThaiFilter.HasValue
+            ? await _khachHangs.GetListKhachHangAsync(tuKhoa?.Trim(), null, cancellationToken: cancellationToken)
+            : items;
+        var statusCounts = allForCounts
+            .GroupBy(x => x.TrangThai ?? 1)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         var vm = new KhachHangIndexViewModel
         {
             Items = items,
             TuKhoa = tuKhoa?.Trim(),
             TrangThaiFilter = trangThaiFilter,
             CoQuyenQuanTri = isAdmin,
-            CreateForm = new KhachHangSaveViewModel()
+            CreateForm = new KhachHangSaveViewModel(),
+            TotalAllCount = allForCounts.Count,
+            StatusCounts = statusCounts
         };
 
         return Result<KhachHangIndexViewModel>.Ok(vm);
