@@ -1,0 +1,228 @@
+@model Hotel.Models.ViewModels.PrintTemplates.PrintTemplateIndexViewModel
+@using Hotel.Models.Printing
+@{
+    ViewData["Title"] = "Biểu mẫu in";
+    var tempError = TempData["MauInError"] as string;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/mau-in.css" asp-append-version="true" />
+}
+
+<div class="pms-workspace mi2-page">
+    <div class="pms-head">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M6 3h9l4 4v14H6z" />
+                    <path d="M15 3v4h4M9 11h6M9 15h6M9 19h4" />
+                </svg>
+            </span>
+            <div class="min-w-0">
+                <h1 class="pms-head-title">Biểu mẫu in</h1>
+                <p class="pms-head-sub">Kho mẫu in chuẩn bằng JSON — sửa bố cục, xem trước và chọn mẫu mặc định cho từng chứng từ</p>
+            </div>
+        </div>
+
+        <div class="pms-head-right">
+            <span class="pms-chip is-mint" title="Số biểu mẫu hợp lệ">
+                <span class="pms-chip-dot"></span>
+                @Model.TotalTemplates mẫu
+            </span>
+            <a asp-controller="MayIn" asp-action="Index" class="btn btn-light border pms-btn-compact">Máy in &amp; biên lai</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(tempError))
+    {
+        <div class="mi2-alert" role="alert">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17h.01" /></svg>
+            <div>@tempError</div>
+        </div>
+    }
+
+    @if (Model.InvalidTemplates > 0)
+    {
+        <div class="mi2-alert is-warn" role="status">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17h.01" /></svg>
+            <div>
+                <strong>@Model.InvalidTemplates file chưa hợp lệ</strong> — các mẫu này chưa được dùng để in.
+                <ul>
+                    @foreach (var diagnostic in Model.Diagnostics)
+                    {
+                        <li>@diagnostic</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+
+    @foreach (var group in Model.Groups)
+    {
+        <section class="mi2-group">
+            <div class="mi2-group-head">
+                <div>
+                    <h2 class="mi2-group-title">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            @if (group.IsThermal)
+                            {
+                                <path d="M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z" />
+                            }
+                            else
+                            {
+                                <path d="M6 3h9l4 4v14H6z" />
+                                <path d="M15 3v4h4M9 11h6M9 15h6M9 19h4" />
+                            }
+                        </svg>
+                        @group.Label
+                    </h2>
+                    <p class="mi2-group-sub">@group.Description</p>
+                </div>
+                <span class="pms-badge pms-badge--slate">@group.Templates.Count mẫu</span>
+            </div>
+
+            @if (group.Templates.Count == 0)
+            {
+                <div class="mi2-card">
+                    <div class="mi2-empty">Chưa có biểu mẫu cho loại chứng từ này.</div>
+                </div>
+            }
+            else
+            {
+                <div class="mi2-grid">
+                    @foreach (var template in group.Templates)
+                    {
+                        <article class="mi2-card @(template.IsDefault ? "is-default" : "")"
+                                 data-template-id="@template.Id">
+                            <div class="mi2-card-head">
+                                <div class="min-w-0">
+                                    <h3 class="mi2-card-title">@template.Name</h3>
+                                    <p class="mi2-card-sub">@(string.IsNullOrWhiteSpace(template.Description) ? "Không có mô tả." : template.Description)</p>
+                                </div>
+                            </div>
+
+                            <div class="mi2-chips">
+                                @if (template.IsDefault)
+                                {
+                                    <span class="pms-badge pms-badge--mint">Mặc định</span>
+                                }
+                                @if (template.Enabled)
+                                {
+                                    <span class="pms-badge pms-badge--blue">Đang dùng</span>
+                                }
+                                else
+                                {
+                                    <span class="pms-badge pms-badge--slate">Đã tắt</span>
+                                }
+                                <span class="pms-badge pms-badge--slate">@template.PaperLabel</span>
+                                <span class="pms-badge pms-badge--slate">v@template.Version</span>
+                            </div>
+
+                            <div class="mi2-preview">
+                                @if (template.IsThermal)
+                                {
+                                    <img src="@Url.Action("XemTruoc", "MauIn", new { id = template.Id, rong = template.PaperWidthMm, v = DateTime.Now.Ticks })"
+                                         alt="Xem trước @template.Name"
+                                         loading="lazy" />
+                                }
+                                else
+                                {
+                                    <a class="mi2-a4-link"
+                                       asp-controller="MauIn"
+                                       asp-action="XemTruocHtml"
+                                       asp-route-id="@template.Id"
+                                       target="_blank"
+                                       rel="noopener">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4M9 11h6M9 15h6M9 19h4" /></svg>
+                                        Mở xem trước A4
+                                    </a>
+                                }
+                            </div>
+
+                            <div class="mi2-card-meta">
+                                <span>@template.BlockCount khối bố cục</span>
+                                <span>id: @template.Id</span>
+                                @if (template.UpdatedAt.HasValue)
+                                {
+                                    <span>cập nhật @template.UpdatedAt.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                                }
+                            </div>
+
+                            <div class="mi2-actions">
+                                <a class="btn btn-primary"
+                                   asp-controller="MauIn"
+                                   asp-action="Sua"
+                                   asp-route-id="@template.Id">
+                                    Sửa bố cục
+                                </a>
+
+                                @if (template.IsThermal)
+                                {
+                                    <button type="button" class="btn btn-light border" data-action="print" data-id="@template.Id">
+                                        In thử
+                                    </button>
+                                }
+
+                                <button type="button"
+                                        class="btn btn-light border"
+                                        data-action="default"
+                                        data-id="@template.Id"
+                                        disabled="@(template.IsDefault ? "disabled" : null)">
+                                    Đặt mặc định
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-light border"
+                                        data-action="toggle"
+                                        data-id="@template.Id"
+                                        data-enabled="@(template.Enabled ? "true" : "false")">
+                                    @(template.Enabled ? "Tắt" : "Bật")
+                                </button>
+
+                                <button type="button" class="btn btn-light border" data-action="duplicate" data-id="@template.Id">
+                                    Nhân bản
+                                </button>
+
+                                <button type="button" class="btn btn-light border" data-action="reset" data-id="@template.Id" data-name="@template.Name">
+                                    Khôi phục
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-outline-danger"
+                                        data-action="delete"
+                                        data-id="@template.Id"
+                                        data-name="@template.Name"
+                                        disabled="@(template.IsDefault ? "disabled" : null)">
+                                    Xóa
+                                </button>
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    }
+
+    <div class="mi2-card">
+        <div class="mi2-card-head">
+            <div>
+                <h2 class="mi2-card-title">Nguyên tắc quản lý</h2>
+                <p class="mi2-card-sub">Thư mục lưu: @Model.FolderPath</p>
+            </div>
+        </div>
+        <div class="p-3 pt-2">
+            <ul class="mi2-help-list small text-secondary mb-0">
+                <li>Mỗi loại chứng từ luôn có <strong>đúng một mẫu mặc định</strong>. Mẫu mặc định được dùng khi in thật.</li>
+                <li>Sửa bố cục bằng JSON; bấm <strong>Xem trước</strong> để kiểm tra trước khi lưu.</li>
+                <li>Không đổi <code>id</code> của mẫu. Cần id mới thì dùng <strong>Nhân bản</strong>.</li>
+                <li>File mẫu là JSON trong thư mục trên — có thể backup/version control như mã nguồn.</li>
+            </ul>
+        </div>
+    </div>
+
+    <form id="mi2TokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+</div>
+
+@section Scripts {
+    <script src="~/js/mau-in.js" asp-append-version="true"></script>
+}

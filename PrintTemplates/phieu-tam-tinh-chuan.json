@@ -1,0 +1,148 @@
+{
+  "id": "phieu-tam-tinh-chuan",
+  "name": "Phiếu tính tiền / tạm tính",
+  "description": "In cho khách kiểm tra trước khi thanh toán. Có tổng chi phí, đã thu và còn nợ.",
+  "kind": "PhieuTamTinh",
+  "paperWidthMm": 80,
+  "version": 1,
+  "enabled": true,
+  "isDefault": true,
+  "blocks": [
+    {
+      "type": "text",
+      "text": "{{hotel.name}}",
+      "align": "center",
+      "size": 24,
+      "bold": true,
+      "gap": 3
+    },
+    {
+      "type": "text",
+      "text": "PHIẾU TÍNH TIỀN",
+      "align": "center",
+      "size": 20,
+      "bold": true,
+      "gap": 2
+    },
+    {
+      "type": "text",
+      "text": "{{stay.roomLine}}",
+      "align": "center",
+      "size": 17,
+      "gap": 1
+    },
+    {
+      "type": "text",
+      "text": "{{stay.times}}",
+      "align": "center",
+      "size": 15,
+      "gap": 4
+    },
+    {
+      "type": "divider",
+      "style": "dashed",
+      "gap": 6
+    },
+    {
+      "type": "row",
+      "left": "SỐ: {{document.code}}",
+      "right": "{{document.date}} {{document.time}}",
+      "size": 18,
+      "rightSize": 15,
+      "boldLeft": true,
+      "gap": 4
+    },
+    {
+      "type": "divider",
+      "style": "dashed",
+      "gap": 6
+    },
+    {
+      "type": "field",
+      "label": "Khách",
+      "variable": "guest.name",
+      "size": 17,
+      "gap": 1
+    },
+    {
+      "type": "field",
+      "label": "Hình thức",
+      "variable": "stay.rentType",
+      "size": 16,
+      "gap": 4
+    },
+    {
+      "type": "items",
+      "headerLeft": "Nội dung",
+      "headerMiddle": "SL",
+      "headerRight": "Thành tiền",
+      "emptyText": "Chưa có dòng chi tiết.",
+      "size": 16.5,
+      "gap": 4
+    },
+    {
+      "type": "total",
+      "label": "TỔNG CHI PHÍ",
+      "variable": "document.total",
+      "size": 19,
+      "amountSize": 23,
+      "style": "solid",
+      "gap": 5
+    },
+    {
+      "type": "row",
+      "left": "Đã thu",
+      "right": "{{document.paid}}",
+      "size": 17,
+      "rightSize": 18,
+      "gap": 3
+    },
+    {
+      "type": "row",
+      "left": "Còn lại",
+      "right": "{{document.debt}}",
+      "size": 18,
+      "rightSize": 20,
+      "boldLeft": true,
+      "boldRight": true,
+      "gap": 5
+    },
+    {
+      "type": "text",
+      "text": "Bằng chữ: {{document.totalWords}}",
+      "size": 15,
+      "gap": 4,
+      "when": "document.totalWords"
+    },
+    {
+      "type": "text",
+      "text": "Ghi chú: {{document.note}}",
+      "size": 15,
+      "gap": 4,
+      "when": "document.note"
+    },
+    {
+      "type": "space",
+      "height": 8
+    },
+    {
+      "type": "signature",
+      "leftTitle": "Khách hàng",
+      "leftNote": "(Kiểm tra và ký)",
+      "rightTitle": "Lễ tân",
+      "rightNote": "(Ký tên)",
+      "size": 15
+    },
+    {
+      "type": "space",
+      "height": 5
+    },
+    {
+      "type": "text",
+      "text": "Phiếu tạm tính — chưa phải biên lai thanh toán.",
+      "align": "center",
+      "size": 13,
+      "gap": 3
+    }
+  ]
+}

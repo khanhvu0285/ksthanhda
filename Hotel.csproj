@@ -8,6 +8,13 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageReference Include="SkiaSharp" Version="4.158.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Remove="PrintTemplates\**\*.json" />
+    <Content Include="PrintTemplates\**\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="PrintTemplates\**\*.json" />
   </ItemGroup>
 
 </Project>

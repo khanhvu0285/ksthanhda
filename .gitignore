@@ -56,6 +56,9 @@ appsettings.Local.json
 appsettings.*.Local.json
 secrets.json
 
+# Máy in (lưu theo từng máy trạm)
+printer-settings.json
+
 # OS / editor temp
 .DS_Store
 Thumbs.db

@@ -30,7 +30,7 @@
                     @(Model.ChuaLapHoaDon ? $"Xuất Biên lai — {roomLabel}" : $"Biên lai {hd.SoHoaDon} — {roomLabel}")
                 </h1>
                 <p class="pms-head-sub">
-                    Phiếu tính tiền: <strong>@Model.PhieuTinhTien.TongChiPhi.ToString("#,##0") đ</strong> • Khổ in nhiệt 80 × 40 mm
+                    Phiếu tính tiền: <strong>@Model.PhieuTinhTien.TongChiPhi.ToString("#,##0") đ</strong> • In nhiệt 80mm trực tiếp (không hộp thoại)
                 </p>
             </div>
         </div>
@@ -67,9 +67,34 @@
             }
             @if (!Model.ChuaLapHoaDon)
             {
-                <button type="button" class="btn btn-primary pms-btn-compact" id="btnPrintHoaDon">
-                    In 80×40 mm
+                <button type="button"
+                        class="btn btn-primary pms-btn-compact"
+                        id="btnPrintHoaDon"
+                        data-invoice-id="@hd.HoaDonTaiChinhId"
+                        title="In trực tiếp ra máy in nhiệt — không mở hộp thoại in">
+                    In máy nhiệt
                 </button>
+                <a class="btn btn-outline-secondary pms-btn-compact"
+                   asp-controller="MayIn"
+                   asp-action="AnhBienLai"
+                   asp-route-id="@hd.HoaDonTaiChinhId"
+                   target="_blank"
+                   rel="noopener"
+                   title="Xem trước đúng như máy in nhiệt sẽ in">
+                    Xem trước
+                </a>
+                <a class="btn btn-light border pms-btn-compact"
+                   asp-controller="MayIn"
+                   asp-action="Index"
+                   title="Cấu hình máy in nhiệt">
+                    Máy in
+                </a>
+            }
+            else
+            {
+                <a class="btn btn-light border pms-btn-compact" asp-controller="MayIn" asp-action="Index">
+                    Máy in
+                </a>
             }
         </div>
     </div>
@@ -313,5 +338,8 @@
 }
 
 @section Scripts {
+    <form id="hdPrintTokenForm" class="d-none">
+        @Html.AntiForgeryToken()
+    </form>
     <script src="~/js/hoa-don-tai-chinh.js" asp-append-version="true"></script>
 }

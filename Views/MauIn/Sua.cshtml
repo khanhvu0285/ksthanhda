@@ -1,0 +1,181 @@
+@model Hotel.Models.ViewModels.PrintTemplates.PrintTemplateEditorViewModel
+@{
+    ViewData["Title"] = $"Sửa biểu mẫu: {Model.Name}";
+            var previewWidth = Model.PaperWidthMm is 58 or 80 ? Model.PaperWidthMm : 80;
+        }
+
+        @section Styles {
+            <link rel="stylesheet" href="~/css/mau-in.css" asp-append-version="true" />
+        }
+
+        <div class="pms-workspace mi2-page"
+             id="mi2Editor"
+             data-id="@Model.Id"
+             data-thermal="@(Model.IsThermal ? "1" : "0")"
+             data-paper="@previewWidth">
+            <div class="pms-head">
+                <div class="pms-head-main">
+                    <span class="pms-head-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M6 3h9l4 4v14H6z" />
+                            <path d="M15 3v4h4M9 11h6M9 15h6M9 19h4" />
+                        </svg>
+                    </span>
+                    <div class="min-w-0">
+                        <h1 class="pms-head-title">@Model.Name</h1>
+                        <p class="pms-head-sub">
+                            @Model.KindLabel · @Model.PaperWidthMm mm · v@Model.Version
+                            @if (Model.IsDefault)
+                            {
+                                <span class="pms-badge pms-badge--mint ms-1">Mặc định</span>
+                            }
+                            @if (!Model.Enabled)
+                            {
+                                <span class="pms-badge pms-badge--slate ms-1">Đã tắt</span>
+                            }
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pms-head-right">
+                    <a asp-controller="MauIn" asp-action="Index" class="btn btn-light border pms-btn-compact">Danh sách mẫu</a>
+                    <button type="button" class="btn btn-primary pms-btn-compact" id="mi2SaveBtn">Lưu biểu mẫu</button>
+                </div>
+            </div>
+
+            @if (Model.Errors.Count > 0)
+            {
+                <div class="mi2-alert" role="alert">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17h.01" /></svg>
+                    <div>
+                        <strong>File hiện tại chưa hợp lệ:</strong>
+                        <ul>
+                            @foreach (var error in Model.Errors)
+                            {
+                                <li>@error</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+
+            <div class="row g-3 align-items-start">
+                <div class="col-12 col-xl-7">
+                    <div class="mi2-editor-shell">
+                        <div class="mi2-editor-head">
+                            <div class="mi2-editor-title">
+                                Bố cục JSON
+                                <small>Nhấn Ctrl + S để lưu nhanh</small>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-light border pms-btn-compact" id="mi2FormatBtn">Định dạng</button>
+                                <button type="button" class="btn btn-outline-primary pms-btn-compact" id="mi2PreviewBtn">Xem trước</button>
+                            </div>
+                        </div>
+
+                        <form id="mi2EditorForm">
+                            @Html.AntiForgeryToken()
+                            <textarea id="mi2Json" class="mi2-code" spellcheck="false" autocomplete="off">@Model.Json</textarea>
+                        </form>
+
+                        <div class="mi2-editor-foot">
+                            <span>id: <strong>@Model.Id</strong></span>
+                            <span>file: @Model.FilePath</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-xl-5">
+                    <div class="mi2-preview-card">
+                        <div class="mi2-editor-head">
+                            <div class="mi2-editor-title">
+                                Xem trước
+                                <small>Dữ liệu mẫu, đúng như bản in thực tế</small>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (Model.IsThermal)
+                                {
+                                    <select id="mi2PreviewPaper" class="form-select form-select-sm" style="width:auto;">
+                                        <option value="80" selected="@(previewWidth == 80 ? "selected" : null)">80mm</option>
+                                        <option value="58" selected="@(previewWidth == 58 ? "selected" : null)">58mm</option>
+                                    </select>
+                                    <button type="button" class="btn btn-light border pms-btn-compact" id="mi2PrintBtn">In thử</button>
+                                }
+                                else
+                                {
+                                    <a class="btn btn-light border pms-btn-compact"
+                                       asp-controller="MauIn"
+                                       asp-action="XemTruocHtml"
+                                       asp-route-id="@Model.Id"
+                                       target="_blank"
+                                       rel="noopener">
+                                        Mở tab mới
+                                    </a>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mi2-preview-body">
+                            @if (Model.IsThermal)
+                            {
+                                <img id="mi2PreviewImg"
+                                     src="@Url.Action("XemTruoc", "MauIn", new { id = Model.Id, rong = previewWidth, v = DateTime.Now.Ticks })"
+                                     alt="Xem trước biểu mẫu @Model.Name" />
+                            }
+                            else
+                            {
+                                <iframe id="mi2PreviewFrame"
+                                        src="@Url.Action("XemTruocHtml", "MauIn", new { id = Model.Id, v = DateTime.Now.Ticks })"
+                                        title="Xem trước A4 @Model.Name"></iframe>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mi2-preview-card">
+                        <div class="mi2-editor-head">
+                            <div class="mi2-editor-title">Biến dữ liệu khả dụng</div>
+                            <small class="text-muted">Bấm để copy</small>
+                        </div>
+                        <div class="p-3">
+                            <p class="small text-secondary mb-2">
+                                Dùng trong chuỗi theo cú pháp <code>{{ten.bien}}</code>, hoặc điền tên biến vào
+                                <code>variable</code> / <code>when</code>.
+                            </p>
+                            <div class="mi2-vars">
+                                @foreach (var variable in Model.Variables)
+                                {
+                                    <button type="button"
+                                            class="mi2-var"
+                                            data-copy="{{@variable.Key}}"
+                                            title="@variable.Key = @variable.Sample">
+                                        {{@variable.Key}}
+                                        <span class="mi2-var-sample">@variable.Sample</span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mi2-preview-card">
+                        <div class="mi2-editor-head">
+                            <div class="mi2-editor-title">Các loại khối</div>
+                        </div>
+                        <div class="p-3">
+                            <ul class="mi2-help-list">
+                                @foreach (var block in Model.BlockTypes)
+                                {
+                                    <li>
+                                        <b>@block.Type</b> — @block.Description
+                                        <span class="mi2-help-example">@block.Example</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @section Scripts {
+            <script src="~/js/mau-in.js" asp-append-version="true"></script>
+        }

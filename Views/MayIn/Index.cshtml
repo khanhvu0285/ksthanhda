@@ -1,0 +1,274 @@
+@model Hotel.Models.ViewModels.MayIns.MayInViewModel
+@{
+    ViewData["Title"] = "Máy in & biên lai";
+
+    var selected = Model.SelectedPrinter;
+    var isReady = selected?.IsReady == true;
+    var selectedName = Model.SelectedPrinterName ?? Model.Settings.PrinterName;
+    var paperWidth = Model.Settings.ResolvedPaperWidthMm;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/may-in.css" asp-append-version="true" />
+}
+
+<div class="pms-workspace mi-page">
+    <div class="pms-head">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M7 9V4h10v5" />
+                    <path d="M7 18H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2" />
+                    <path d="M7 14h10v6H7z" />
+                </svg>
+            </span>
+            <div class="min-w-0">
+                <h1 class="pms-head-title">Máy in &amp; biên lai</h1>
+                <p class="pms-head-sub">In nhiệt trực tiếp qua Windows — không mở hộp thoại in của trình duyệt</p>
+            </div>
+        </div>
+
+        <div class="pms-head-right">
+            <span class="pms-chip @(isReady ? "is-mint" : "is-rose")" title="@(selected?.StatusText ?? "Chưa chọn máy in")">
+                <span class="pms-chip-dot"></span>
+                @(isReady ? "Máy in sẵn sàng" : "Máy in chưa sẵn sàng")
+            </span>
+            <a asp-controller="HoaDonTaiChinh" asp-action="Index" class="btn btn-light border pms-btn-compact">Biên lai</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.CanhBao))
+    {
+        <div class="mi-alert @(Model.CoMayIn ? "" : "is-rose")" role="status">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4l9 16H3z" />
+                <path d="M12 10v4M12 17h.01" />
+            </svg>
+            <div>@Model.CanhBao</div>
+        </div>
+    }
+
+    <div class="row g-3 mi-grid">
+        <div class="col-12 col-xl-7">
+            <div class="mi-card">
+                <div class="mi-card-head">
+                    <div>
+                        <h2 class="mi-card-title">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M7 9V4h10v5" />
+                                <path d="M7 18H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2" />
+                                <path d="M7 14h10v6H7z" />
+                            </svg>
+                            Cấu hình máy in
+                        </h2>
+                        <p class="mi-card-sub">Áp dụng cho mọi lần in biên lai trên máy tính này</p>
+                    </div>
+                </div>
+
+                <form id="miSettingsForm" class="mi-card-body" autocomplete="off">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mi-field mb-3">
+                        <label for="miPrinterName">Máy in</label>
+                        <select class="form-select form-select-sm" id="miPrinterName" name="PrinterName" data-mi-printer-select>
+                            <option value="">— Tự động: ưu tiên máy in nhiệt —</option>
+                            @foreach (var printer in Model.Printers)
+                            {
+                                var isSelected = string.Equals(selectedName, printer.Name, StringComparison.OrdinalIgnoreCase);
+                                <option value="@printer.Name"
+                                        selected="@(isSelected ? "selected" : null)"
+                                        data-ready="@(printer.IsReady ? "1" : "0")"
+                                        data-status="@printer.StatusText"
+                                        data-port="@printer.PortName"
+                                        data-driver="@printer.DriverName"
+                                        data-default="@(printer.IsDefault ? "1" : "0")">
+                                    @printer.Name@(printer.IsDefault ? " · mặc định Windows" : "")@(printer.IsThermal ? " · máy in nhiệt" : "")
+                                </option>
+                            }
+                        </select>
+                        <div class="form-text">Chọn đúng máy in nhiệt đang kết nối (ví dụ XP-80C).</div>
+                    </div>
+
+                    <div class="mi-status-row mb-3" id="miStatusRow">
+                        <span class="pms-badge @(isReady ? "pms-badge--mint" : "pms-badge--rose")" id="miStatusBadge">
+                            @(selected is null ? "Chưa xác định máy in" : selected.StatusText)
+                        </span>
+                        @if (selected is not null && !string.IsNullOrWhiteSpace(selected.PortName))
+                        {
+                            <span class="pms-badge pms-badge--slate">Cổng @selected.PortName</span>
+                        }
+                        @if (selected is not null && !string.IsNullOrWhiteSpace(selected.DriverName))
+                        {
+                            <span class="pms-badge pms-badge--slate">@selected.DriverName</span>
+                        }
+                    </div>
+
+                    <div class="mi-field-grid">
+                        <div class="mi-field">
+                            <label>Khổ giấy</label>
+                            <div class="mi-radio-row">
+                                <label class="mi-radio">
+                                    <input type="radio" name="PaperWidthMm" value="80" checked="@(paperWidth == 80 ? "checked" : null)" data-mi-paper />
+                                    <span>80mm <small>576 dots</small></span>
+                                </label>
+                                <label class="mi-radio">
+                                    <input type="radio" name="PaperWidthMm" value="58" checked="@(paperWidth == 58 ? "checked" : null)" data-mi-paper />
+                                    <span>58mm <small>384 dots</small></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mi-field">
+                            <label for="miCopies">Số liên in</label>
+                            <select class="form-select form-select-sm" id="miCopies" name="Copies">
+                                @for (var i = 1; i <= 3; i++)
+                                {
+                                    <option value="@i" selected="@(Model.Settings.ResolvedCopies == i ? "selected" : null)">@i liên</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mi-field">
+                            <label for="miFeedLines">Đẩy giấy trước khi cắt</label>
+                            <select class="form-select form-select-sm" id="miFeedLines" name="FeedLines">
+                                @foreach (var lines in new[] { 0, 2, 3, 4, 6, 8 })
+                                {
+                                    <option value="@lines" selected="@(Model.Settings.ResolvedFeedLines == lines ? "selected" : null)">@lines dòng</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mi-field">
+                            <label>Tự động cắt giấy</label>
+                            <label class="mi-check">
+                                <input type="checkbox" name="CutPaper" value="true" checked="@(Model.Settings.CutPaper ? "checked" : null)" />
+                                Cắt sau khi in xong
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mi-actions">
+                        <button type="submit" class="btn btn-primary" id="miSaveBtn">
+                            Lưu cấu hình
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" id="miTestBtn" @(Model.CoMayIn ? "" : "disabled")>
+                            In thử
+                        </button>
+                        <a asp-controller="HoaDonTaiChinh" asp-action="Index" class="btn btn-light border">
+                            Mở danh sách biên lai
+                        </a>
+                    </div>
+
+                    <p class="mi-meta">Lưu tại: @Model.SettingsFile</p>
+                </form>
+            </div>
+
+            <div class="mi-card">
+                <div class="mi-card-head">
+                    <div>
+                        <h2 class="mi-card-title">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 6h16M4 12h16M4 18h10" />
+                            </svg>
+                            Máy in phát hiện trên máy tính
+                        </h2>
+                        <p class="mi-card-sub">@Model.Printers.Count máy in</p>
+                    </div>
+                </div>
+                <div class="mi-card-body p-0">
+                    @if (Model.Printers.Count == 0)
+                    {
+                        <div class="mi-preview-empty">Chưa cài máy in nào trên Windows.</div>
+                    }
+                    else
+                    {
+                        <div class="table-responsive">
+                            <table class="mi-printer-table">
+                                <thead>
+                                    <tr>
+                                        <th>Máy in</th>
+                                        <th>Cổng</th>
+                                        <th>Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var printer in Model.Printers)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="mi-printer-name">
+                                                    <span class="mi-dot @(printer.IsReady ? "" : "is-off")" aria-hidden="true"></span>
+                                                    <span>@printer.Name</span>
+                                                    @if (printer.IsThermal)
+                                                    {
+                                                        <span class="pms-badge pms-badge--blue">Nhiệt</span>
+                                                    }
+                                                    @if (printer.IsDefault)
+                                                    {
+                                                        <span class="pms-badge pms-badge--slate">Mặc định</span>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td>@(string.IsNullOrWhiteSpace(printer.PortName) ? "—" : printer.PortName)</td>
+                                            <td>@printer.StatusText</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-5">
+            <div class="mi-card">
+                <div class="mi-card-head">
+                    <div>
+                        <h2 class="mi-card-title">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            Xem trước bản in thử
+                        </h2>
+                        <p class="mi-card-sub">Đúng như những gì máy in nhiệt sẽ in ra</p>
+                    </div>
+                    <button type="button" class="btn btn-light border pms-btn-compact" id="miRefreshPreviewBtn">Làm mới</button>
+                </div>
+                <div class="mi-preview-wrap">
+                    <img id="miPreviewImg"
+                         class="mi-preview-img"
+                         src="@Url.Action("AnhMau", "MayIn", new { rong = paperWidth, v = Model.PreviewVersion })"
+                         alt="Ảnh xem trước biên lai in thử" />
+                </div>
+            </div>
+
+            <div class="mi-card">
+                <div class="mi-card-head">
+                    <div>
+                        <h2 class="mi-card-title">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 6v6l3 2" />
+                                <circle cx="12" cy="12" r="9" />
+                            </svg>
+                            Cách dùng nhanh
+                        </h2>
+                    </div>
+                </div>
+                <div class="mi-card-body">
+                    <ol class="mi-steps">
+                        <li>Chọn đúng máy in nhiệt (ví dụ <b>XP-80C</b>) rồi bấm <b>Lưu cấu hình</b>.</li>
+                        <li>Bấm <b>In thử</b> để kiểm tra khổ giấy, độ đậm và dao cắt.</li>
+                        <li>Ở trang biên lai, bấm <b>In 80×40 mm</b> — lệnh in gửi thẳng tới máy in, không hiện hộp thoại.</li>
+                        <li>Nếu máy in báo ngoại tuyến: kiểm tra cáp USB, nguồn máy in và tắt chế độ <b>“Use Printer Offline”</b> trong Windows.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/may-in.js" asp-append-version="true"></script>
+}

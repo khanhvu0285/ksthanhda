@@ -6,6 +6,7 @@ using Hotel.Infrastructure;
 using Hotel.Models.Entities;
 using Hotel.Options;
 using Hotel.Services;
+using Hotel.Services.Printing;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -32,6 +33,9 @@ if (!string.IsNullOrWhiteSpace(keysPath))
 
 builder.Services.Configure<HotelOptions>(
     builder.Configuration.GetSection(HotelOptions.SectionName));
+
+builder.Services.Configure<PrinterSettings>(
+    builder.Configuration.GetSection(PrinterSettings.SectionName));
 
 builder.Services.AddControllersWithViews();
 
@@ -73,6 +77,17 @@ builder.Services.AddScoped<IRoomChargeService, RoomChargeService>();
 builder.Services.AddScoped<ICanhBaoDoiSoatService, CanhBaoDoiSoatService>();
 builder.Services.AddScoped<IBaoCaoService, BaoCaoService>();
 builder.Services.AddScoped<IHuongDanService, HuongDanService>();
+
+// In nhiệt trực tiếp (silent print) qua Windows spooler.
+builder.Services.AddSingleton<PrintTemplateStore>();
+builder.Services.AddSingleton<ThermalTemplateRenderer>();
+builder.Services.AddSingleton<HtmlTemplateRenderer>();
+builder.Services.AddSingleton<PrintDataFactory>();
+builder.Services.AddSingleton<PrinterSettingsStore>();
+builder.Services.AddSingleton<ReceiptRasterRenderer>();
+builder.Services.AddScoped<IPrintTemplateService, PrintTemplateService>();
+builder.Services.AddScoped<IPrinterService, PrinterService>();
+
 builder.Services.AddSingleton<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
 
 // Cookie authentication with SecurityStamp validation.

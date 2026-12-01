@@ -1,0 +1,79 @@
+{
+  "id": "bao-cao-a4-chuan",
+  "name": "Báo cáo quản trị A4",
+  "description": "Mẫu báo cáo khổ A4: tiêu đề, kỳ báo cáo, bảng số liệu và chữ ký. In qua trình duyệt bằng chế độ A4.",
+  "kind": "BaoCaoA4",
+  "paperWidthMm": 210,
+  "version": 1,
+  "enabled": true,
+  "isDefault": true,
+  "blocks": [
+    {
+      "type": "text",
+      "text": "{{hotel.name}}",
+      "align": "center",
+      "size": 16,
+      "bold": true,
+      "gap": 2
+    },
+    {
+      "type": "text",
+      "text": "{{hotel.address}} · ĐT: {{hotel.phone}} · MST: {{hotel.taxId}}",
+      "align": "center",
+      "size": 9,
+      "gap": 6,
+      "when": "hotel.address"
+    },
+    {
+      "type": "divider",
+      "style": "solid",
+      "gap": 10
+    },
+    {
+      "type": "text",
+      "text": "{{document.title}}",
+      "align": "center",
+      "size": 17,
+      "bold": true,
+      "gap": 3
+    },
+    {
+      "type": "text",
+      "text": "Kỳ báo cáo: {{report.period}}",
+      "align": "center",
+      "size": 11,
+      "gap": 12
+    },
+    {
+      "type": "row",
+      "left": "Ngày lập: {{print.date}} {{print.time}}",
+      "right": "Người lập: {{print.user}}",
+      "size": 9.5,
+      "rightSize": 9.5,
+      "gap": 8
+    },
+    {
+      "type": "table",
+      "size": 10,
+      "gap": 10
+    },
+    {
+      "type": "space",
+      "height": 10
+    },
+    {
+      "type": "text",
+      "text": "Ghi chú: Số liệu được tổng hợp tự động từ hệ thống quản trị khách sạn. Mọi điều chỉnh cần được quản lý xác nhận.",
+      "size": 9,
+      "gap": 18
+    },
+    {
+      "type": "signature",
+      "leftTitle": "Người lập báo cáo",
+      "leftNote": "(Ký, ghi rõ họ tên)",
+      "rightTitle": "Quản lý",
+      "rightNote": "(Ký, ghi rõ họ tên)",
+      "size": 11
+    }
+  ]
+}

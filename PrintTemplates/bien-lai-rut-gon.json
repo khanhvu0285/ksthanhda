@@ -1,0 +1,96 @@
+{
+  "id": "bien-lai-rut-gon",
+  "name": "Biên lai rút gọn",
+  "description": "Bản in ngắn gọn, phù hợp khi cần in nhanh hoặc khổ 58mm. Ẩn thông tin công ty và chữ ký.",
+  "kind": "BienLai",
+  "paperWidthMm": 58,
+  "version": 1,
+  "enabled": true,
+  "isDefault": false,
+  "blocks": [
+    {
+      "type": "text",
+      "text": "{{hotel.name}}",
+      "align": "center",
+      "size": 22,
+      "bold": true,
+      "gap": 2
+    },
+    {
+      "type": "text",
+      "text": "{{stay.roomLine}}",
+      "align": "center",
+      "size": 16,
+      "gap": 1
+    },
+    {
+      "type": "divider",
+      "style": "dashed",
+      "gap": 5
+    },
+    {
+      "type": "row",
+      "left": "SỐ: {{document.code}}",
+      "right": "{{document.time}} {{document.date}}",
+      "size": 17,
+      "rightSize": 14,
+      "boldLeft": true,
+      "gap": 3
+    },
+    {
+      "type": "field",
+      "label": "Khách",
+      "variable": "guest.name",
+      "size": 16,
+      "gap": 1
+    },
+    {
+      "type": "field",
+      "label": "TT",
+      "variable": "document.paymentMethod",
+      "size": 16,
+      "gap": 4
+    },
+    {
+      "type": "items",
+      "headerLeft": "Nội dung",
+      "headerMiddle": "SL",
+      "headerRight": "T.Tiền",
+      "emptyText": "Chưa có dòng chi tiết.",
+      "size": 15,
+      "gap": 3
+    },
+    {
+      "type": "total",
+      "label": "TỔNG CỘNG",
+      "variable": "document.total",
+      "size": 18,
+      "amountSize": 22,
+      "style": "solid",
+      "gap": 5
+    },
+    {
+      "type": "text",
+      "text": "Bằng chữ: {{document.totalWords}}",
+      "size": 14,
+      "gap": 5,
+      "when": "document.totalWords"
+    },
+    {
+      "type": "text",
+      "text": "*** ĐÃ HỦY ***",
+      "align": "center",
+      "size": 17,
+      "bold": true,
+      "gap": 3,
+      "when": "document.cancelled"
+    },
+    {
+      "type": "text",
+      "text": "Cảm ơn quý khách!",
+      "align": "center",
+      "size": 15,
+      "gap": 2
+    }
+  ]
+}

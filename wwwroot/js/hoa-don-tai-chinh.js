@@ -2,8 +2,59 @@
 (function () {
     const printBtn = document.getElementById('btnPrintHoaDon');
     if (printBtn) {
-        printBtn.addEventListener('click', function () {
-            window.print();
+        const tokenForm = document.getElementById('hdPrintTokenForm');
+        const tokenEl = tokenForm ? tokenForm.querySelector('input[name="__RequestVerificationToken"]') : null;
+
+        printBtn.addEventListener('click', async function () {
+            const invoiceId = printBtn.dataset.invoiceId;
+            if (!invoiceId) {
+                window.print();
+                return;
+            }
+
+            const originalLabel = printBtn.textContent;
+            printBtn.disabled = true;
+            printBtn.textContent = 'Đang in...';
+
+            try {
+                const fd = new FormData();
+                if (tokenEl) fd.append('__RequestVerificationToken', tokenEl.value);
+                fd.append('id', invoiceId);
+
+                const res = await fetch('/MayIn/InBienLai', {
+                    method: 'POST',
+                    body: fd,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const payload = await res.json().catch(function () { return null; });
+
+                if (!res.ok || !payload || !payload.success) {
+                    const message = (payload && payload.message) ? payload.message : 'Không gửi được lệnh in tới máy in.';
+                    if (window.HotelToast) window.HotelToast.show(message, 'error');
+
+                    const openConfig = window.HotelConfirm
+                        ? await window.HotelConfirm.ask({
+                            title: 'Chưa in được biên lai',
+                            message: message + ' Mở trang cấu hình máy in để kiểm tra?',
+                            confirmText: 'Mở trang Máy in'
+                        })
+                        : true;
+
+                    if (openConfig) {
+                        window.location.href = '/MayIn';
+                    }
+                    return;
+                }
+
+                if (window.HotelToast) {
+                    window.HotelToast.show(payload.message || 'Đã gửi lệnh in tới máy in.', 'success');
+                }
+            } catch {
+                if (window.HotelToast) window.HotelToast.show('Lỗi kết nối đến máy chủ.', 'error');
+            } finally {
+                printBtn.disabled = false;
+                printBtn.textContent = originalLabel;
+            }
         });
     }
 

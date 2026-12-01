@@ -1,0 +1,203 @@
+{
+  "id": "bien-lai-chuan",
+  "name": "Biên lai thanh toán chuẩn",
+  "description": "Mẫu biên lai nhiệt dùng chung cho quầy lễ tân: có thông tin công ty, bảng dịch vụ, tổng tiền và chữ ký.",
+  "kind": "BienLai",
+  "paperWidthMm": 80,
+  "version": 1,
+  "enabled": true,
+  "isDefault": true,
+  "blocks": [
+    {
+      "type": "text",
+      "text": "{{hotel.name}}",
+      "align": "center",
+      "size": 25,
+      "bold": true,
+      "gap": 3
+    },
+    {
+      "type": "text",
+      "text": "{{hotel.address}}",
+      "align": "center",
+      "size": 14,
+      "gap": 1,
+      "when": "hotel.address"
+    },
+    {
+      "type": "text",
+      "text": "ĐT: {{hotel.phone}} · MST: {{hotel.taxId}}",
+      "align": "center",
+      "size": 14,
+      "gap": 2,
+      "when": "hotel.phone"
+    },
+    {
+      "type": "text",
+      "text": "{{stay.roomLine}}",
+      "align": "center",
+      "size": 17,
+      "gap": 1
+    },
+    {
+      "type": "text",
+      "text": "{{stay.times}}",
+      "align": "center",
+      "size": 15,
+      "gap": 4
+    },
+    {
+      "type": "divider",
+      "style": "dashed",
+      "gap": 6
+    },
+    {
+      "type": "row",
+      "left": "SỐ: {{document.code}}",
+      "right": "{{document.date}} {{document.time}}",
+      "size": 19,
+      "rightSize": 16,
+      "boldLeft": true,
+      "gap": 4
+    },
+    {
+      "type": "divider",
+      "style": "dashed",
+      "gap": 8
+    },
+    {
+      "type": "text",
+      "text": "BIÊN LAI THANH TOÁN",
+      "align": "center",
+      "size": 22,
+      "bold": true,
+      "gap": 8
+    },
+    {
+      "type": "box",
+      "gap": 6,
+      "blocks": [
+        {
+          "type": "field",
+          "label": "Khách",
+          "variable": "guest.name",
+          "size": 17,
+          "gap": 1
+        },
+        {
+          "type": "field",
+          "label": "TT",
+          "variable": "document.paymentMethod",
+          "size": 17,
+          "gap": 1
+        },
+        {
+          "type": "field",
+          "label": "Đơn vị",
+          "variable": "company.name",
+          "size": 16,
+          "gap": 1,
+          "when": "company.name"
+        },
+        {
+          "type": "field",
+          "label": "MST",
+          "variable": "company.taxId",
+          "size": 16,
+          "gap": 1,
+          "when": "company.taxId"
+        },
+        {
+          "type": "field",
+          "label": "Địa chỉ",
+          "variable": "company.address",
+          "size": 16,
+          "gap": 1,
+          "when": "company.address"
+        }
+      ]
+    },
+    {
+      "type": "items",
+      "headerLeft": "Nội dung",
+      "headerMiddle": "SL",
+      "headerRight": "Thành tiền",
+      "emptyText": "Chưa có dòng chi tiết.",
+      "size": 16.5,
+      "gap": 4
+    },
+    {
+      "type": "total",
+      "label": "TỔNG THANH TOÁN",
+      "variable": "document.total",
+      "size": 20,
+      "amountSize": 24,
+      "style": "solid",
+      "gap": 6
+    },
+    {
+      "type": "field",
+      "label": "Bằng chữ",
+      "variable": "document.totalWords",
+      "size": 16,
+      "gap": 4,
+      "when": "document.totalWords"
+    },
+    {
+      "type": "field",
+      "label": "Ghi chú",
+      "variable": "document.note",
+      "size": 16,
+      "gap": 4,
+      "when": "document.note"
+    },
+    {
+      "type": "text",
+      "text": "*** BIÊN LAI ĐÃ HỦY ***",
+      "align": "center",
+      "size": 19,
+      "bold": true,
+      "gap": 3,
+      "when": "document.cancelled"
+    },
+    {
+      "type": "field",
+      "label": "Lý do",
+      "variable": "document.cancelReason",
+      "size": 16,
+      "gap": 4,
+      "when": "document.cancelReason"
+    },
+    {
+      "type": "space",
+      "height": 10
+    },
+    {
+      "type": "signature",
+      "leftTitle": "Khách hàng",
+      "leftNote": "(Ký tên)",
+      "rightTitle": "Thu ngân",
+      "rightNote": "(Ký tên)",
+      "size": 15
+    },
+    {
+      "type": "space",
+      "height": 6
+    },
+    {
+      "type": "text",
+      "text": "Cảm ơn quý khách!",
+      "align": "center",
+      "size": 16,
+      "bold": true,
+      "gap": 4
+    },
+    {
+      "type": "text",
+      "text": "In lúc {{print.time}} {{print.date}}",
+      "align": "center",
+      "size": 13,
+      "gap": 4
+    }
+  ]
+}

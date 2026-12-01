@@ -70,6 +70,22 @@
             </button>
 
             <a asp-action="Index" class="btn btn-sm btn-light border pms-btn-compact">Danh sách</a>
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary pms-btn-compact"
+                    id="btnPrintTamTinh"
+                    data-phieu-id="@Model.PhieuTinhTien.PhieuTinhTienId"
+                    title="In phiếu tạm tính trực tiếp ra máy in nhiệt">
+                In tạm tính
+            </button>
+            <a class="btn btn-sm btn-light border pms-btn-compact"
+               asp-controller="MayIn"
+               asp-action="AnhTamTinh"
+               asp-route-id="@Model.PhieuTinhTien.PhieuTinhTienId"
+               target="_blank"
+               rel="noopener"
+               title="Xem trước đúng như máy in nhiệt sẽ in">
+                Xem trước
+            </a>
             <a asp-controller="HoaDonTaiChinh"
                asp-action="ChiTiet"
                asp-route-id="@(Model.HoaDonTaiChinh?.HoaDonTaiChinhId ?? Model.PhieuTinhTien.PhieuTinhTienId)"
@@ -989,5 +1005,6 @@
 }
 
 @section Scripts {
+    <form id="pttPrintTokenForm" class="d-none">@Html.AntiForgeryToken()</form>
     <script src="~/js/phieu-tinh-tien.js" asp-append-version="true"></script>
 }
