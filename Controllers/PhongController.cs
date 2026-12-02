@@ -39,7 +39,7 @@ public class PhongController : BaseMvcController
     }
 
     [HttpGet]
-    [Authorize(Policy = Policies.AdminOnly)]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     public async Task<IActionResult> QuanLy(
         string? tuKhoa,
         Guid? loaiPhongIdFilter,
@@ -251,9 +251,9 @@ public class PhongController : BaseMvcController
         "CapNhatTrangThai" => "Đổi trạng thái thủ công",
         "DatPhong" => "Giữ phòng đặt trước",
         "HuyDatPhong" => "Hủy đặt phòng",
-        "NhanPhong" => "Nhận phòng (Check-in)",
+        "NhanPhong" => "Nhận phòng",
         "DoiPhong" => "Đổi phòng",
-        "TraPhong" => "Trả phòng (Check-out)",
+        "TraPhong" => "Trả phòng",
         null or "" => "Hệ thống",
         _ => source
     };

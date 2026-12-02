@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Hotel.Controllers;
 
-[Authorize(Policy = Policies.AdminOnly)]
+[Authorize(Policy = Policies.UserManagement)]
 public class AdminUsersController : BaseMvcController
 {
     private readonly IUserManagementService _userManagementService;

@@ -1,0 +1,793 @@
+using Hotel.Common;
+using Hotel.Data.Repositories;
+using Hotel.Infrastructure;
+using Hotel.Models.Entities;
+using Hotel.Models.ViewModels.MenuItems;
+using Microsoft.Extensions.Caching.Memory;
+
+namespace Hotel.Services;
+
+public sealed class MenuItemService : IMenuItemService
+{
+    private const string CacheVersionKey = "MenuItemService:CacheVersion";
+
+    private static readonly IReadOnlyList<MenuIconPreset> DefaultIconPresets =
+    [
+        new("dashboard", "Tổng quan", "M4 5.5h7v6H4zM13 5.5h7v3h-7zM13 11.5h7v7h-7zM4 14.5h7v4H4z"),
+        new("bed", "Phòng / Giường", "M4 20V6.5A1.5 1.5 0 0 1 5.5 5H12v15M12 9h6.5A1.5 1.5 0 0 1 20 10.5V20M3 20h18M7.5 9H9M7.5 13H9M15 13h1.5M15 16.5h1.5"),
+        new("tag", "Loại phòng / Giá", "M11 4H5a1 1 0 0 0-1 1v6l9 9a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8zM7.5 8.5h.01"),
+        new("bell", "Dịch vụ", "M3 17h18M5 17a7 7 0 0 1 14 0M12 6V4M10.5 4h3M5 20h14"),
+        new("guest", "Khách hàng", "M4 5.5h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM9 8.5a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6ZM6.5 15.5a3 3 0 0 1 5 0M15 9h4M15 13h4"),
+        new("calendar", "Đặt phòng / Lịch", "M4 6.5h16a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM8 4v4M16 4v4M7.5 13l2.5 2.5L16 10"),
+        new("key", "Lưu trú / Chìa khóa", "M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"),
+        new("receipt", "Phiếu / Biên lai", "M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1ZM9 8h6M9 12h6M9 16h3"),
+        new("wallet", "Thu ngân / Ví", "M3 8.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M16 14h2"),
+        new("warning", "Cảnh báo", "M12 4l9 16H3zM12 10v4M12 17h.01"),
+        new("sparkles", "Vệ sinh", "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"),
+        new("shield", "Phân quyền / Bảo mật", "M12 3l8 3v5.5c0 4.4-3.2 8.2-8 9.5-4.8-1.3-8-5.1-8-9.5V6zM9 12l2 2 4-4"),
+        new("log", "Nhật ký", "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM8 8h8M8 12h8M8 16h5"),
+        new("chart", "Báo cáo", "M4 20V10M10 20V4M16 20v-7M22 20H2"),
+        new("printer", "Máy in", "M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z"),
+        new("template", "Biểu mẫu in", "M6 3h9l4 4v14H6zM15 3v4h4M9 11h6M9 15h6M9 19h4"),
+        new("book", "Hướng dẫn", "M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22zM4 19.5A2.5 2.5 0 0 1 6.5 17H20"),
+        new("lock", "Mật khẩu", "M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3")
+    ];
+
+    private static readonly HashSet<string> PublicAuthenticatedPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/",
+        "/home",
+        "/home/index",
+        "/home/checkmenuurlpermission",
+        "/home/privacy",
+        "/home/error",
+        "/huongdan",
+        "/account/login",
+        "/account/logout",
+        "/account/accessdenied",
+        "/account/changepassword",
+        "/error"
+    };
+
+    private static readonly Dictionary<string, string> ActionPrefixAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["/canhbao/baobatthuong"] = "/canhbao/vesinh",
+        ["/canhbao/themdichvu"] = "/canhbao/vesinh",
+        ["/phong/save"] = "/phong/quanly",
+        ["/phong/delete"] = "/phong/quanly"
+    };
+
+    private static readonly HashSet<string> ProtectedAdminPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/menusetting",
+        "/adminusers"
+    };
+
+    private readonly IMenuItemRepository _menuItems;
+    private readonly IUserAccountRepository _userAccounts;
+    private readonly CurrentUserRoleCache _roleCache;
+    private readonly RoleScopeResolver _roleScopeResolver;
+    private readonly TransactionHelper _transactionHelper;
+    private readonly IMemoryCache _memoryCache;
+
+    public MenuItemService(
+        IMenuItemRepository menuItems,
+        IUserAccountRepository userAccounts,
+        CurrentUserRoleCache roleCache,
+        RoleScopeResolver roleScopeResolver,
+        TransactionHelper transactionHelper,
+        IMemoryCache memoryCache)
+    {
+        _menuItems = menuItems;
+        _userAccounts = userAccounts;
+        _roleCache = roleCache;
+        _roleScopeResolver = roleScopeResolver;
+        _transactionHelper = transactionHelper;
+        _memoryCache = memoryCache;
+    }
+
+    public async Task<IReadOnlyList<SidebarMenuNodeViewModel>> GetSidebarTreeAsync(
+        string currentUser,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(currentUser))
+        {
+            return [];
+        }
+
+        var items = await GetCachedUserMenusAsync(currentUser, cancellationToken);
+        return BuildMenuTree(items);
+    }
+
+    public async Task<Result<MenuSettingIndexViewModel>> GetSettingWorkspaceAsync(
+        string currentUser,
+        string? tuKhoa,
+        int? groupFilter,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result<MenuSettingIndexViewModel>.Fail(403, "Chỉ Admin mới được phép truy cập cấu hình menu động.");
+        }
+
+        var allItems = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
+        var roles = await _userAccounts.GetListRoleAsync(cancellationToken: cancellationToken);
+
+        var parentGroups = allItems
+            .Where(x => x.ParentMenuItemId is null && (x.ServiceLevel ?? 1) == 1)
+            .OrderBy(x => x.DisplaySequence ?? short.MaxValue)
+            .ThenBy(x => x.MenuItemName)
+            .ToList();
+
+        IEnumerable<MenuItem> filtered = allItems;
+        if (groupFilter.HasValue)
+        {
+            filtered = filtered.Where(x =>
+                x.ParentMenuItemId == groupFilter.Value
+                || (x.ParentMenuItemId is null && x.ServiceType == groupFilter.Value));
+        }
+
+        if (!string.IsNullOrWhiteSpace(tuKhoa))
+        {
+            var kw = tuKhoa.Trim();
+            filtered = filtered.Where(x =>
+                (!string.IsNullOrWhiteSpace(x.MenuItemName) && x.MenuItemName.Contains(kw, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrWhiteSpace(x.Url) && x.Url.Contains(kw, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrWhiteSpace(x.ControllerName) && x.ControllerName.Contains(kw, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        var orderedItems = OrderHierarchyForTable(filtered.ToList());
+
+        var activeRoles = roles
+            .Where(r => (r.Status is null || r.Status == UserAccountStatuses.Active) && !string.IsNullOrWhiteSpace(r.RoleName))
+            .OrderBy(r => Roles.GetSortOrder(r.RoleName))
+            .ThenBy(r => r.RoleName, StringComparer.OrdinalIgnoreCase)
+            .Select(r => new SelectOptionItem(r.RoleName!, Roles.GetDisplayName(r.RoleName)))
+            .ToList();
+
+        var nextSeq = allItems.Count == 0
+            ? (short)10
+            : (short)(allItems.Max(x => x.DisplaySequence ?? 0) + 1);
+
+        var vm = new MenuSettingIndexViewModel
+        {
+            Items = orderedItems,
+            ParentGroups = parentGroups,
+            AvailableRoles = activeRoles,
+            IconPresets = DefaultIconPresets,
+            TuKhoa = tuKhoa?.Trim(),
+            GroupFilter = groupFilter,
+            TotalGroupCount = parentGroups.Count,
+            TotalLeafCount = allItems.Count(x => x.ParentMenuItemId.HasValue || !string.IsNullOrWhiteSpace(x.Url)),
+            CreateForm = new MenuItemSaveViewModel
+            {
+                DisplaySequence = nextSeq,
+                ServiceLevel = 2,
+                SelectedRoles = [Roles.Admin]
+            }
+        };
+
+        return Result<MenuSettingIndexViewModel>.Ok(vm);
+    }
+
+    public async Task<Result> SaveAsync(
+        string currentUser,
+        MenuItemSaveViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result.Fail(403, "Chỉ Admin mới được phép chỉnh sửa menu động.");
+        }
+
+        if (model is null || string.IsNullOrWhiteSpace(model.MenuItemName))
+        {
+            return Result.Fail(400, "Vui lòng nhập tên menu.");
+        }
+
+        var normalizedUrl = NormalizeNullablePath(model.Url);
+        var normalizedRoles = NormalizeRoles(model.SelectedRoles, model.UserRole, normalizedUrl);
+        var iconSvg = ResolveSvgPath(model.Icon, model.SvgPath);
+
+        var isCreate = model.MenuId is null || model.MenuId == Guid.Empty;
+        if (isCreate)
+        {
+            return await CreateMenuAsync(currentUser, model, normalizedUrl, normalizedRoles, iconSvg, cancellationToken);
+        }
+
+        return await UpdateMenuAsync(currentUser, model, normalizedUrl, normalizedRoles, iconSvg, cancellationToken);
+    }
+
+    public async Task<Result> PatchRolesAsync(
+        string currentUser,
+        Guid menuId,
+        IReadOnlyCollection<string>? selectedRoles,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result.Fail(403, "Chỉ Admin mới được phép phân quyền menu.");
+        }
+
+        if (menuId == Guid.Empty)
+        {
+            return Result.Fail(400, "Mã menu không hợp lệ.");
+        }
+
+        var existing = await _menuItems.GetItemMenuItemAsync(menuId, cancellationToken: cancellationToken);
+        if (existing is null)
+        {
+            return Result.Fail(404, "Không tìm thấy menu cần phân quyền.");
+        }
+
+        var normalizedRoles = NormalizeRoles(selectedRoles, null, NormalizeNullablePath(existing.Url));
+        var patchRes = await _menuItems.PatchItemMenuItemAsync(
+            menuId,
+            "UserRole",
+            normalizedRoles,
+            currentUser,
+            cancellationToken: cancellationToken);
+
+        if (patchRes.Success)
+        {
+            BumpCache();
+        }
+
+        return patchRes;
+    }
+
+    public async Task<Result> DeleteAsync(
+        string currentUser,
+        Guid menuId,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result.Fail(403, "Chỉ Admin mới được phép xóa menu.");
+        }
+
+        if (menuId == Guid.Empty)
+        {
+            return Result.Fail(400, "Mã menu không hợp lệ.");
+        }
+
+        var allItems = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
+        var existing = allItems.FirstOrDefault(x => x.MenuId == menuId);
+        if (existing is null)
+        {
+            return Result.Fail(404, "Không tìm thấy menu cần xóa.");
+        }
+
+        var url = NormalizeNullablePath(existing.Url);
+        if (url is not null && ProtectedAdminPaths.Contains(url))
+        {
+            return Result.Fail(422, "Không thể xóa menu quản trị hệ thống cốt lõi.");
+        }
+
+        if (existing.ParentMenuItemId is null
+            && existing.ServiceType.HasValue
+            && allItems.Any(x => x.MenuId != menuId && x.ParentMenuItemId == existing.ServiceType.Value))
+        {
+            return Result.Fail(422, "Menu nhóm đang có mục con, vui lòng xóa hoặc chuyển mục con trước.");
+        }
+
+        var deleteRes = await _menuItems.DeleteItemMenuItemAsync(menuId, currentUser, cancellationToken: cancellationToken);
+        if (deleteRes.Success)
+        {
+            BumpCache();
+        }
+
+        return deleteRes;
+    }
+
+    public async Task<bool> CheckMenuUrlPermissionAsync(
+        string url,
+        string currentUser,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(currentUser))
+        {
+            return false;
+        }
+
+        var normalizedPath = NormalizePath(url);
+        if (PublicAuthenticatedPaths.Contains(normalizedPath))
+        {
+            return true;
+        }
+
+        if (ActionPrefixAliases.TryGetValue(normalizedPath, out var aliasPath))
+        {
+            normalizedPath = aliasPath;
+        }
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        if (roles.Any(r =>
+                string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(r, "Administrator", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        var allMenus = await GetCachedAllMenusAsync(cancellationToken);
+        var matchedUrl = FindLongestPrefixMenuUrl(normalizedPath, allMenus);
+        if (matchedUrl is null)
+        {
+            return true;
+        }
+
+        var userMenus = await GetCachedUserMenusAsync(currentUser, cancellationToken);
+        return userMenus.Any(m =>
+            GetMenuMatchPaths(m).Contains(matchedUrl, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private async Task<Result> CreateMenuAsync(
+        string currentUser,
+        MenuItemSaveViewModel model,
+        string? normalizedUrl,
+        string? normalizedRoles,
+        string? iconSvg,
+        CancellationToken cancellationToken)
+    {
+        var allItems = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
+        var parentId = model.ParentMenuItemId is > 0 ? model.ParentMenuItemId : null;
+        var level = parentId.HasValue ? 2 : 1;
+        var serviceType = parentId.HasValue
+            ? parentId.Value
+            : (model.ServiceType is > 0
+                ? model.ServiceType.Value
+                : (allItems.Where(x => x.ServiceType.HasValue).Select(x => x.ServiceType!.Value).DefaultIfEmpty(0).Max() + 1));
+
+        if (allItems.Any(x =>
+                string.Equals(x.MenuItemName?.Trim(), model.MenuItemName.Trim(), StringComparison.OrdinalIgnoreCase)
+                && (x.ParentMenuItemId ?? -1) == (parentId ?? -1)))
+        {
+            return Result.Fail(409, "Tên menu đã tồn tại trong cùng nhóm.");
+        }
+
+        var entity = new MenuItem
+        {
+            MenuItemName = model.MenuItemName.Trim(),
+            Description = NullIfBlank(model.Description),
+            Url = normalizedUrl,
+            ControllerName = NullIfBlank(model.ControllerName),
+            ActionName = NullIfBlank(model.ActionName),
+            DisplaySequence = model.DisplaySequence,
+            ParentMenuItemId = parentId,
+            SvgPath = iconSvg,
+            Icon = NullIfBlank(model.Icon),
+            UserRole = normalizedRoles,
+            ServiceType = serviceType,
+            ServiceLevel = level,
+            CurrentUser = currentUser
+        };
+
+        var createRes = await _menuItems.CreateItemMenuItemAsync(entity, cancellationToken: cancellationToken);
+        if (createRes.Success)
+        {
+            BumpCache();
+        }
+
+        return createRes;
+    }
+
+    private async Task<Result> UpdateMenuAsync(
+        string currentUser,
+        MenuItemSaveViewModel model,
+        string? normalizedUrl,
+        string? normalizedRoles,
+        string? iconSvg,
+        CancellationToken cancellationToken)
+    {
+        var menuId = model.MenuId!.Value;
+        var allItems = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
+        var existing = allItems.FirstOrDefault(x => x.MenuId == menuId);
+        if (existing is null)
+        {
+            return Result.Fail(404, "Không tìm thấy menu cần cập nhật.");
+        }
+
+        var parentId = model.ParentMenuItemId is > 0 ? model.ParentMenuItemId : null;
+        if (existing.ParentMenuItemId is null && existing.ServiceType.HasValue && parentId.HasValue)
+        {
+            if (parentId.Value == existing.ServiceType.Value)
+            {
+                return Result.Fail(422, "Nhóm menu không thể chọn chính mình làm nhóm cha.");
+            }
+
+            if (allItems.Any(x => x.MenuId != menuId && x.ParentMenuItemId == existing.ServiceType.Value))
+            {
+                return Result.Fail(422, "Nhóm menu này đang có mục con nên không thể chuyển thành mục con của nhóm khác.");
+            }
+        }
+
+        if (allItems.Any(x =>
+                x.MenuId != menuId
+                && string.Equals(x.MenuItemName?.Trim(), model.MenuItemName.Trim(), StringComparison.OrdinalIgnoreCase)
+                && (x.ParentMenuItemId ?? -1) == (parentId ?? -1)))
+        {
+            return Result.Fail(409, "Tên menu đã tồn tại trong cùng nhóm.");
+        }
+
+        var level = parentId.HasValue ? 2 : 1;
+        int? serviceType;
+        if (parentId.HasValue)
+        {
+            serviceType = parentId.Value;
+        }
+        else if (existing.ParentMenuItemId.HasValue)
+        {
+            // Thăng cấp mục con thành nhóm cấp 1: cấp ServiceType mới để tránh trùng với nhóm cha cũ.
+            serviceType = allItems.Where(x => x.ServiceType.HasValue).Select(x => x.ServiceType!.Value).DefaultIfEmpty(0).Max() + 1;
+        }
+        else
+        {
+            serviceType = existing.ServiceType ?? (model.ServiceType is > 0 ? model.ServiceType : null);
+        }
+
+        var entity = new MenuItem
+        {
+            MenuId = menuId,
+            MenuItemName = model.MenuItemName.Trim(),
+            Description = NullIfBlank(model.Description),
+            Url = normalizedUrl,
+            ControllerName = NullIfBlank(model.ControllerName),
+            ActionName = NullIfBlank(model.ActionName),
+            DisplaySequence = model.DisplaySequence,
+            ParentMenuItemId = parentId,
+            SvgPath = iconSvg,
+            Icon = NullIfBlank(model.Icon),
+            UserRole = normalizedRoles,
+            ServiceType = serviceType,
+            ServiceLevel = level,
+            CurrentUser = currentUser
+        };
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+        try
+        {
+            var updRes = await _menuItems.UpdateItemMenuItemAsync(entity, tx.Transaction, tx.Connection, cancellationToken);
+            if (!updRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return updRes;
+            }
+
+            // UpdateItemMenuItem dùng COALESCE nên các trường bị xóa trắng cần Patch về NULL.
+            var fieldsToClear = new (string Column, bool ShouldClear)[]
+            {
+                ("Description", entity.Description is null && !string.IsNullOrEmpty(existing.Description)),
+                ("Url", entity.Url is null && !string.IsNullOrEmpty(existing.Url)),
+                ("ControllerName", entity.ControllerName is null && !string.IsNullOrEmpty(existing.ControllerName)),
+                ("ActionName", entity.ActionName is null && !string.IsNullOrEmpty(existing.ActionName)),
+                ("ParentMenuItemId", entity.ParentMenuItemId is null && existing.ParentMenuItemId.HasValue),
+                ("SvgPath", entity.SvgPath is null && !string.IsNullOrEmpty(existing.SvgPath)),
+                ("Icon", entity.Icon is null && !string.IsNullOrEmpty(existing.Icon)),
+                ("UserRole", entity.UserRole is null && !string.IsNullOrEmpty(existing.UserRole))
+            };
+
+            foreach (var (column, shouldClear) in fieldsToClear)
+            {
+                if (!shouldClear) continue;
+
+                var patchRes = await _menuItems.PatchItemMenuItemAsync(
+                    menuId,
+                    column,
+                    null,
+                    currentUser,
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+
+                if (!patchRes.Success)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return patchRes;
+                }
+            }
+
+            await tx.CommitAsync(cancellationToken);
+            BumpCache();
+            return updRes;
+        }
+        catch
+        {
+            await tx.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    private async Task<IReadOnlyList<MenuItem>> GetCachedAllMenusAsync(CancellationToken cancellationToken)
+    {
+        var version = GetCacheVersion();
+        var cacheKey = $"MenuItemService:All:{version}";
+
+        if (_memoryCache.TryGetValue(cacheKey, out IReadOnlyList<MenuItem>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var items = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
+        _memoryCache.Set(cacheKey, items, TimeSpan.FromMinutes(10));
+        return items;
+    }
+
+    private async Task<IReadOnlyList<MenuItem>> GetCachedUserMenusAsync(
+        string currentUser,
+        CancellationToken cancellationToken)
+    {
+        var version = GetCacheVersion();
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        var rolesKey = string.Join(",", roles.OrderBy(r => r, StringComparer.OrdinalIgnoreCase));
+        var cacheKey = $"MenuItemService:User:{version}:{currentUser.Trim().ToLowerInvariant()}:{rolesKey}";
+
+        if (_memoryCache.TryGetValue(cacheKey, out IReadOnlyList<MenuItem>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var items = await _menuItems.GetListMenuItemAsync(currentUser, cancellationToken: cancellationToken);
+        _memoryCache.Set(cacheKey, items, TimeSpan.FromMinutes(5));
+        return items;
+    }
+
+    private long GetCacheVersion() =>
+        _memoryCache.TryGetValue(CacheVersionKey, out long version) ? version : 0;
+
+    private void BumpCache()
+    {
+        var next = DateTime.UtcNow.Ticks;
+        _memoryCache.Set(CacheVersionKey, next);
+    }
+
+    private async Task<bool> IsAdminAsync(string currentUser, CancellationToken cancellationToken)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All) return false;
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        return roles.Any(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static IReadOnlyList<SidebarMenuNodeViewModel> BuildMenuTree(IReadOnlyList<MenuItem> items)
+    {
+        var ordered = items
+            .OrderBy(x => x.DisplaySequence ?? short.MaxValue)
+            .ThenBy(x => x.MenuItemName)
+            .ToList();
+
+        var groups = ordered
+            .Where(x => x.ParentMenuItemId is null)
+            .ToList();
+
+        var childrenByParent = ordered
+            .Where(x => x.ParentMenuItemId.HasValue)
+            .GroupBy(x => x.ParentMenuItemId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var result = new List<SidebarMenuNodeViewModel>();
+        foreach (var group in groups)
+        {
+            var rawChildren = group.ServiceType.HasValue && childrenByParent.TryGetValue(group.ServiceType.Value, out var list)
+                ? list
+                : [];
+
+            var childNodes = rawChildren.Select(MapNode).ToList();
+            var hasDirectUrl = !string.IsNullOrWhiteSpace(group.Url) || !string.IsNullOrWhiteSpace(group.ControllerName);
+            if (!hasDirectUrl && childNodes.Count == 0)
+            {
+                continue;
+            }
+
+            result.Add(new SidebarMenuNodeViewModel
+            {
+                MenuId = group.MenuId ?? Guid.Empty,
+                MenuItemName = group.MenuItemName ?? string.Empty,
+                Url = group.Url,
+                ControllerName = group.ControllerName,
+                ActionName = group.ActionName,
+                DisplaySequence = group.DisplaySequence ?? 0,
+                ParentMenuItemId = group.ParentMenuItemId,
+                ServiceType = group.ServiceType,
+                ServiceLevel = group.ServiceLevel ?? 1,
+                SvgPath = group.SvgPath,
+                Icon = group.Icon,
+                BadgeText = ResolveBadgeText(group),
+                Children = childNodes
+            });
+        }
+
+        return result;
+    }
+
+    private static SidebarMenuNodeViewModel MapNode(MenuItem item) => new()
+    {
+        MenuId = item.MenuId ?? Guid.Empty,
+        MenuItemName = item.MenuItemName ?? string.Empty,
+        Url = item.Url,
+        ControllerName = item.ControllerName,
+        ActionName = item.ActionName,
+        DisplaySequence = item.DisplaySequence ?? 0,
+        ParentMenuItemId = item.ParentMenuItemId,
+        ServiceType = item.ServiceType,
+        ServiceLevel = item.ServiceLevel ?? 2,
+        SvgPath = item.SvgPath,
+        Icon = item.Icon,
+        BadgeText = ResolveBadgeText(item)
+    };
+
+    private static string? ResolveBadgeText(MenuItem item)
+    {
+        if (string.Equals(item.ControllerName, "HuongDan", StringComparison.OrdinalIgnoreCase))
+            return "Sổ tay";
+
+        if (string.Equals(item.ControllerName, "MauIn", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(item.ControllerName, "MenuSetting", StringComparison.OrdinalIgnoreCase))
+            return "Admin";
+
+        return null;
+    }
+
+    private static IReadOnlyList<MenuItem> OrderHierarchyForTable(IReadOnlyList<MenuItem> items)
+    {
+        var groups = items
+            .Where(x => x.ParentMenuItemId is null)
+            .OrderBy(x => x.DisplaySequence ?? short.MaxValue)
+            .ThenBy(x => x.MenuItemName)
+            .ToList();
+
+        var childrenByParent = items
+            .Where(x => x.ParentMenuItemId.HasValue)
+            .OrderBy(x => x.DisplaySequence ?? short.MaxValue)
+            .ThenBy(x => x.MenuItemName)
+            .GroupBy(x => x.ParentMenuItemId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var ordered = new List<MenuItem>(items.Count);
+        var seen = new HashSet<Guid>();
+
+        foreach (var group in groups)
+        {
+            ordered.Add(group);
+            if (group.MenuId.HasValue) seen.Add(group.MenuId.Value);
+
+            if (group.ServiceType.HasValue && childrenByParent.TryGetValue(group.ServiceType.Value, out var children))
+            {
+                foreach (var child in children)
+                {
+                    ordered.Add(child);
+                    if (child.MenuId.HasValue) seen.Add(child.MenuId.Value);
+                }
+            }
+        }
+
+        foreach (var orphan in items.Where(x => !x.MenuId.HasValue || !seen.Contains(x.MenuId.Value)))
+        {
+            ordered.Add(orphan);
+        }
+
+        return ordered;
+    }
+
+    private static IEnumerable<string> GetMenuMatchPaths(MenuItem menu)
+    {
+        if (!string.IsNullOrWhiteSpace(menu.Url))
+        {
+            var normalized = NormalizePath(menu.Url);
+            if (normalized != "/")
+            {
+                yield return normalized;
+
+                if (normalized.EndsWith("/index", StringComparison.Ordinal) && normalized.Length > "/index".Length)
+                {
+                    yield return normalized[..^"/index".Length];
+                }
+            }
+            yield break;
+        }
+
+        if (!string.IsNullOrWhiteSpace(menu.ControllerName))
+        {
+            var ctrl = menu.ControllerName.Trim().ToLowerInvariant();
+            var act = string.IsNullOrWhiteSpace(menu.ActionName) ? "index" : menu.ActionName.Trim().ToLowerInvariant();
+            if (act == "index")
+            {
+                yield return $"/{ctrl}";
+                yield return $"/{ctrl}/index";
+            }
+            else
+            {
+                yield return $"/{ctrl}/{act}";
+            }
+        }
+    }
+
+    private static string? FindLongestPrefixMenuUrl(string normalizedRequestPath, IReadOnlyList<MenuItem> allMenus)
+    {
+        string? bestMatch = null;
+        foreach (var menu in allMenus)
+        {
+            foreach (var candidate in GetMenuMatchPaths(menu))
+            {
+                var isMatch = string.Equals(normalizedRequestPath, candidate, StringComparison.OrdinalIgnoreCase)
+                    || normalizedRequestPath.StartsWith(candidate + "/", StringComparison.OrdinalIgnoreCase);
+
+                if (isMatch && (bestMatch is null || candidate.Length > bestMatch.Length))
+                {
+                    bestMatch = candidate;
+                }
+            }
+        }
+
+        return bestMatch;
+    }
+
+    private static string? NormalizeRoles(
+        IReadOnlyCollection<string>? selectedRoles,
+        string? fallbackUserRole,
+        string? normalizedUrl)
+    {
+        IEnumerable<string> raw = selectedRoles is { Count: > 0 }
+            ? selectedRoles
+            : (fallbackUserRole ?? string.Empty).Split([',', ';', '|'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+        var cleaned = raw
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .Select(r => r.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Chống tự khóa: các menu quản trị cốt lõi luôn giữ quyền Admin.
+        if (normalizedUrl is not null
+            && ProtectedAdminPaths.Contains(normalizedUrl)
+            && !cleaned.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        {
+            cleaned.Insert(0, Roles.Admin);
+        }
+
+        return cleaned.Count == 0 ? null : string.Join(",", cleaned);
+    }
+
+    private static string? ResolveSvgPath(string? iconKey, string? customSvgPath)
+    {
+        if (!string.IsNullOrWhiteSpace(customSvgPath))
+        {
+            return customSvgPath.Trim();
+        }
+
+        if (string.IsNullOrWhiteSpace(iconKey))
+        {
+            return null;
+        }
+
+        return DefaultIconPresets
+            .FirstOrDefault(p => string.Equals(p.Key, iconKey.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?.SvgPath;
+    }
+
+    private static string? NormalizeNullablePath(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        return NormalizePath(url);
+    }
+
+    private static string NormalizePath(string url)
+    {
+        var path = url.Trim();
+        var qIdx = path.IndexOf('?');
+        if (qIdx >= 0) path = path[..qIdx];
+
+        if (Uri.TryCreate(path, UriKind.Absolute, out var uri))
+        {
+            path = uri.AbsolutePath;
+        }
+
+        if (!path.StartsWith('/')) path = "/" + path;
+        if (path.Length > 1) path = path.TrimEnd('/');
+
+        return path.ToLowerInvariant();
+    }
+
+    private static string? NullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

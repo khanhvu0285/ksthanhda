@@ -181,7 +181,7 @@ public sealed class LuuTruService : ILuuTruService
         var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
         if (scope != DataScope.All)
         {
-            return Result<LuuTruNhanPhongViewModel>.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép thực hiện Nhận phòng (Check-in).");
+            return Result<LuuTruNhanPhongViewModel>.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép thực hiện nhận phòng.");
         }
 
         if (phongId == Guid.Empty)
@@ -270,7 +270,7 @@ public sealed class LuuTruService : ILuuTruService
         var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
         if (scope != DataScope.All)
         {
-            return Result<Guid>.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép thực hiện Nhận phòng (Check-in).");
+            return Result<Guid>.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép thực hiện nhận phòng.");
         }
 
         if (model.PhongId == Guid.Empty)
@@ -310,14 +310,14 @@ public sealed class LuuTruService : ILuuTruService
             or (int)TrangThaiPhongEnum.DaDat))
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái {EnumExtensions.GetTrangThaiPhongDescription(phong.TrangThaiPhong)}, chưa sẵn sàng để Check-in.");
+            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái {EnumExtensions.GetTrangThaiPhongDescription(phong.TrangThaiPhong)}, chưa sẵn sàng để nhận phòng.");
         }
 
         if (phong.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat
             && (!model.DatPhongId.HasValue || model.DatPhongId.Value == Guid.Empty))
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt, vui lòng Check-in từ mục Đặt phòng hoặc hủy phiếu đặt trước.");
+            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt, vui lòng nhận phòng từ mục Đặt phòng hoặc hủy phiếu đặt trước.");
         }
 
         var khachHangId = model.KhachHangId ?? Guid.Empty;
@@ -464,10 +464,13 @@ public sealed class LuuTruService : ILuuTruService
 
         var totalGuests = Math.Max(model.SoNguoiO, 1 + coGuestIds.Count);
         var maxGuests = loaiPhong?.SoKhachToiDa is > 0 ? loaiPhong.SoKhachToiDa.Value : 2;
-        if (totalGuests > maxGuests)
+        if (totalGuests > maxGuests && !model.XacNhanVuotSucChua)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, $"Loại phòng '{loaiPhong?.TenLoaiPhong ?? "tiêu chuẩn"}' chỉ cho phép tối đa {maxGuests} khách/phòng (đang nhập {totalGuests} khách).");
+            return Result<Guid>.Fail(
+                400,
+                $"Loại phòng '{loaiPhong?.TenLoaiPhong ?? "tiêu chuẩn"}' chỉ cho phép tối đa {maxGuests} khách/phòng (đang nhập {totalGuests} khách).",
+                ["OVER_CAPACITY"]);
         }
 
         var nowLocal = DateTime.Now;
@@ -769,11 +772,12 @@ public sealed class LuuTruService : ILuuTruService
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
 
         var luuTru = await _luuTrus.GetItemLuuTruAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
-        if (luuTru is null || luuTru.PhongId is null)
+        if (luuTru is null || luuTru.LuuTruId is null || luuTru.PhongId is null)
         {
             await tx.RollbackAsync(cancellationToken);
             return Result.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
         }
+        var luuTruId = luuTru.LuuTruId.Value;
 
         if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
         {
@@ -805,10 +809,13 @@ public sealed class LuuTruService : ILuuTruService
         var maxGuestsDest = loaiMoi?.SoKhachToiDa is > 0 ? loaiMoi.SoKhachToiDa.Value : 2;
         var currentStayGuests = await _luuTrus.GetListLuuTruKhachAsync(luuTru.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
         var guestCount = Math.Max(luuTru.SoNguoiO ?? 1, currentStayGuests.Count);
-        if (guestCount > maxGuestsDest)
+        if (guestCount > maxGuestsDest && !model.XacNhanVuotSucChua)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result.Fail(400, $"Phòng đích P.{denPhong.SoPhong} ({loaiMoi?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuestsDest} khách (lượt lưu trú hiện có {guestCount} khách).");
+            return Result.Fail(
+                400,
+                $"Phòng đích P.{denPhong.SoPhong} ({loaiMoi?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuestsDest} khách (lượt lưu trú hiện có {guestCount} khách).",
+                ["OVER_CAPACITY"]);
         }
 
         var newPrice = luuTru.DonGiaApDung ?? 0m;
@@ -825,7 +832,7 @@ public sealed class LuuTruService : ILuuTruService
         // Đổi phòng sang đơn giá khác: chốt dòng tiền phòng cũ và tạo dòng mới.
         if (Math.Abs((luuTru.DonGiaApDung ?? 0m) - newPrice) >= 0.5m)
         {
-            var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(luuTru.LuuTruId!.Value, tx.Transaction, tx.Connection, cancellationToken);
+            var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(luuTruId, tx.Transaction, tx.Connection, cancellationToken);
             if (phieu?.PhieuTinhTienId is Guid phieuTinhTienId)
             {
                 var chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieuTinhTienId, tx.Transaction, tx.Connection, cancellationToken);
@@ -1027,17 +1034,18 @@ public sealed class LuuTruService : ILuuTruService
         var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
         if (scope != DataScope.All)
         {
-            return Result.Fail(403, "Bạn không có quyền trả phòng (Check-out).");
+            return Result.Fail(403, "Bạn không có quyền trả phòng.");
         }
 
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
 
         var luuTru = await _luuTrus.GetItemLuuTruAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
-        if (luuTru is null || luuTru.PhongId is null)
+        if (luuTru is null || luuTru.LuuTruId is null || luuTru.PhongId is null)
         {
             await tx.RollbackAsync(cancellationToken);
             return Result.Fail(404, "Không tìm thấy hồ sơ lưu trú.");
         }
+        var luuTruId = luuTru.LuuTruId.Value;
 
         if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
         {
@@ -1045,16 +1053,17 @@ public sealed class LuuTruService : ILuuTruService
             return Result.Fail(400, "Hồ sơ lưu trú này đã trả phòng hoặc đã hủy.");
         }
 
-        var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(luuTru.LuuTruId!.Value, tx.Transaction, tx.Connection, cancellationToken);
+        var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(luuTruId, tx.Transaction, tx.Connection, cancellationToken);
         if (phieu is null || phieu.PhieuTinhTienId is null)
         {
             await tx.RollbackAsync(cancellationToken);
             return Result.Fail(404, "Không tìm thấy phiếu tính tiền của lượt lưu trú này.");
         }
+        var phieuId = phieu.PhieuTinhTienId.Value;
 
         // Chốt lại SL tiền phòng theo thời gian lưu trú thực tế tại thời điểm trả phòng.
         var giaPhuThuQuaGio = await _roomCharges.ResolveOvertimeRateAsync(luuTru.PhongId, tx.Transaction, tx.Connection, cancellationToken);
-        var chiTietTruoc = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        var chiTietTruoc = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieuId, tx.Transaction, tx.Connection, cancellationToken);
         await _roomCharges.SyncAsync(
             phieu,
             luuTru,
@@ -1066,7 +1075,7 @@ public sealed class LuuTruService : ILuuTruService
             endOverride: DateTime.Now,
             giaPhuThuQuaGio: giaPhuThuQuaGio);
 
-        phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, tx.Transaction, tx.Connection, cancellationToken) ?? phieu;
+        phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieuId, tx.Transaction, tx.Connection, cancellationToken) ?? phieu;
 
         var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
 
@@ -1075,7 +1084,7 @@ public sealed class LuuTruService : ILuuTruService
             var surchargeRes = await _phieuTinhTiens.CreateItemChiTietPhieuTinhTienAsync(
                 new ChiTietPhieuTinhTien
                 {
-                    PhieuTinhTienId = phieu.PhieuTinhTienId.Value,
+                    PhieuTinhTienId = phieuId,
                     LoaiDong = (int)LoaiDongPhieuTinhTienEnum.PhuThuQuaGio,
                     DienGiai = "Phụ thu quá giờ trả phòng",
                     SoLuong = 1m,
@@ -1111,13 +1120,13 @@ public sealed class LuuTruService : ILuuTruService
             else if (model.PhuongThucThanhToan == (int)PhuongThucThanhToanEnum.TienMat)
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result.Fail(400, "Thu tiền mặt khi Check-out yêu cầu bạn phải mở Ca thu ngân trước.");
+                return Result.Fail(400, "Thu tiền mặt khi trả phòng yêu cầu bạn phải mở Ca thu ngân trước.");
             }
 
             var payRes = await _phieuTinhTiens.CreateItemThanhToanAsync(
                 new ThanhToan
                 {
-                    PhieuTinhTienId = phieu.PhieuTinhTienId.Value,
+                    PhieuTinhTienId = phieuId,
                     CaThuNganId = openCaId,
                     LoaiGiaoDich = (int)LoaiGiaoDichEnum.ThuTien,
                     PhuongThuc = Enum.IsDefined(typeof(PhuongThucThanhToanEnum), model.PhuongThucThanhToan) ? model.PhuongThucThanhToan : 1,
@@ -1137,14 +1146,14 @@ public sealed class LuuTruService : ILuuTruService
             }
         }
 
-        var refreshedPhieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        var refreshedPhieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieuId, tx.Transaction, tx.Connection, cancellationToken);
         if (refreshedPhieu is not null && refreshedPhieu.ConNo > 0m)
         {
             var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-            if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+            if (!Roles.IsSupervisorOrAdmin(roles))
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result.Fail(403, $"Phòng vẫn còn công nợ {refreshedPhieu.ConNo:#,##0}đ chưa thanh toán đủ. Chỉ Quản trị viên (Admin) mới được phép trả phòng ghi nợ.");
+                return Result.Fail(403, $"Phòng vẫn còn công nợ {refreshedPhieu.ConNo:#,##0}đ chưa thanh toán đủ. Chỉ Admin hoặc Trưởng bộ phận mới được phép trả phòng ghi nợ.");
             }
         }
 
@@ -1153,7 +1162,7 @@ public sealed class LuuTruService : ILuuTruService
         await _phieuTinhTiens.UpdateItemPhieuTinhTienAsync(
             new PhieuTinhTien
             {
-                PhieuTinhTienId = phieu.PhieuTinhTienId.Value,
+                PhieuTinhTienId = phieuId,
                 TrangThai = isSettled ? (int)TrangThaiPhieuTinhTienEnum.DaQuyetToan : (int)TrangThaiPhieuTinhTienEnum.DangMo,
                 GhiChu = model.GhiChu?.Trim(),
                 CurrentUser = currentUser
@@ -1168,7 +1177,7 @@ public sealed class LuuTruService : ILuuTruService
                 ? EnumExtensions.GetPhuongThucDescription(Enum.IsDefined(typeof(PhuongThucThanhToanEnum), model.PhuongThucThanhToan) ? model.PhuongThucThanhToan : 1)
                 : "TM/CK";
             var invRes = await _hoaDonService.UpsertInTransactionAsync(
-                phieu.PhieuTinhTienId.Value,
+                phieuId,
                 model.TenDonVi,
                 model.MaSoThue,
                 model.DiaChi,
@@ -1305,7 +1314,7 @@ public sealed class LuuTruService : ILuuTruService
         if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, "Phòng đã trả (Check-out), không thể thêm khách vào phòng.");
+            return Result<Guid>.Fail(400, "Phòng đã trả, không thể thêm khách vào phòng.");
         }
 
         if (luuTru.PhongId.HasValue)
@@ -1316,10 +1325,13 @@ public sealed class LuuTruService : ILuuTruService
                 : null;
             var maxGuests = loaiPhong?.SoKhachToiDa is > 0 ? loaiPhong.SoKhachToiDa.Value : 2;
             var existingGuests = await _luuTrus.GetListLuuTruKhachAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
-            if (existingGuests.Count >= maxGuests)
+            if (existingGuests.Count >= maxGuests && !model.XacNhanVuotSucChua)
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result<Guid>.Fail(400, $"Phòng P.{phong?.SoPhong} ({loaiPhong?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuests} khách (hiện đã có {existingGuests.Count} khách).");
+                return Result<Guid>.Fail(
+                    400,
+                    $"Phòng P.{phong?.SoPhong} ({loaiPhong?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuests} khách (hiện đã có {existingGuests.Count} khách).",
+                    ["OVER_CAPACITY"]);
             }
         }
 
@@ -1507,7 +1519,7 @@ public sealed class LuuTruService : ILuuTruService
         if (luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result.Fail(400, "Phòng đã trả (Check-out), không thể đổi người đại diện.");
+            return Result.Fail(400, "Phòng đã trả, không thể đổi người đại diện.");
         }
 
         var guests = await _luuTrus.GetListLuuTruKhachAsync(model.LuuTruId, tx.Transaction, tx.Connection, cancellationToken);
@@ -1570,10 +1582,13 @@ public sealed class LuuTruService : ILuuTruService
                     ? await _loaiPhongs.GetItemLoaiPhongAsync(phong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken)
                     : null;
                 var maxGuests = loaiPhong?.SoKhachToiDa is > 0 ? loaiPhong.SoKhachToiDa.Value : 2;
-                if (guests.Count >= maxGuests)
+                if (guests.Count >= maxGuests && !model.XacNhanVuotSucChua)
                 {
                     await tx.RollbackAsync(cancellationToken);
-                    return Result.Fail(400, $"Phòng P.{phong?.SoPhong} ({loaiPhong?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuests} khách (hiện đã có {guests.Count} khách).");
+                    return Result.Fail(
+                        400,
+                        $"Phòng P.{phong?.SoPhong} ({loaiPhong?.TenLoaiPhong}) chỉ cho phép tối đa {maxGuests} khách (hiện đã có {guests.Count} khách).",
+                        ["OVER_CAPACITY"]);
                 }
             }
 

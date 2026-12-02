@@ -38,7 +38,7 @@ public sealed class DichVuService : IDichVuService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
 
         var items = await _dichVus.GetListDichVuAsync(
             tuKhoa?.Trim(),
@@ -158,6 +158,6 @@ public sealed class DichVuService : IDichVuService
         if (scope != DataScope.All) return false;
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        return roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        return Roles.IsSupervisorOrAdmin(roles);
     }
 }

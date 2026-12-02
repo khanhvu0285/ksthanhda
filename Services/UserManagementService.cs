@@ -42,10 +42,12 @@ public sealed class UserManagementService : IUserManagementService
         int pageSize,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await CanManageUsersAsync(currentUser, cancellationToken))
         {
             return Result<UserIndexViewModel>.Fail(403, "Bạn không có quyền truy cập quản lý nhân viên.");
         }
+
+        var isActorAdmin = await IsAdminAsync(currentUser, cancellationToken);
 
         var safePageIndex = pageIndex < 1 ? 1 : pageIndex;
         var safePageSize = pageSize is < 1 or > 100 ? 20 : pageSize;
@@ -110,20 +112,34 @@ public sealed class UserManagementService : IUserManagementService
 
         var activeRoles = roles
             .Where(r => (r.Status is null || r.Status == UserAccountStatuses.Active) && !string.IsNullOrWhiteSpace(r.RoleName))
+            .OrderBy(r => Roles.GetSortOrder(r.RoleName))
+            .ThenBy(r => r.RoleName, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         var roleOptions = activeRoles
             .Select(r => new SelectOptionItem(
                 r.RoleName!,
-                r.RoleName!,
+                Roles.GetDisplayName(r.RoleName),
                 string.Equals(r.RoleName, roleFilter, StringComparison.OrdinalIgnoreCase)))
             .ToList();
 
-        var createRoleOptions = activeRoles
+        var assignableRoles = isActorAdmin
+            ? activeRoles
+            : activeRoles
+                .Where(r => !string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+        var createRoleOptions = assignableRoles
             .Select(r => new SelectOptionItem(
                 r.RoleName!,
-                r.RoleName!,
+                Roles.GetDisplayName(r.RoleName),
                 string.Equals(r.RoleName, Roles.Receptionist, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        var editableRoleOptions = assignableRoles
+            .Select(r => new SelectOptionItem(
+                r.RoleName!,
+                Roles.GetDisplayName(r.RoleName)))
             .ToList();
 
         var vm = new UserIndexViewModel
@@ -138,6 +154,8 @@ public sealed class UserManagementService : IUserManagementService
             TotalAllCount = beforeStatusList.Count,
             StatusCounts = statusCounts,
             RoleOptions = roleOptions,
+            EditableRoleOptions = editableRoleOptions,
+            CanManageAdminRoles = isActorAdmin,
             CreateForm = new UserCreateViewModel
             {
                 RoleName = Roles.Receptionist,
@@ -153,14 +171,21 @@ public sealed class UserManagementService : IUserManagementService
         UserCreateViewModel model,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await CanManageUsersAsync(currentUser, cancellationToken))
         {
             return Result.Fail(403, "Bạn không có quyền tạo tài khoản.");
         }
 
-        if (model is null || string.IsNullOrWhiteSpace(model.UserName))
+        if (model is null || string.IsNullOrWhiteSpace(model.UserName) || string.IsNullOrWhiteSpace(model.RoleName))
         {
             return Result.Fail(400, "Dữ liệu tài khoản không hợp lệ.");
+        }
+
+        var targetRole = model.RoleName.Trim();
+        var isActorAdmin = await IsAdminAsync(currentUser, cancellationToken);
+        if (!isActorAdmin && string.Equals(targetRole, Roles.Admin, StringComparison.OrdinalIgnoreCase))
+        {
+            return Result.Fail(403, "Chỉ Admin mới được phép khởi tạo tài khoản Admin.");
         }
 
         var userName = model.UserName.Trim();
@@ -232,17 +257,18 @@ public sealed class UserManagementService : IUserManagementService
         UserEditViewModel model,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await CanManageUsersAsync(currentUser, cancellationToken))
         {
             return Result.Fail(403, "Bạn không có quyền chỉnh sửa tài khoản.");
         }
 
-        if (model is null || string.IsNullOrWhiteSpace(model.UserName))
+        if (model is null || string.IsNullOrWhiteSpace(model.UserName) || string.IsNullOrWhiteSpace(model.RoleName))
         {
             return Result.Fail(400, "Dữ liệu cập nhật không hợp lệ.");
         }
 
         var targetUserName = model.UserName.Trim();
+        var targetRole = model.RoleName.Trim();
         var existing = await _userAccounts.GetItemUserAccountAsync(targetUserName, cancellationToken: cancellationToken);
         if (existing is null || string.IsNullOrWhiteSpace(existing.UserName))
         {
@@ -257,8 +283,13 @@ public sealed class UserManagementService : IUserManagementService
 
         var existingRoles = await _userAccounts.GetListUserRoleAsync(targetUserName, cancellationToken: cancellationToken);
         var wasAdmin = existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase));
+        var isActorAdmin = await IsAdminAsync(currentUser, cancellationToken);
+        if (!isActorAdmin && (wasAdmin || string.Equals(targetRole, Roles.Admin, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Result.Fail(403, "Chỉ Admin mới được phép phân quyền hoặc chỉnh sửa tài khoản Admin.");
+        }
         var willRemainActiveAdmin = model.Status == UserAccountStatuses.Active
-            && string.Equals(model.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase);
+            && string.Equals(targetRole, Roles.Admin, StringComparison.OrdinalIgnoreCase);
 
         if (wasAdmin && !willRemainActiveAdmin)
         {
@@ -308,7 +339,7 @@ public sealed class UserManagementService : IUserManagementService
                 {
                     UserRoleId = Guid.NewGuid(),
                     UserName = existing.UserName,
-                    RoleName = model.RoleName.Trim(),
+                    RoleName = targetRole,
                     CurrentUser = currentUser
                 },
                 tx.Transaction,
@@ -337,7 +368,7 @@ public sealed class UserManagementService : IUserManagementService
         ResetPasswordViewModel model,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await CanManageUsersAsync(currentUser, cancellationToken))
         {
             return Result.Fail(403, "Bạn không có quyền đặt lại mật khẩu.");
         }
@@ -351,6 +382,16 @@ public sealed class UserManagementService : IUserManagementService
         if (account is null || string.IsNullOrWhiteSpace(account.UserName))
         {
             return Result.Fail(404, "Không tìm thấy tài khoản.");
+        }
+
+        var isActorAdmin = await IsAdminAsync(currentUser, cancellationToken);
+        if (!isActorAdmin)
+        {
+            var existingRoles = await _userAccounts.GetListUserRoleAsync(account.UserName, cancellationToken: cancellationToken);
+            if (existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase)))
+            {
+                return Result.Fail(403, "Chỉ Admin mới được phép đặt lại mật khẩu cho tài khoản Admin.");
+            }
         }
 
         var now = DateTime.UtcNow;
@@ -412,7 +453,7 @@ public sealed class UserManagementService : IUserManagementService
         string userName,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await CanManageUsersAsync(currentUser, cancellationToken))
         {
             return Result.Fail(403, "Bạn không có quyền khóa tài khoản.");
         }
@@ -435,9 +476,14 @@ public sealed class UserManagementService : IUserManagementService
         }
 
         var existingRoles = await _userAccounts.GetListUserRoleAsync(targetUserName, cancellationToken: cancellationToken);
-        var isAdmin = existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase));
-        if (isAdmin)
+        var isTargetAdmin = existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase));
+        if (isTargetAdmin)
         {
+            if (!await IsAdminAsync(currentUser, cancellationToken))
+            {
+                return Result.Fail(403, "Chỉ Admin mới được phép khóa tài khoản Admin.");
+            }
+
             var otherActiveAdmins = await _userAccounts.CountActiveAdminsAsync(targetUserName, cancellationToken: cancellationToken);
             if (otherActiveAdmins == 0)
             {
@@ -462,7 +508,7 @@ public sealed class UserManagementService : IUserManagementService
         string userName,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await CanManageUsersAsync(currentUser, cancellationToken))
         {
             return Result.Fail(403, "Bạn không có quyền mở khóa tài khoản.");
         }
@@ -471,6 +517,15 @@ public sealed class UserManagementService : IUserManagementService
         if (account is null || string.IsNullOrWhiteSpace(account.UserName))
         {
             return Result.Fail(404, "Không tìm thấy tài khoản.");
+        }
+
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            var existingRoles = await _userAccounts.GetListUserRoleAsync(account.UserName, cancellationToken: cancellationToken);
+            if (existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase)))
+            {
+                return Result.Fail(403, "Chỉ Admin mới được phép mở khóa tài khoản Admin.");
+            }
         }
 
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
@@ -535,6 +590,15 @@ public sealed class UserManagementService : IUserManagementService
             _logger.LogError(ex, "Error unlocking user {UserName} by {Actor}.", userName, currentUser);
             return Result.Fail(500, "Lỗi hệ thống khi mở khóa tài khoản.");
         }
+    }
+
+    private async Task<bool> CanManageUsersAsync(string currentUser, CancellationToken cancellationToken)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope is not (DataScope.All or DataScope.UserManagementOnly)) return false;
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        return Roles.HasAny(roles, Roles.Admin, Roles.UserCreator);
     }
 
     private async Task<bool> IsAdminAsync(string currentUser, CancellationToken cancellationToken)

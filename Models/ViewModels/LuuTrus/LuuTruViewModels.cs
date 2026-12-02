@@ -202,6 +202,8 @@ public class DoiNguoiDaiDienViewModel
 
     public IFormFile? FileCccdMatTruoc { get; set; }
     public IFormFile? FileCccdMatSau { get; set; }
+
+    public bool XacNhanVuotSucChua { get; set; }
 }
 
 public class LuuTruIndexViewModel

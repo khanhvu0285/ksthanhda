@@ -1,0 +1,99 @@
+@model Hotel.Models.ViewModels.MenuItems.SidebarMenuViewModel
+@{
+    bool IsNodeActive(Hotel.Models.ViewModels.MenuItems.SidebarMenuNodeViewModel node)
+    {
+        if (!string.IsNullOrWhiteSpace(node.ControllerName))
+        {
+            var controllerMatch = string.Equals(Model.CurrentController, node.ControllerName, StringComparison.OrdinalIgnoreCase);
+            if (!controllerMatch) return false;
+
+            if (string.IsNullOrWhiteSpace(node.ActionName)) return true;
+
+            return string.Equals(Model.CurrentAction, node.ActionName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (string.IsNullOrWhiteSpace(node.Url)) return false;
+
+        var target = node.Url.Trim().TrimEnd('/');
+        if (string.IsNullOrEmpty(target)) target = "/";
+
+        return string.Equals(Model.CurrentPath, target, StringComparison.OrdinalIgnoreCase);
+    }
+
+    string ResolveHref(Hotel.Models.ViewModels.MenuItems.SidebarMenuNodeViewModel node)
+    {
+        if (!string.IsNullOrWhiteSpace(node.Url))
+        {
+            return node.Url;
+        }
+
+        if (!string.IsNullOrWhiteSpace(node.ControllerName))
+        {
+            return Url.Action(node.ActionName ?? "Index", node.ControllerName) ?? "#";
+        }
+
+        return "#";
+    }
+
+    const string FallbackIconPath = "M4 6h16M4 12h16M4 18h10";
+}
+
+<aside class="app-sidebar">
+    <a class="app-sidebar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+        <span class="sb-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <path d="M4 20V6.5A1.5 1.5 0 0 1 5.5 5H12v15M12 9h6.5A1.5 1.5 0 0 1 20 10.5V20M3 20h18M7.5 9H9M7.5 13H9M15 13h1.5M15 16.5h1.5" />
+            </svg>
+        </span>
+        <span class="sb-brand-text">
+            <span class="sb-brand-name">Thanh Đa</span>
+            <span class="sb-brand-sub">Quản lý khách sạn</span>
+        </span>
+    </a>
+
+    <nav class="app-sidebar-nav">
+        @foreach (var group in Model.Groups)
+        {
+            var hasDirectLink = !string.IsNullOrWhiteSpace(group.Url) || !string.IsNullOrWhiteSpace(group.ControllerName);
+
+            if (group.Children.Count > 0)
+            {
+                <div class="sidebar-section-title">@group.MenuItemName</div>
+                @foreach (var item in group.Children)
+                {
+                    var active = IsNodeActive(item);
+                    var svgPath = string.IsNullOrWhiteSpace(item.SvgPath) ? FallbackIconPath : item.SvgPath;
+                    <a class="sidebar-link @(active ? "active" : "")"
+                       aria-current="@(active ? "page" : null)"
+                       href="@ResolveHref(item)">
+                        <span class="sb-link-main">
+                            <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@svgPath" /></svg>
+                            <span>@item.MenuItemName</span>
+                        </span>
+                        @if (!string.IsNullOrWhiteSpace(item.BadgeText))
+                        {
+                            <span class="badge bg-primary-subtle text-primary-emphasis">@item.BadgeText</span>
+                        }
+                    </a>
+                }
+            }
+            else if (hasDirectLink)
+            {
+                var active = IsNodeActive(group);
+                var svgPath = string.IsNullOrWhiteSpace(group.SvgPath) ? FallbackIconPath : group.SvgPath;
+                <a class="sidebar-link @(active ? "active" : "")"
+                   aria-current="@(active ? "page" : null)"
+                   href="@ResolveHref(group)">
+                    <span class="sb-link-main">
+                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@svgPath" /></svg>
+                        <span>@group.MenuItemName</span>
+                    </span>
+                    @if (!string.IsNullOrWhiteSpace(group.BadgeText))
+                    {
+                        <span class="badge bg-primary-subtle text-primary-emphasis">@group.BadgeText</span>
+                    }
+                </a>
+            }
+        }
+    </nav>
+</aside>

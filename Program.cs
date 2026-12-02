@@ -37,7 +37,12 @@ builder.Services.Configure<HotelOptions>(
 builder.Services.Configure<PrinterSettings>(
     builder.Configuration.GetSection(PrinterSettings.SectionName));
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<MenuPermissionFilter>();
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.AddService<MenuPermissionFilter>();
+});
 
 // SQL Server connection factory & ADO.NET helpers.
 builder.Services.AddSingleton<IDbConnectionFactory, SqlConnectionFactory>();
@@ -58,6 +63,7 @@ builder.Services.AddScoped<IPhieuTinhTienRepository, PhieuTinhTienRepository>();
 builder.Services.AddScoped<IHoaDonTaiChinhRepository, HoaDonTaiChinhRepository>();
 builder.Services.AddScoped<ICanhBaoDoiSoatRepository, CanhBaoDoiSoatRepository>();
 builder.Services.AddScoped<INhatKyHoatDongRepository, NhatKyHoatDongRepository>();
+builder.Services.AddScoped<IMenuItemRepository, MenuItemRepository>();
 builder.Services.AddScoped<CurrentUserRoleCache>();
 builder.Services.AddScoped<RoleScopeResolver>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -77,6 +83,7 @@ builder.Services.AddScoped<IRoomChargeService, RoomChargeService>();
 builder.Services.AddScoped<ICanhBaoDoiSoatService, CanhBaoDoiSoatService>();
 builder.Services.AddScoped<IBaoCaoService, BaoCaoService>();
 builder.Services.AddScoped<IHuongDanService, HuongDanService>();
+builder.Services.AddScoped<IMenuItemService, MenuItemService>();
 
 // In nhiệt trực tiếp (silent print) qua Windows spooler.
 builder.Services.AddSingleton<PrintTemplateStore>();
@@ -113,9 +120,16 @@ builder.Services
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(Policies.AdminOnly, policy => policy.RequireRole(Roles.Admin));
-    options.AddPolicy(Policies.FrontDesk, policy => policy.RequireRole(Roles.Admin, Roles.Receptionist));
-    options.AddPolicy(Policies.HousekeepingDesk, policy => policy.RequireRole(Roles.Admin, Roles.Housekeeping));
-    options.AddPolicy(Policies.AllStaff, policy => policy.RequireRole(Roles.Admin, Roles.Receptionist, Roles.Housekeeping));
+    options.AddPolicy(Policies.SupervisorDesk, policy => policy.RequireRole(Roles.Admin, Roles.DepartmentHead));
+    options.AddPolicy(Policies.UserManagement, policy => policy.RequireRole(Roles.Admin, Roles.UserCreator));
+    options.AddPolicy(Policies.FrontDesk, policy => policy.RequireRole(Roles.Admin, Roles.DepartmentHead, Roles.Receptionist));
+    options.AddPolicy(Policies.HousekeepingDesk, policy => policy.RequireRole(Roles.Admin, Roles.DepartmentHead, Roles.Housekeeping));
+    options.AddPolicy(Policies.AllStaff, policy => policy.RequireRole(
+        Roles.Admin,
+        Roles.DepartmentHead,
+        Roles.Receptionist,
+        Roles.Housekeeping,
+        Roles.UserCreator));
 
     // Every endpoint requires a signed-in user unless it opts out with [AllowAnonymous].
     options.FallbackPolicy = new AuthorizationPolicyBuilder()

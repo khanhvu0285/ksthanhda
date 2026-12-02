@@ -115,7 +115,7 @@ public class CanhBaoController : BaseMvcController
         return View(result.Data);
     }
 
-    [Authorize(Policy = Policies.AdminOnly)]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> QuetDoiSoat(CancellationToken cancellationToken = default)
@@ -130,7 +130,7 @@ public class CanhBaoController : BaseMvcController
         return Json(result);
     }
 
-    [Authorize(Policy = Policies.AdminOnly)]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> XuLy(

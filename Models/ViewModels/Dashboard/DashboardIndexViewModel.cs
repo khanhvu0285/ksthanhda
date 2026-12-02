@@ -31,6 +31,8 @@ public sealed class DashboardIndexViewModel
     public bool CanViewAdminWidgets { get; set; }
     public bool CanViewFrontDeskWidgets { get; set; }
     public bool CanViewHousekeepingWidgets { get; set; }
+    public bool CanManageUsers { get; set; }
+    public bool CanViewRoomPreview { get; set; }
 
     // Du lieu mau tinh (Phase 2-5 se thay bang TVF SQL Server)
     public int TotalRooms { get; set; }

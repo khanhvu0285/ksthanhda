@@ -1,7 +1,7 @@
 @model Hotel.Models.ViewModels.DatPhongs.DatPhongIndexViewModel
 @using Hotel.Common
 @{
-    ViewData["Title"] = "Quản lý đặt phòng (Booking)";
+    ViewData["Title"] = "Quản lý đặt phòng";
 
     var tongPhieu = Model.Items.Count;
     var choNhanAll = Model.StatusCounts.GetValueOrDefault((int)TrangThaiDatPhongEnum.ChoNhan);
@@ -28,8 +28,8 @@
                 </svg>
             </div>
             <div>
-                <h1 class="pms-head-title">Quản lý đặt phòng (Booking)</h1>
-                <p class="pms-head-sub">Đặt trước nhiều phòng, giữ phòng, tiền cọc và Check-in trực tiếp</p>
+                <h1 class="pms-head-title">Quản lý đặt phòng</h1>
+                <p class="pms-head-sub">Đặt trước nhiều phòng, giữ phòng, tiền cọc và nhận phòng trực tiếp</p>
             </div>
         </div>
         <div class="pms-head-right">
@@ -160,7 +160,7 @@
                             <tr>
                                 <td>
                                     <span class="dp-code">@dp.MaDatPhong</span>
-                                    <div class="dp-source">@(dp.NguonDat == 2 ? "Điện thoại / Zalo" : (dp.NguonDat == 3 ? "Online / OTA" : "Trực tiếp"))</div>
+                                    <div class="dp-source">@(dp.NguonDat == 2 ? "Điện thoại / Zalo" : (dp.NguonDat == 3 ? "Đặt trực tuyến" : "Trực tiếp"))</div>
                                 </td>
                                 <td>
                                     <div class="d-flex align-items-center flex-wrap gap-1">
@@ -209,7 +209,7 @@
                                                 }
                                                 else if (ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.DaCheckIn)
                                                 {
-                                                    <span class="dp-pill dp-pill-done">Đã Check-in</span>
+                                                    <span class="dp-pill dp-pill-done">Đã nhận phòng</span>
                                                 }
                                             </div>
                                         }
@@ -299,7 +299,7 @@
                                 <select name="NguonDat" id="dpNguonDat" class="form-select dp-select-tall">
                                     <option value="1">Trực tiếp</option>
                                     <option value="2">Điện thoại / Zalo</option>
-                                    <option value="3">Online / OTA</option>
+                                    <option value="3">Đặt trực tuyến</option>
                                 </select>
                             </div>
                             <div class="col-6 col-lg-3">
@@ -492,7 +492,7 @@
                         <label class="form-label">Loại hủy</label>
                         <select name="TrangThaiHuy" class="form-select">
                             <option value="3">Khách hủy đặt phòng</option>
-                            <option value="4">Khách không đến (No-show)</option>
+                            <option value="4">Khách không đến</option>
                         </select>
                     </div>
                     <div class="mb-0">

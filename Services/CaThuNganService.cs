@@ -45,7 +45,7 @@ public sealed class CaThuNganService : ICaThuNganService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
 
         var openShifts = await _caThuNgans.GetListCaThuNganAsync(
             currentUser,
@@ -158,7 +158,7 @@ public sealed class CaThuNganService : ICaThuNganService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
 
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
 

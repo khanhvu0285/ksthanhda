@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Hotel.Controllers;
 
-[Authorize(Policy = Policies.AdminOnly)]
+[Authorize(Policy = Policies.SupervisorDesk)]
 public class BaoCaoController : BaseMvcController
 {
     private readonly IBaoCaoService _baoCaoService;

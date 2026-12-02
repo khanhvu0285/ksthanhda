@@ -55,13 +55,13 @@ public sealed class PhongService : IPhongService
         CancellationToken cancellationToken = default)
     {
         var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
-        if (scope == DataScope.None)
+        if (scope is not (DataScope.All or DataScope.HousekeepingOnly))
         {
-            return Result<PhongIndexViewModel>.Fail(403, "Tài khoản chưa được cấp vai trò hợp lệ.");
+            return Result<PhongIndexViewModel>.Fail(403, "Tài khoản chưa được cấp quyền truy cập sơ đồ phòng.");
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
         var isReceptionist = roles.Contains(Roles.Receptionist, StringComparer.OrdinalIgnoreCase);
         var chiBuongPhong = scope == DataScope.HousekeepingOnly;
         var coQuyenXemGia = isAdmin || isReceptionist;
@@ -349,7 +349,7 @@ public sealed class PhongService : IPhongService
         CancellationToken cancellationToken = default)
     {
         var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
-        if (scope == DataScope.None)
+        if (scope is not (DataScope.All or DataScope.HousekeepingOnly))
         {
             return Result.Fail(403, "Bạn không có quyền đổi trạng thái phòng.");
         }
@@ -365,7 +365,7 @@ public sealed class PhongService : IPhongService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
         var isReceptionist = roles.Contains(Roles.Receptionist, StringComparer.OrdinalIgnoreCase);
         var chiBuongPhong = scope == DataScope.HousekeepingOnly;
 
@@ -417,7 +417,7 @@ public sealed class PhongService : IPhongService
             if (activeStays.Count > 0)
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(existing.SoPhong, existing.Tang)} đang có khách lưu trú ({activeStays[0].TenKhachHang}). Vui lòng dùng chức năng Trả phòng (Check-out) thay vì đổi trạng thái thủ công.");
+                return Result.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(existing.SoPhong, existing.Tang)} đang có khách lưu trú ({activeStays[0].TenKhachHang}). Vui lòng dùng chức năng Trả phòng thay vì đổi trạng thái thủ công.");
             }
         }
 
@@ -495,7 +495,7 @@ public sealed class PhongService : IPhongService
         CancellationToken cancellationToken = default)
     {
         var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
-        if (scope == DataScope.None)
+        if (scope is not (DataScope.All or DataScope.HousekeepingOnly))
         {
             return Result<IReadOnlyList<LichSuTrangThaiPhong>>.Fail(403, "Bạn không có quyền xem lịch sử trạng thái phòng.");
         }
@@ -538,6 +538,6 @@ public sealed class PhongService : IPhongService
         if (scope != DataScope.All) return false;
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        return roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        return Roles.IsSupervisorOrAdmin(roles);
     }
 }

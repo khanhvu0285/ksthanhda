@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Hotel PMS</title>
+    <title>@ViewData["Title"] - Quản lý Khách sạn</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -16,7 +16,7 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         <div class="app-shell">
-            <partial name="_Sidebar" />
+            @await Component.InvokeAsync("SidebarMenu")
             <div class="app-main">
                 <partial name="_Navbar" />
                 <main role="main" class="app-content">

@@ -34,13 +34,15 @@ public sealed class HuongDanService : IHuongDanService
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
         var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isDepartmentHead = roles.Contains(Roles.DepartmentHead, StringComparer.OrdinalIgnoreCase);
         var isReceptionist = roles.Contains(Roles.Receptionist, StringComparer.OrdinalIgnoreCase);
         var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);
+        var isUserCreator = roles.Contains(Roles.UserCreator, StringComparer.OrdinalIgnoreCase);
 
         var normalizedFilter = roleFilter?.Trim().ToLowerInvariant();
         if (normalizedFilter is not ("all" or "letan" or "buongphong" or "admin"))
         {
-            normalizedFilter = isAdmin
+            normalizedFilter = (isAdmin || isDepartmentHead)
                 ? "all"
                 : isReceptionist
                     ? "letan"
@@ -54,8 +56,10 @@ public sealed class HuongDanService : IHuongDanService
             UserName = currentUser,
             UserRoles = roles,
             IsAdmin = isAdmin,
+            IsDepartmentHead = isDepartmentHead,
             IsReceptionist = isReceptionist,
             IsHousekeeping = isHousekeeping,
+            IsUserCreator = isUserCreator,
             DefaultRoleFilter = normalizedFilter,
             ActiveSection = section?.Trim() ?? string.Empty
         };

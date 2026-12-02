@@ -37,14 +37,14 @@
                 <select id="nkTenBang" name="tenBang" class="form-select pms-select-sm">
                     <option value="">Tất cả</option>
                     <option value="DatPhong" selected="@(Model.TenBang == "DatPhong")">Đặt phòng</option>
-                    <option value="LuuTru" selected="@(Model.TenBang == "LuuTru")">Lưu trú / Check-in / Out</option>
+                    <option value="LuuTru" selected="@(Model.TenBang == "LuuTru")">Lưu trú / Nhận &amp; Trả phòng</option>
                     <option value="ChiTietPhieuTinhTien" selected="@(Model.TenBang == "ChiTietPhieuTinhTien")">Chi phí &amp; Điều chỉnh</option>
                     <option value="ThanhToan" selected="@(Model.TenBang == "ThanhToan")">Thu / Hoàn tiền</option>
                     <option value="CaThuNgan" selected="@(Model.TenBang == "CaThuNgan")">Ca thu ngân</option>
                 </select>
             </div>
             <div class="pms-filter-group">
-                <input type="text" name="nguoiThucHien" value="@Model.NguoiThucHien" class="form-control" style="width:130px" placeholder="Username..." />
+                <input type="text" name="nguoiThucHien" value="@Model.NguoiThucHien" class="form-control" style="width:130px" placeholder="Tên đăng nhập..." />
             </div>
             <div class="pms-search-wrap">
                 <svg viewBox="0 0 24 24" aria-hidden="true">

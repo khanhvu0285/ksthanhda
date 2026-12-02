@@ -7,16 +7,8 @@
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToList();
 
-    string RoleLabel(string role) => role switch
-    {
-        Roles.Admin => "Quản trị viên",
-        Roles.Receptionist => "Lễ tân",
-        Roles.Housekeeping => "Buồng phòng",
-        _ => role
-    };
-
     var roleLabels = userRoles.Count > 0
-        ? userRoles.Select(RoleLabel).ToList()
+        ? userRoles.Select(Roles.GetDisplayName).ToList()
         : new List<string> { "Nhân viên" };
 
     var roleText = string.Join(" · ", roleLabels);

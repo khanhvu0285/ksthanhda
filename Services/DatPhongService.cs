@@ -68,7 +68,7 @@ public sealed class DatPhongService : IDatPhongService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
 
         var list = await _datPhongs.GetListDatPhongAsync(tuKhoa?.Trim(), trangThaiFilter, cancellationToken: cancellationToken);
         var allDetails = await _datPhongs.GetListChiTietDatPhongAsync(cancellationToken: cancellationToken);

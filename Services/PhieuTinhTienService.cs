@@ -133,9 +133,12 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             return Result<PhieuTinhTienDetailViewModel>.Fail(404, "Không tìm thấy phiếu tính tiền.");
         }
 
-        var luuTru = await _luuTrus.GetItemLuuTruAsync(phieu.LuuTruId.Value, cancellationToken: cancellationToken)
+        var phieuId = phieu.PhieuTinhTienId.Value;
+        var luuTruId = phieu.LuuTruId.Value;
+
+        var luuTru = await _luuTrus.GetItemLuuTruAsync(luuTruId, cancellationToken: cancellationToken)
             ?? new LuuTru();
-        var chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
+        var chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieuId, cancellationToken: cancellationToken);
 
         decimal giaPhuThuQuaGio = 0m;
         var soKhachToiDa = 2;
@@ -162,16 +165,16 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             giaPhuThuQuaGio: giaPhuThuQuaGio);
         if (syncedLines > 0)
         {
-            phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken) ?? phieu;
-            chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
+            phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieuId, cancellationToken: cancellationToken) ?? phieu;
+            chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieuId, cancellationToken: cancellationToken);
         }
 
         var durationSummary = _roomCharges.BuildStayDurationSummary(luuTru, giaPhuThuQuaGio, now, chiTiet);
 
-        var thanhToans = await _phieuTinhTiens.GetListThanhToanAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
-        var phanBoCocs = await _phieuTinhTiens.GetListPhanBoCocAsync(phieuTinhTienId: phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
-        var doiPhongs = await _luuTrus.GetListLichSuDoiPhongAsync(phieu.LuuTruId.Value, cancellationToken: cancellationToken);
-        var khachTrongPhongs = await _luuTrus.GetListLuuTruKhachAsync(phieu.LuuTruId.Value, cancellationToken: cancellationToken);
+        var thanhToans = await _phieuTinhTiens.GetListThanhToanAsync(phieuId, cancellationToken: cancellationToken);
+        var phanBoCocs = await _phieuTinhTiens.GetListPhanBoCocAsync(phieuTinhTienId: phieuId, cancellationToken: cancellationToken);
+        var doiPhongs = await _luuTrus.GetListLichSuDoiPhongAsync(luuTruId, cancellationToken: cancellationToken);
+        var khachTrongPhongs = await _luuTrus.GetListLuuTruKhachAsync(luuTruId, cancellationToken: cancellationToken);
 
         var dichVus = await _dichVus.GetListDichVuAsync(trangThai: 1, cancellationToken: cancellationToken);
         var dvOptions = dichVus
@@ -200,8 +203,8 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             cancellationToken: cancellationToken);
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
-        var hoaDon = await _hoaDons.GetItemHoaDonTaiChinhAsync(phieu.PhieuTinhTienId.Value, cancellationToken: cancellationToken);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
+        var hoaDon = await _hoaDons.GetItemHoaDonTaiChinhAsync(phieuId, cancellationToken: cancellationToken);
 
         return Result<PhieuTinhTienDetailViewModel>.Ok(new PhieuTinhTienDetailViewModel
         {
@@ -259,7 +262,7 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
         if (luuTru is null || luuTru.TrangThai != (int)TrangThaiLuuTruEnum.DangO)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, "Phòng đã trả (Check-out), chỉ được xem lại thông tin phiếu tính tiền, không thể thêm dịch vụ hoặc phụ thu.");
+            return Result<Guid>.Fail(400, "Phòng đã trả, chỉ được xem lại thông tin phiếu tính tiền, không thể thêm dịch vụ hoặc phụ thu.");
         }
 
         var dienGiai = model.DienGiai?.Trim();
@@ -314,10 +317,10 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             && Math.Abs(thanhTienCheck) > 200_000m)
         {
             var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-            if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+            if (!Roles.IsSupervisorOrAdmin(roles))
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result<Guid>.Fail(403, "Giảm giá hoặc điều chỉnh doanh thu vượt ngưỡng 200.000đ cần Quản trị viên (Admin) duyệt.");
+                return Result<Guid>.Fail(403, "Giảm giá hoặc điều chỉnh doanh thu vượt ngưỡng 200.000đ cần Admin hoặc Trưởng bộ phận duyệt.");
             }
         }
 
@@ -422,9 +425,9 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             if (phong?.LoaiPhongId is not null)
             {
                 var loaiPhong = await _loaiPhongs.GetItemLoaiPhongAsync(phong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken);
-                if ((loaiPhong?.GiaPhuThuQuaGio ?? 0m) > 0m)
+                if (loaiPhong?.GiaPhuThuQuaGio is decimal overtimeRate && overtimeRate > 0m)
                 {
-                    donGia = loaiPhong!.GiaPhuThuQuaGio!.Value;
+                    donGia = overtimeRate;
                 }
             }
         }
@@ -438,10 +441,10 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             && Math.Abs(newTotalCheck) > 200_000m)
         {
             var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-            if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+            if (!Roles.IsSupervisorOrAdmin(roles))
             {
                 await tx.RollbackAsync(cancellationToken);
-                return Result.Fail(403, "Sửa giảm giá hoặc điều chỉnh doanh thu vượt ngưỡng 200.000đ cần Quản trị viên (Admin) duyệt.");
+                return Result.Fail(403, "Sửa giảm giá hoặc điều chỉnh doanh thu vượt ngưỡng 200.000đ cần Admin hoặc Trưởng bộ phận duyệt.");
             }
         }
 

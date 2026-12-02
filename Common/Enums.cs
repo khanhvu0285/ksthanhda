@@ -89,7 +89,7 @@ public enum TrangThaiDatPhongEnum
     [Description("Đã hủy")]
     DaHuy = 3,
 
-    [Description("Không đến (No-show)")]
+    [Description("Không đến")]
     KhongDen = 4
 }
 
@@ -98,7 +98,7 @@ public enum TrangThaiChiTietDatPhongEnum
     [Description("Đang giữ phòng")]
     GiuPhong = 0,
 
-    [Description("Đã Check-in")]
+    [Description("Đã nhận phòng")]
     DaCheckIn = 1,
 
     [Description("Đã hủy")]
@@ -197,10 +197,10 @@ public enum LoaiCanhBaoDoiSoatEnum
     [Description("Phòng trống nhưng có khách / dấu hiệu sử dụng")]
     UnexpectedOccupancy = 1,
 
-    [Description("Phòng Đang có khách nhưng thiếu Stay hoạt động")]
+    [Description("Phòng đang có khách nhưng thiếu hồ sơ lưu trú")]
     OccupiedWithoutActiveStay = 2,
 
-    [Description("Có Stay đang ở nhưng phòng không ở trạng thái Đang có khách")]
+    [Description("Có khách đang lưu trú nhưng phòng không ở trạng thái Đang có khách")]
     ActiveStayRoomNotOccupied = 3,
 
     [Description("Lưu trú quá giờ trả dự kiến")]

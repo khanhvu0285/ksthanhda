@@ -62,11 +62,11 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
         var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);
         if (!isAdmin && !isHousekeeping)
         {
-            return Result<VeSinhIndexViewModel>.Fail(403, "Chức năng Vệ sinh & Đối soát chỉ dành cho Buồng phòng hoặc Quản trị viên.");
+            return Result<VeSinhIndexViewModel>.Fail(403, "Chức năng Vệ sinh & Đối soát chỉ dành cho Dọn buồng, Trưởng bộ phận hoặc Admin.");
         }
 
         var allRooms = await _phongs.GetListPhongAsync(cancellationToken: cancellationToken);
@@ -197,11 +197,11 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
         var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);
         if (!isAdmin && !isHousekeeping)
         {
-            return Result<Guid>.Fail(403, "Chỉ Buồng phòng hoặc Quản trị viên mới được phép gửi báo cáo bất thường.");
+            return Result<Guid>.Fail(403, "Chỉ Dọn buồng, Trưởng bộ phận hoặc Admin mới được phép gửi báo cáo bất thường.");
         }
 
         if (model.PhongId == Guid.Empty || string.IsNullOrWhiteSpace(model.MoTa))
@@ -272,7 +272,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
 
         var allAlerts = await _canhBaos.GetListCanhBaoDoiSoatAsync(cancellationToken: cancellationToken);
         var filtered = allAlerts
@@ -308,9 +308,9 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         CancellationToken cancellationToken = default)
     {
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        if (!Roles.IsSupervisorOrAdmin(roles))
         {
-            return Result<string>.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép chạy quét đối soát hệ thống.");
+            return Result<string>.Fail(403, "Chỉ Admin hoặc Trưởng bộ phận mới được phép chạy quét đối soát hệ thống.");
         }
 
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
@@ -369,7 +369,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
                     pid,
                     (int)LoaiCanhBaoDoiSoatEnum.OccupiedWithoutActiveStay,
                     (int)MucDoCanhBaoEnum.Cao,
-                    $"{RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)} đang ở trạng thái 'Đang có khách' nhưng không có lượt lưu trú (Stay) đang hoạt động.");
+                    $"{RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)} đang ở trạng thái 'Đang có khách' nhưng không có lượt lưu trú đang hoạt động.");
             }
         }
 
@@ -457,9 +457,9 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         CancellationToken cancellationToken = default)
     {
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        if (!Roles.IsSupervisorOrAdmin(roles))
         {
-            return Result.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép đóng hoặc xác nhận xử lý cảnh báo đối soát.");
+            return Result.Fail(403, "Chỉ Admin hoặc Trưởng bộ phận mới được phép đóng hoặc xác nhận xử lý cảnh báo đối soát.");
         }
 
         if (model.CanhBaoId == Guid.Empty || string.IsNullOrWhiteSpace(model.GhiChuXuLy))
@@ -518,7 +518,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         CancellationToken cancellationToken = default)
     {
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
         var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);
         if (!isAdmin && !isHousekeeping)
         {

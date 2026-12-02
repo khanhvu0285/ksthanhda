@@ -37,7 +37,7 @@ public sealed class LoaiPhongService : ILoaiPhongService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
 
         var items = await _loaiPhongs.GetListLoaiPhongAsync(
             tuKhoa?.Trim(),
@@ -146,6 +146,6 @@ public sealed class LoaiPhongService : ILoaiPhongService
         if (scope != DataScope.All) return false;
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        return roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        return Roles.IsSupervisorOrAdmin(roles);
     }
 }

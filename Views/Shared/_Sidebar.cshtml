@@ -7,8 +7,15 @@
         && (action is null || string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase));
 
     var isAdmin = User.IsInRole(Roles.Admin);
+    var isDepartmentHead = User.IsInRole(Roles.DepartmentHead);
     var isReceptionist = User.IsInRole(Roles.Receptionist);
     var isHousekeeping = User.IsInRole(Roles.Housekeeping);
+    var isUserCreator = User.IsInRole(Roles.UserCreator);
+
+    var canSupervisor = isAdmin || isDepartmentHead;
+    var canFrontDesk = canSupervisor || isReceptionist;
+    var canHousekeeping = canSupervisor || isHousekeeping;
+    var canManageUsers = isAdmin || isUserCreator;
 
     var icons = new Dictionary<string, string>
     {
@@ -41,7 +48,7 @@
             </svg>
         </span>
         <span class="sb-brand-text">
-            <span class="sb-brand-name">Hotel PMS</span>
+            <span class="sb-brand-name">Thanh Đa</span>
             <span class="sb-brand-sub">Quản lý khách sạn</span>
         </span>
     </a>
@@ -53,11 +60,11 @@
            asp-area="" asp-controller="Home" asp-action="Index">
             <span class="sb-link-main">
                 <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["dashboard"]" /></svg>
-                <span>Dashboard</span>
+                <span>Bảng điều khiển</span>
             </span>
         </a>
 
-        @if (isAdmin || isReceptionist)
+        @if (canFrontDesk)
         {
             <div class="sidebar-section-title">Lễ tân &amp; Lưu trú</div>
             <a class="sidebar-link @(IsActive("Phong", "Index") ? "active" : "")"
@@ -68,7 +75,7 @@
                     <span>Sơ đồ phòng</span>
                 </span>
             </a>
-            @if (!isAdmin)
+            @if (!canSupervisor)
             {
                 <a class="sidebar-link @(IsActive("LoaiPhong") ? "active" : "")"
                    aria-current="@(IsActive("LoaiPhong") ? "page" : null)"
@@ -100,7 +107,7 @@
                asp-area="" asp-controller="DatPhong" asp-action="Index">
                 <span class="sb-link-main">
                     <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["calendar"]" /></svg>
-                    <span>Đặt phòng (Booking)</span>
+                    <span>Đặt phòng</span>
                 </span>
             </a>
             <a class="sidebar-link @(IsActive("LuuTru") ? "active" : "")"
@@ -108,7 +115,7 @@
                asp-area="" asp-controller="LuuTru" asp-action="Index">
                 <span class="sb-link-main">
                     <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["key"]" /></svg>
-                    <span>Lưu trú &amp; Check-in/Out</span>
+                    <span>Lưu trú &amp; Nhận/Trả phòng</span>
                 </span>
             </a>
             <a class="sidebar-link @(IsActive("PhieuTinhTien") ? "active" : "")"
@@ -135,7 +142,7 @@
                     <span>Ca thu ngân</span>
                 </span>
             </a>
-            @if (!isAdmin)
+            @if (!canSupervisor)
             {
                 <a class="sidebar-link @(IsActive("CanhBao", "Index") ? "active" : "")"
                    aria-current="@(IsActive("CanhBao", "Index") ? "page" : null)"
@@ -148,10 +155,10 @@
             }
         }
 
-        @if (isAdmin || isHousekeeping)
+        @if (canHousekeeping)
         {
             <div class="sidebar-section-title">Buồng phòng</div>
-            @if (!isAdmin && !isReceptionist)
+            @if (!canFrontDesk)
             {
                 <a class="sidebar-link @(IsActive("Phong", "Index") ? "active" : "")"
                    aria-current="@(IsActive("Phong", "Index") ? "page" : null)"
@@ -172,69 +179,75 @@
             </a>
         }
 
-        @if (isAdmin)
+        @if (canSupervisor || canManageUsers)
         {
             <div class="sidebar-section-title">Danh mục &amp; Quản trị</div>
-            <a class="sidebar-link @(IsActive("AdminUsers") ? "active" : "")"
-               aria-current="@(IsActive("AdminUsers") ? "page" : null)"
-               asp-area="" asp-controller="AdminUsers" asp-action="Index">
-                <span class="sb-link-main">
-                    <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["shield"]" /></svg>
-                    <span>Tài khoản &amp; Phân quyền</span>
-                </span>
-            </a>
-            <a class="sidebar-link @(IsActive("LoaiPhong") ? "active" : "")"
-               aria-current="@(IsActive("LoaiPhong") ? "page" : null)"
-               asp-area="" asp-controller="LoaiPhong" asp-action="Index">
-                <span class="sb-link-main">
-                    <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["tag"]" /></svg>
-                    <span>Danh mục loại phòng</span>
-                </span>
-            </a>
-            <a class="sidebar-link @(IsActive("Phong", "QuanLy") ? "active" : "")"
-               aria-current="@(IsActive("Phong", "QuanLy") ? "page" : null)"
-               asp-area="" asp-controller="Phong" asp-action="QuanLy">
-                <span class="sb-link-main">
-                    <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["bed"]" /></svg>
-                    <span>Quản lý danh mục phòng</span>
-                </span>
-            </a>
-            <a class="sidebar-link @(IsActive("DichVu") ? "active" : "")"
-               aria-current="@(IsActive("DichVu") ? "page" : null)"
-               asp-area="" asp-controller="DichVu" asp-action="Index">
-                <span class="sb-link-main">
-                    <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["bell"]" /></svg>
-                    <span>Danh mục dịch vụ</span>
-                </span>
-            </a>
-            <a class="sidebar-link @(IsActive("NhatKy") ? "active" : "")"
-               aria-current="@(IsActive("NhatKy") ? "page" : null)"
-               asp-area="" asp-controller="NhatKy" asp-action="Index">
-                <span class="sb-link-main">
-                    <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["log"]" /></svg>
-                    <span>Nhật ký hoạt động</span>
-                </span>
-            </a>
-            <a class="sidebar-link @(IsActive("CanhBao", "Index") ? "active" : "")"
-               aria-current="@(IsActive("CanhBao", "Index") ? "page" : null)"
-               asp-area="" asp-controller="CanhBao" asp-action="Index">
-                <span class="sb-link-main">
-                    <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["warning"]" /></svg>
-                    <span>Cảnh báo đối soát</span>
-                </span>
-            </a>
-            <a class="sidebar-link @(IsActive("BaoCao", "Index") ? "active" : "")"
-               aria-current="@(IsActive("BaoCao", "Index") ? "page" : null)"
-               asp-area="" asp-controller="BaoCao" asp-action="Index">
-                <span class="sb-link-main">
-                    <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["chart"]" /></svg>
-                    <span>Kiểm tra đột xuất &amp; Báo cáo</span>
-                </span>
-            </a>
+            @if (canManageUsers)
+            {
+                <a class="sidebar-link @(IsActive("AdminUsers") ? "active" : "")"
+                   aria-current="@(IsActive("AdminUsers") ? "page" : null)"
+                   asp-area="" asp-controller="AdminUsers" asp-action="Index">
+                    <span class="sb-link-main">
+                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["shield"]" /></svg>
+                        <span>Tài khoản &amp; Phân quyền</span>
+                    </span>
+                </a>
+            }
+            @if (canSupervisor)
+            {
+                <a class="sidebar-link @(IsActive("LoaiPhong") ? "active" : "")"
+                   aria-current="@(IsActive("LoaiPhong") ? "page" : null)"
+                   asp-area="" asp-controller="LoaiPhong" asp-action="Index">
+                    <span class="sb-link-main">
+                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["tag"]" /></svg>
+                        <span>Danh mục loại phòng</span>
+                    </span>
+                </a>
+                <a class="sidebar-link @(IsActive("Phong", "QuanLy") ? "active" : "")"
+                   aria-current="@(IsActive("Phong", "QuanLy") ? "page" : null)"
+                   asp-area="" asp-controller="Phong" asp-action="QuanLy">
+                    <span class="sb-link-main">
+                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["bed"]" /></svg>
+                        <span>Quản lý danh mục phòng</span>
+                    </span>
+                </a>
+                <a class="sidebar-link @(IsActive("DichVu") ? "active" : "")"
+                   aria-current="@(IsActive("DichVu") ? "page" : null)"
+                   asp-area="" asp-controller="DichVu" asp-action="Index">
+                    <span class="sb-link-main">
+                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["bell"]" /></svg>
+                        <span>Danh mục dịch vụ</span>
+                    </span>
+                </a>
+                <a class="sidebar-link @(IsActive("NhatKy") ? "active" : "")"
+                   aria-current="@(IsActive("NhatKy") ? "page" : null)"
+                   asp-area="" asp-controller="NhatKy" asp-action="Index">
+                    <span class="sb-link-main">
+                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["log"]" /></svg>
+                        <span>Nhật ký hoạt động</span>
+                    </span>
+                </a>
+                <a class="sidebar-link @(IsActive("CanhBao", "Index") ? "active" : "")"
+                   aria-current="@(IsActive("CanhBao", "Index") ? "page" : null)"
+                   asp-area="" asp-controller="CanhBao" asp-action="Index">
+                    <span class="sb-link-main">
+                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["warning"]" /></svg>
+                        <span>Cảnh báo đối soát</span>
+                    </span>
+                </a>
+                <a class="sidebar-link @(IsActive("BaoCao", "Index") ? "active" : "")"
+                   aria-current="@(IsActive("BaoCao", "Index") ? "page" : null)"
+                   asp-area="" asp-controller="BaoCao" asp-action="Index">
+                    <span class="sb-link-main">
+                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["chart"]" /></svg>
+                        <span>Kiểm tra đột xuất &amp; Báo cáo</span>
+                    </span>
+                </a>
+            }
         }
 
         <div class="sidebar-section-title">Trợ giúp &amp; Tài khoản</div>
-        @if (isAdmin || isReceptionist)
+        @if (canFrontDesk)
         {
             <a class="sidebar-link @(IsActive("MayIn") ? "active" : "")"
                aria-current="@(IsActive("MayIn") ? "page" : null)"

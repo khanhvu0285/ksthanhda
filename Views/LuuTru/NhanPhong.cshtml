@@ -30,7 +30,7 @@
                 <h1 class="np-hero-title">
                     Nhận phòng
                     <span class="np-room-pill">@RoomDisplayHelper.FormatRoom(Model.Phong.SoPhong, Model.Phong.Tang)</span>
-                    <span class="np-chip is-live">Check-in</span>
+                    <span class="np-chip is-live">Nhận phòng</span>
                 </h1>
                 <div class="np-hero-sub">
                     <span class="np-chip">@(Model.LoaiPhong?.TenLoaiPhong ?? "Phòng tiêu chuẩn")</span>
@@ -73,7 +73,7 @@
                 </div>
             </div>
             <div class="np-deposit">
-                Tiền cọc trừ vào Folio
+                Tiền cọc trừ vào phiếu
                 <b>@((Model.Booking.TongTienCoc ?? 0m).ToString("#,##0")) đ</b>
             </div>
         </div>

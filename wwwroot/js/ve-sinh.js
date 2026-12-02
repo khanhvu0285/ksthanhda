@@ -101,49 +101,102 @@
         });
     }
 
-    const quickBar = document.getElementById('vsQuickFilters');
-    const quickEmpty = document.getElementById('vsQuickEmpty');
-    if (quickBar) {
-        const chips = quickBar.querySelectorAll('.vs-quick-chip');
-        const roomRows = document.querySelectorAll('#vsMobileList .vs-mobile-card, .ops-table tbody .ops-row');
+    const svcModalEl = document.getElementById('serviceModal');
+    const svcForm = document.getElementById('serviceForm');
+    const svcErrBox = document.getElementById('serviceError');
+    const svcSubmitBtn = document.getElementById('serviceSubmitBtn');
+    const svcPhongId = document.getElementById('svPhongId');
+    const svcPhongLabel = document.getElementById('svPhongLabel');
+    const svcQtyInput = document.getElementById('svSoLuong');
+    const svcMinusBtn = document.getElementById('svMinus');
+    const svcPlusBtn = document.getElementById('svPlus');
+    const svcTotalEl = document.getElementById('svTotal');
+    const svcGhiChuEl = document.getElementById('svGhiChu');
+    const svcModal = (bs && bs.Modal && svcModalEl) ? bs.Modal.getOrCreateInstance(svcModalEl) : null;
 
-        function applyQuickFilter(mode) {
-            chips.forEach(function (c) {
-                c.classList.toggle('is-active', c.dataset.vsFilter === mode);
-            });
+    function updateServiceTotal() {
+        if (!svcTotalEl || !svcForm) return;
+        const checked = svcForm.querySelector('input[name="DichVuId"]:checked');
+        const gia = checked ? Number(checked.dataset.gia || 0) : 0;
+        const qty = svcQtyInput ? Math.max(1, Number(svcQtyInput.value || 1)) : 1;
+        const total = Math.round(gia * qty);
+        svcTotalEl.textContent = (Number.isFinite(total) ? total : 0).toLocaleString('vi-VN') + ' đ';
+    }
 
-            let visibleCount = 0;
-            roomRows.forEach(function (el) {
-                const status = el.dataset.status || '';
-                const tang = el.dataset.tang || '';
-                let match = true;
-                if (mode === 'priority') {
-                    match = status === '3' || status === '4';
-                } else if (mode.startsWith('status-')) {
-                    match = status === mode.slice(7);
-                } else if (mode.startsWith('floor-')) {
-                    match = tang === mode.slice(6);
-                }
-                el.classList.toggle('d-none', !match);
-                if (match && el.classList.contains('vs-mobile-card')) {
-                    visibleCount++;
-                }
-            });
+    if (svcForm) {
+        svcForm.querySelectorAll('input[name="DichVuId"]').forEach(function (radio) {
+            radio.addEventListener('change', updateServiceTotal);
+        });
+    }
 
-            if (visibleCount === 0) {
-                document.querySelectorAll('.ops-table tbody .ops-row').forEach(function (el) {
-                    if (!el.classList.contains('d-none')) visibleCount++;
+    if (svcMinusBtn && svcQtyInput) {
+        svcMinusBtn.addEventListener('click', function () {
+            const cur = Number(svcQtyInput.value || 1);
+            svcQtyInput.value = String(Math.max(1, cur - 1));
+            updateServiceTotal();
+        });
+    }
+
+    if (svcPlusBtn && svcQtyInput) {
+        svcPlusBtn.addEventListener('click', function () {
+            const cur = Number(svcQtyInput.value || 1);
+            svcQtyInput.value = String(Math.min(999, cur + 1));
+            updateServiceTotal();
+        });
+    }
+
+    if (svcQtyInput) {
+        svcQtyInput.addEventListener('input', updateServiceTotal);
+        svcQtyInput.addEventListener('change', function () {
+            const cur = Number(svcQtyInput.value || 1);
+            svcQtyInput.value = String(Math.min(999, Math.max(1, Number.isFinite(cur) ? Math.round(cur) : 1)));
+            updateServiceTotal();
+        });
+    }
+
+    document.querySelectorAll('.js-open-service').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (svcErrBox) { svcErrBox.textContent = ''; svcErrBox.classList.add('d-none'); }
+            if (svcPhongId) svcPhongId.value = btn.dataset.phongid || '';
+            if (svcPhongLabel) svcPhongLabel.textContent = 'Phòng P.' + (btn.dataset.phongso || '---');
+            if (svcQtyInput) svcQtyInput.value = '1';
+            if (svcGhiChuEl) svcGhiChuEl.value = '';
+            if (svcForm) {
+                svcForm.querySelectorAll('input[name="DichVuId"]').forEach(function (r) { r.checked = false; });
+            }
+            updateServiceTotal();
+            if (svcModal) svcModal.show();
+        });
+    });
+
+    if (svcForm) {
+        svcForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (svcErrBox) { svcErrBox.textContent = ''; svcErrBox.classList.add('d-none'); }
+            if (svcSubmitBtn) svcSubmitBtn.disabled = true;
+            try {
+                const res = await fetch(svcForm.action, {
+                    method: 'POST',
+                    body: new FormData(svcForm),
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
                 });
+                const payload = await res.json().catch(function () { return null; });
+                if (!res.ok || !payload || !payload.success) {
+                    if (svcErrBox) {
+                        svcErrBox.textContent = (payload && payload.message) ? payload.message : 'Không thể ghi nhận dịch vụ.';
+                        svcErrBox.classList.remove('d-none');
+                    }
+                    return;
+                }
+                window.location.reload();
+            } catch {
+                if (svcErrBox) {
+                    svcErrBox.textContent = 'Lỗi kết nối đến máy chủ.';
+                    svcErrBox.classList.remove('d-none');
+                }
+            } finally {
+                if (svcSubmitBtn) svcSubmitBtn.disabled = false;
             }
-            if (quickEmpty) {
-                quickEmpty.classList.toggle('d-none', visibleCount > 0 || roomRows.length === 0);
-            }
-        }
-
-        chips.forEach(function (chip) {
-            chip.addEventListener('click', function () {
-                applyQuickFilter(chip.dataset.vsFilter || 'all');
-            });
         });
     }
 })();

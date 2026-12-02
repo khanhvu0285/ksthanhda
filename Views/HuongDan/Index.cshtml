@@ -1,12 +1,14 @@
 @model HuongDanIndexViewModel
 @{
     ViewData["Title"] = "Hướng dẫn sử dụng phần mềm";
-    var rolesDisplay = Model.UserRoles.Count > 0 ? string.Join(", ", Model.UserRoles) : "Nhân viên";
+    var rolesDisplay = Model.UserRoles.Count > 0
+        ? string.Join(", ", Model.UserRoles.Select(Roles.GetDisplayName))
+        : "Nhân viên";
 }
 
 <div class="page-banner mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2" id="guideBanner">
     <div>
-        <div>SỔ TAY &amp; HƯỚNG DẪN SỬ DỤNG PHẦN MỀM — HOTEL PMS</div>
+        <div>SỔ TAY &amp; HƯỚNG DẪN SỬ DỤNG PHẦN MỀM — QUẢN LÝ KHÁCH SẠN</div>
         <div class="small fw-normal opacity-75">
             Hướng dẫn thao tác trực tiếp theo vai trò thực tế • Đang đăng nhập: <strong>@Model.UserName</strong> (@rolesDisplay)
         </div>
@@ -53,10 +55,10 @@
                         Tất cả vai trò
                     </button>
                     <button type="button" class="guide-role-pill @(Model.DefaultRoleFilter == "letan" ? "active" : "")" data-role-filter="letan">
-                        Lễ tân (Receptionist)
+                        Lễ tân
                     </button>
                     <button type="button" class="guide-role-pill @(Model.DefaultRoleFilter == "buongphong" ? "active" : "")" data-role-filter="buongphong">
-                        Buồng phòng (Housekeeping)
+                        Buồng phòng
                     </button>
                     <button type="button" class="guide-role-pill @(Model.DefaultRoleFilter == "admin" ? "active" : "")" data-role-filter="admin">
                         Quản trị (Admin)
@@ -152,7 +154,7 @@
                                     <span class="fw-bold text-dark">Đặt phòng / Nhận phòng</span>
                                 </div>
                                 <div class="small text-muted mb-2">
-                                    Tạo Booking giữ phòng (nếu khách đặt trước) hoặc bấm <strong>Nhận phòng</strong> ngay trên Sơ đồ phòng, quét QR CCCD (hoặc nhập tay) &amp; chọn hình thức thuê (Giờ / Đêm / Ngày).
+                                    Tạo phiếu đặt phòng giữ chỗ (nếu khách đặt trước) hoặc bấm <strong>Nhận phòng</strong> ngay trên Sơ đồ phòng, quét QR CCCD (hoặc nhập tay) &amp; chọn hình thức thuê (Giờ / Đêm / Ngày).
                                 </div>
                             </div>
                             @if (Model.CanAccessFrontDesk)
@@ -188,7 +190,7 @@
                                     <span class="fw-bold text-dark">Quyết toán &amp; Trả phòng</span>
                                 </div>
                                 <div class="small text-muted mb-2">
-                                    Thu đủ số tiền <strong>Còn thiếu</strong> trên Phiếu tính tiền (nhập 4 thông tin công ty nếu khách lấy hóa đơn) rồi bấm <strong>Trả phòng (Check-out)</strong>. Phòng tự động chuyển sang <em>Chờ dọn phòng</em>.
+                                    Thu đủ số tiền <strong>Còn thiếu</strong> trên Phiếu tính tiền (nhập 4 thông tin công ty nếu khách lấy hóa đơn) rồi bấm <strong>Trả phòng</strong>. Phòng tự động chuyển sang <em>Chờ dọn phòng</em>.
                                 </div>
                             </div>
                             @if (Model.CanAccessFrontDesk)
@@ -260,16 +262,16 @@
                         <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
                             <td><span class="badge bg-success-subtle text-success-emphasis border">Sẵn sàng đón khách</span></td>
                             <td class="small">Phòng trống, đã được Buồng phòng xác nhận vệ sinh sạch sẽ.</td>
-                            <td class="small">Lễ tân <strong>Nhận phòng (Check-in)</strong> ngay hoặc gán vào phiếu Đặt phòng.</td>
+                            <td class="small">Lễ tân <strong>Nhận phòng</strong> ngay hoặc gán vào phiếu Đặt phòng.</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
                             <td><span class="badge bg-secondary-subtle text-secondary-emphasis border">Phòng trống</span></td>
                             <td class="small">Phòng mới khởi tạo hoặc vừa mở lại sau bảo trì / hủy giữ phòng.</td>
-                            <td class="small">Có thể Check-in ngay hoặc chuyển sang <em>Đang vệ sinh</em> nếu cần kiểm tra lại.</td>
+                            <td class="small">Có thể nhận phòng ngay hoặc chuyển sang <em>Đang vệ sinh</em> nếu cần kiểm tra lại.</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan admin">
                             <td><span class="badge bg-warning-subtle text-warning-emphasis border">Đã đặt</span></td>
-                            <td class="small">Đang được giữ bởi một phiếu <strong>Đặt phòng (Booking)</strong> chờ khách tới nhận.</td>
+                            <td class="small">Đang được giữ bởi một phiếu <strong>Đặt phòng</strong> chờ khách tới nhận.</td>
                             <td class="small">Bấm <strong>Nhận phòng</strong> theo phiếu đặt, hoặc hủy phiếu đặt nếu khách báo hủy.</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
@@ -279,7 +281,7 @@
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
                             <td><span class="badge bg-danger-subtle text-danger-emphasis border">Chờ dọn phòng</span></td>
-                            <td class="small">Tự động bật ngay sau khi khách <strong>Trả phòng (Check-out)</strong> hoặc vừa chuyển đi phòng khác.</td>
+                            <td class="small">Tự động bật ngay sau khi khách <strong>Trả phòng</strong> hoặc vừa chuyển đi phòng khác.</td>
                             <td class="small">Buồng phòng vào kiểm phòng và bấm <strong>Bắt đầu dọn</strong>. Chưa nhận khách mới khi chưa dọn.</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan buongphong admin">
@@ -295,7 +297,7 @@
                         <tr class="guide-searchable-item" data-roles="admin">
                             <td><span class="badge bg-light text-muted border">Ngưng sử dụng</span></td>
                             <td class="small">Phòng đóng dài hạn không đưa vào thống kê công suất vận hành.</td>
-                            <td class="small">Chỉ <strong>Admin</strong> mới có quyền thiết lập hoặc mở lại trong Quản lý danh mục phòng.</td>
+                            <td class="small">Chỉ <strong>Admin</strong> hoặc <strong>Trưởng bộ phận</strong> mới có quyền thiết lập hoặc mở lại trong Quản lý danh mục phòng.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -306,7 +308,7 @@
         <section id="sec-nghiep-vu-le-tan" class="app-card guide-section-anchor guide-filter-block" data-roles="letan admin">
             <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span>3. Chi tiết nghiệp vụ Lễ tân &amp; Thu ngân</span>
-                <span class="role-pill">Admin &amp; Receptionist</span>
+                <span class="role-pill">Admin &amp; Lễ tân</span>
             </div>
             <div class="p-3">
                 <div class="accordion" id="accFrontDesk">
@@ -339,18 +341,18 @@
                     <div class="accordion-item guide-searchable-item" data-roles="letan admin">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdDatPhong">
-                                3.2. Đặt phòng trước (Booking), Giữ nhiều phòng &amp; Nhận tiền cọc
+                                3.2. Đặt phòng trước, Giữ nhiều phòng &amp; Nhận tiền cọc
                             </button>
                         </h2>
                         <div id="fdDatPhong" class="accordion-collapse collapse">
                             <div class="accordion-body small">
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">1</span>
-                                    <div>Vào <strong>Đặt phòng (Booking)</strong> → bấm nút vàng <strong>+ Tạo phiếu đặt phòng</strong>.</div>
+                                    <div>Vào <strong>Đặt phòng</strong> → bấm nút vàng <strong>+ Tạo phiếu đặt phòng</strong>.</div>
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">2</span>
-                                    <div>Chọn khách hàng cũ hoặc nhập nhanh tên + SĐT khách mới, chọn nguồn đặt (Trực tiếp / Zalo - ĐT / Online), giờ nhận - giờ trả dự kiến.</div>
+                                    <div>Chọn khách hàng cũ hoặc nhập nhanh tên + SĐT khách mới, chọn nguồn đặt (Trực tiếp / Zalo - ĐT / Đặt trực tuyến), giờ nhận - giờ trả dự kiến.</div>
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">3</span>
@@ -368,7 +370,7 @@
                     <div class="accordion-item guide-searchable-item" data-roles="letan admin">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdCheckIn">
-                                3.3. Nhận phòng trực tiếp (Walk-in Check-in), Tải ảnh CCCD &amp; Khách ở cùng
+                                3.3. Nhận phòng trực tiếp (Khách vãng lai), Tải ảnh CCCD &amp; Khách ở cùng
                             </button>
                         </h2>
                         <div id="fdCheckIn" class="accordion-collapse collapse">
@@ -383,7 +385,7 @@
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">3</span>
-                                    <div><strong>Mục 2 &amp; Cột phải (Quét QR CCCD, Người đại diện &amp; Khách ở cùng):</strong> Chọn khách quen hoặc bấm <strong>Quét QR CCCD</strong> (bằng camera hoặc tải ảnh QR thẻ CCCD) để tự điền Họ tên, Số CCCD, Giới tính, Năm sinh và ảnh 2 mặt (JPG/PNG/WEBP ≤ 5MB). Nếu đi từ 2 người trở lên, thêm khách ở cùng ở cột phải rồi bấm hoàn tất Check-in.</div>
+                                    <div><strong>Mục 2 &amp; Cột phải (Quét QR CCCD, Người đại diện &amp; Khách ở cùng):</strong> Chọn khách quen hoặc bấm <strong>Quét QR CCCD</strong> (bằng camera hoặc tải ảnh QR thẻ CCCD) để tự điền Họ tên, Số CCCD, Giới tính, Năm sinh và ảnh 2 mặt (JPG/PNG/WEBP ≤ 5MB). Nếu đi từ 2 người trở lên, thêm khách ở cùng ở cột phải rồi bấm hoàn tất nhận phòng.</div>
                                 </div>
                                 <div class="info-callout mt-2 py-2">
                                     <strong>Quy tắc chống thất thoát:</strong> Mọi lượt khách vào ở (dù thuê giờ ngắn hạn hay không lấy hóa đơn) đều <strong>bắt buộc bấm Nhận phòng</strong> để hệ thống tự sinh Phiếu tính tiền.
@@ -418,7 +420,7 @@
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">3</span>
-                                    <div><strong>Thêm dịch vụ / Phụ thu / Giảm giá:</strong> Ở cột trái, chọn <em>Loại dòng</em> (Dịch vụ, Phụ thu quá giờ, Phụ thu khác, Giảm giá, Điều chỉnh). Với <em>Giảm giá / Điều chỉnh</em> bắt buộc nhập <strong>Lý do</strong>; Lễ tân chỉ điều chỉnh trong mức <strong>≤ 200.000đ</strong>, lớn hơn cần <strong>Admin</strong>. Các dòng trên phiếu đang mở đều có nút <strong>Sửa / Xóa</strong> để chỉnh khi cần.</div>
+                                    <div><strong>Thêm dịch vụ / Phụ thu / Giảm giá:</strong> Ở cột trái, chọn <em>Loại dòng</em> (Dịch vụ, Phụ thu quá giờ, Phụ thu khác, Giảm giá, Điều chỉnh). Với <em>Giảm giá / Điều chỉnh</em> bắt buộc nhập <strong>Lý do</strong>; Lễ tân chỉ điều chỉnh trong mức <strong>≤ 200.000đ</strong>, lớn hơn cần <strong>Admin / Trưởng bộ phận</strong>. Các dòng trên phiếu đang mở đều có nút <strong>Sửa / Xóa</strong> để chỉnh khi cần.</div>
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">4</span>
@@ -432,18 +434,18 @@
                     <div class="accordion-item guide-searchable-item" data-roles="letan admin">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#fdCheckout">
-                                3.5. Đổi phòng giữa chừng &amp; Trả phòng (Check-out)
+                                3.5. Đổi phòng giữa chừng &amp; Trả phòng
                             </button>
                         </h2>
                         <div id="fdCheckout" class="accordion-collapse collapse">
                             <div class="accordion-body small">
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">1</span>
-                                    <div><strong>Đổi phòng:</strong> Tại trang <em>Lưu trú &amp; Check-in/Out</em>, bấm <strong>Đổi phòng</strong> trên dòng khách đang ở → chọn phòng mới đang trống/sẵn sàng và nhập lý do đổi. Phòng cũ chuyển sang <em>Chờ dọn phòng</em>, phần tiền phòng ở phòng cũ được tự động chốt và tách dòng mới nếu đổi sang hạng phòng khác giá.</div>
+                                    <div><strong>Đổi phòng:</strong> Tại trang <em>Lưu trú &amp; Nhận/Trả phòng</em>, bấm <strong>Đổi phòng</strong> trên dòng khách đang ở → chọn phòng mới đang trống/sẵn sàng và nhập lý do đổi. Phòng cũ chuyển sang <em>Chờ dọn phòng</em>, phần tiền phòng ở phòng cũ được tự động chốt và tách dòng mới nếu đổi sang hạng phòng khác giá.</div>
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">2</span>
-                                    <div><strong>Trả phòng (Check-out):</strong> Bấm <strong>Trả phòng (Check-out)</strong> ngay trên Phiếu tính tiền (hoặc tại trang <em>Lưu trú</em>). Hộp thoại tự đồng bộ thời gian thực, gợi ý phụ thu quá giờ (nếu trễ ≤ 6h), cộng vào số tiền thu thêm, đồng thời bắt buộc nhập đủ 4 thông tin công ty nếu khách có xuất hóa đơn. Khi hoàn tất và Còn thiếu = 0đ, Phiếu tính tiền sẽ khóa chỉ xem và phòng chuyển sang <em>Chờ dọn phòng</em>.</div>
+                                    <div><strong>Trả phòng:</strong> Bấm <strong>Trả phòng</strong> ngay trên Phiếu tính tiền (hoặc tại trang <em>Lưu trú</em>). Hộp thoại tự đồng bộ thời gian thực, gợi ý phụ thu quá giờ (nếu trễ ≤ 6h), cộng vào số tiền thu thêm, đồng thời bắt buộc nhập đủ 4 thông tin công ty nếu khách có xuất hóa đơn. Khi hoàn tất và Còn thiếu = 0đ, Phiếu tính tiền sẽ khóa chỉ xem và phòng chuyển sang <em>Chờ dọn phòng</em>.</div>
                                 </div>
                             </div>
                         </div>
@@ -464,7 +466,7 @@
                                 </div>
                                 <div class="guide-inline-step">
                                     <span class="guide-step-num">2</span>
-                                    <div>Vào menu <strong>Biên lai &amp; Xuất HĐ</strong> ở thanh bên (hoặc bấm nút <strong>Biên lai</strong> trên Phiếu tính tiền) để xem danh sách biên lai, kiểm tra các lượt đã tick xuất hóa đơn nhưng còn thiếu thông tin công ty, sửa thông tin, hủy biên lai (có lý do) hoặc bấm <strong>In biên lai</strong> khổ A4 cho khách.</div>
+                                    <div>Vào menu <strong>Biên lai &amp; Xuất HĐ</strong> ở thanh bên (hoặc bấm nút <strong>Biên lai</strong> trên Phiếu tính tiền) để xem danh sách biên lai, kiểm tra các lượt đã tick xuất hóa đơn nhưng còn thiếu thông tin công ty, sửa thông tin, hủy biên lai (có lý do) hoặc bấm <strong>In máy nhiệt</strong> khổ 80×40 mm cho khách.</div>
                                 </div>
                             </div>
                         </div>
@@ -476,8 +478,8 @@
         <!-- PHẦN 4: NGHIỆP VỤ BUỒNG PHÒNG -->
         <section id="sec-buong-phong" class="app-card guide-section-anchor guide-filter-block" data-roles="buongphong admin">
             <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span>4. Hướng dẫn dành cho Bộ phận Buồng phòng (Housekeeping)</span>
-                <span class="role-pill">Housekeeping &amp; Admin</span>
+                <span>4. Hướng dẫn dành cho Bộ phận Buồng phòng</span>
+                <span class="role-pill">Buồng phòng &amp; Admin</span>
             </div>
             <div class="p-3 small">
                 <div class="row g-3">
@@ -501,7 +503,7 @@
                             <ol class="ps-3 mb-0 d-flex flex-column gap-2">
                                 <li>Bấm ngay nút vàng <strong>+ Báo phòng bất thường</strong> ở góc phải hoặc cạnh số phòng đó.</li>
                                 <li>Chọn mức độ nghiêm trọng và mô tả ngắn hiện trạng thực tế (VD: <em>"Phòng 203 báo trống nhưng có 2 khách đang ở"</em>).</li>
-                                <li>Cảnh báo được gửi thẳng lên Dashboard của <strong>Admin</strong> và không thể bị xóa/đóng bởi nhân viên khác.</li>
+                                <li>Cảnh báo được gửi thẳng lên Bảng điều khiển của <strong>Admin</strong> và không thể bị xóa/đóng bởi nhân viên khác.</li>
                             </ol>
                         </div>
                     </div>
@@ -512,8 +514,8 @@
         <!-- PHẦN 5: THIẾT LẬP & KIỂM SOÁT DÀNH CHO ADMIN -->
         <section id="sec-quan-tri" class="app-card guide-section-anchor guide-filter-block" data-roles="admin">
             <div class="app-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <span>5. Thiết lập danh mục &amp; Kiểm soát chống thất thoát (Admin)</span>
-                <span class="role-pill">Chỉ Admin</span>
+                <span>5. Thiết lập danh mục &amp; Kiểm soát chống thất thoát (Admin / Trưởng bộ phận)</span>
+                <span class="role-pill">Admin &amp; Trưởng bộ phận</span>
             </div>
             <div class="p-3 small">
                 <div class="row g-3">
@@ -524,7 +526,7 @@
                                 <li><strong>Danh mục loại phòng:</strong> Tạo các hạng phòng (Standard, Deluxe, VIP...) kèm 4 mức giá: <em>Giá giờ, Giá qua đêm, Giá ngày, Phụ thu quá giờ</em> và số khách tối đa.</li>
                                 <li><strong>Quản lý danh mục phòng:</strong> Vào menu <em>Quản lý danh mục phòng</em> (tách riêng với <em>Sơ đồ phòng</em>) để thêm/sửa/xóa từng số phòng (101, 102, 201...), chọn tầng và gắn vào Loại phòng đã tạo.</li>
                                 <li><strong>Danh mục dịch vụ:</strong> Khai báo nước uống, đồ ăn nhẹ, giặt ủi, phụ thu để Lễ tân chọn nhanh không sai giá.</li>
-                                <li><strong>Tài khoản &amp; Phân quyền:</strong> Cấp tài khoản cho Lễ tân &amp; Buồng phòng (mật khẩu mặc định khởi tạo: <code>@AccountDefaults.InitialPassword</code>).</li>
+                                <li><strong>Tài khoản &amp; Phân quyền:</strong> Cấp tài khoản cho nhân sự theo 5 vai trò hệ thống (<em>Admin, Trưởng bộ phận, Lễ tân, Buồng phòng, Khởi tạo người dùng</em>; mật khẩu mặc định khởi tạo: <code>@AccountDefaults.InitialPassword</code>).</li>
                             </ol>
                         </div>
                     </div>
@@ -554,8 +556,8 @@
                         <tr>
                             <th>Nhóm chức năng / Quyền hạn</th>
                             <th class="text-center">Admin (Chủ KS)</th>
-                            <th class="text-center">Lễ tân (Receptionist)</th>
-                            <th class="text-center">Buồng phòng (Housekeeping)</th>
+                            <th class="text-center">Lễ tân</th>
+                            <th class="text-center">Buồng phòng</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -566,15 +568,15 @@
                             <td class="text-center text-success fw-semibold">Chỉ trạng thái vệ sinh</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan admin">
-                            <td>Đặt phòng, Check-in / Check-out, Đổi phòng</td>
+                            <td>Đặt phòng, Nhận / Trả phòng, Đổi phòng</td>
                             <td class="text-center text-success fw-semibold">Toàn quyền</td>
                             <td class="text-center text-success fw-semibold">Có</td>
                             <td class="text-center text-muted">—</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan admin">
                             <td>Xem số CCCD / Hộ chiếu đầy đủ của khách</td>
-                            <td class="text-center text-success fw-semibold">Luôn xem được (có ghi log)</td>
-                            <td class="text-center">Khi khách đang đặt/đang ở (che số sau Check-out)</td>
+                            <td class="text-center text-success fw-semibold">Luôn xem được (có ghi nhật ký)</td>
+                            <td class="text-center">Khi khách đang đặt/đang ở (che số sau khi trả phòng)</td>
                             <td class="text-center text-muted">Ẩn hoàn toàn</td>
                         </tr>
                         <tr class="guide-searchable-item" data-roles="all letan admin">
@@ -632,7 +634,7 @@
                         </h2>
                         <div id="faq2" class="accordion-collapse collapse">
                             <div class="accordion-body small text-muted">
-                                Vẫn thực hiện <strong>Nhận phòng (Check-in)</strong> bình thường, chọn hình thức thuê <strong>Theo giờ</strong> và <strong>để trống (không tích)</strong> ô <em>"Khách yêu cầu xuất hóa đơn"</em>. Tuyệt đối không giao chìa khóa phòng mà bỏ qua bước Check-in vì hệ thống đối soát và Buồng phòng sẽ phát hiện cảnh báo lệch trạng thái phòng. Còn nếu khách <strong>có lấy hóa đơn</strong>, khi thu tiền/trả phòng hệ thống sẽ yêu cầu nhập đủ 4 thông tin công ty để lưu sang mục <em>Biên lai &amp; Xuất HĐ</em>.
+                                Vẫn thực hiện <strong>Nhận phòng</strong> bình thường, chọn hình thức thuê <strong>Theo giờ</strong> và <strong>để trống (không tích)</strong> ô <em>"Khách yêu cầu xuất hóa đơn"</em>. Tuyệt đối không giao chìa khóa phòng mà bỏ qua bước nhận phòng vì hệ thống đối soát và Buồng phòng sẽ phát hiện cảnh báo lệch trạng thái phòng. Còn nếu khách <strong>có lấy hóa đơn</strong>, khi thu tiền/trả phòng hệ thống sẽ yêu cầu nhập đủ 4 thông tin công ty để lưu sang mục <em>Biên lai &amp; Xuất HĐ</em>.
                             </div>
                         </div>
                     </div>

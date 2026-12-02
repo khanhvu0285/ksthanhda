@@ -12,7 +12,7 @@
     function formatMoney(value) {
         const amount = Number(value || 0);
         return Number.isFinite(amount)
-            ? amount.toLocaleString('en-US') + ' đ'
+            ? amount.toLocaleString('vi-VN') + ' đ'
             : '0 đ';
     }
 

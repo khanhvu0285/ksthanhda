@@ -48,11 +48,21 @@ public sealed class DashboardService : IDashboardService
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
         var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isDepartmentHead = roles.Contains(Roles.DepartmentHead, StringComparer.OrdinalIgnoreCase);
         var isReceptionist = roles.Contains(Roles.Receptionist, StringComparer.OrdinalIgnoreCase);
         var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);
+        var isUserCreator = roles.Contains(Roles.UserCreator, StringComparer.OrdinalIgnoreCase);
+
+        var canViewAdminWidgets = isAdmin || isDepartmentHead;
+        var canViewFrontDeskWidgets = isAdmin || isDepartmentHead || isReceptionist;
+        var canViewHousekeepingWidgets = isAdmin || isDepartmentHead || isHousekeeping;
+        var canManageUsers = isAdmin || isUserCreator;
+        var canViewRoomPreview = scope is DataScope.All or DataScope.HousekeepingOnly;
 
         var utcNow = DateTime.UtcNow;
-        var rooms = await _phongs.GetListPhongAsync(cancellationToken: cancellationToken);
+        var rooms = canViewRoomPreview
+            ? await _phongs.GetListPhongAsync(cancellationToken: cancellationToken)
+            : [];
 
         var activeRooms = rooms
             .Where(r => r.TrangThaiPhong != (int)TrangThaiPhongEnum.NgungSuDung)
@@ -73,7 +83,7 @@ public sealed class DashboardService : IDashboardService
                 var statusInt = r.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong;
                 var displayStatus = EnumExtensions.GetTrangThaiPhongDescription(statusInt);
                 var (badgeCss, borderCss) = GetStatusStyle(statusInt);
-                var subNote = (!isAdmin && !isReceptionist && statusInt == (int)TrangThaiPhongEnum.DangCoKhach)
+                var subNote = (!canViewFrontDeskWidgets && statusInt == (int)TrangThaiPhongEnum.DangCoKhach)
                     ? "Đang sử dụng (ẩn thông tin khách)"
                     : (string.IsNullOrWhiteSpace(r.GhiChu) ? "Không có ghi chú" : r.GhiChu!);
 
@@ -97,13 +107,13 @@ public sealed class DashboardService : IDashboardService
         decimal todayCollected = 0m;
         int unrequestedInvoiceStays = 0;
 
-        if (isAdmin || isReceptionist)
+        if (canViewFrontDeskWidgets)
         {
             var stays = await _luuTrus.GetListLuuTruAsync(cancellationToken: cancellationToken);
             todayCheckIns = stays.Count(s => s.GioNhanPhong.HasValue && s.GioNhanPhong.Value.Date == businessDateDt.Date);
             todayCheckOuts = stays.Count(s => s.GioTraThucTe.HasValue && s.GioTraThucTe.Value.Date == businessDateDt.Date);
 
-            if (isAdmin)
+            if (canViewAdminWidgets)
             {
                 unrequestedInvoiceStays = stays.Count(s =>
                     s.TrangThai != (int)TrangThaiLuuTruEnum.DaHuy
@@ -117,7 +127,7 @@ public sealed class DashboardService : IDashboardService
             }
         }
 
-        var openAlerts = isAdmin
+        var openAlerts = canViewAdminWidgets
             ? await _canhBaos.GetListCanhBaoDoiSoatAsync(trangThai: (int)TrangThaiCanhBaoEnum.DangMo, cancellationToken: cancellationToken)
             : [];
 
@@ -129,7 +139,7 @@ public sealed class DashboardService : IDashboardService
                 EnumExtensions.GetLoaiCanhBaoDescription(a.LoaiCanhBao),
                 EnumExtensions.GetMucDoCanhBaoDescription(a.MucDo),
                 a.MoTa ?? string.Empty,
-                a.NguoiBao ?? "system",
+                a.NguoiBao ?? "Hệ thống",
                 a.ThoiGianPhatHien?.ToString("HH:mm dd/MM") ?? "---"))
             .ToList();
 
@@ -140,9 +150,11 @@ public sealed class DashboardService : IDashboardService
             Scope = scope,
             BusinessDate = businessDate,
             GeneratedAtUtc = utcNow,
-            CanViewAdminWidgets = isAdmin,
-            CanViewFrontDeskWidgets = isAdmin || isReceptionist,
-            CanViewHousekeepingWidgets = isAdmin || isHousekeeping,
+            CanViewAdminWidgets = canViewAdminWidgets,
+            CanViewFrontDeskWidgets = canViewFrontDeskWidgets,
+            CanViewHousekeepingWidgets = canViewHousekeepingWidgets,
+            CanManageUsers = canManageUsers,
+            CanViewRoomPreview = canViewRoomPreview,
 
             TotalRooms = totalRooms,
             VacantOrReadyRooms = vacantOrReadyRooms,

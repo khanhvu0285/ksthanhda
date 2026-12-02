@@ -38,7 +38,7 @@ public sealed class KhachHangService : IKhachHangService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsSupervisorOrAdmin(roles);
 
         var items = await _khachHangs.GetListKhachHangAsync(
             tuKhoa?.Trim(),
@@ -153,9 +153,9 @@ public sealed class KhachHangService : IKhachHangService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        if (!Roles.IsSupervisorOrAdmin(roles))
         {
-            return Result.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép xóa hồ sơ khách hàng.");
+            return Result.Fail(403, "Chỉ Admin hoặc Trưởng bộ phận mới được phép xóa hồ sơ khách hàng.");
         }
 
         if (khachHangId == Guid.Empty)

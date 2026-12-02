@@ -13,6 +13,8 @@ public class UserIndexViewModel
     public int PageSize { get; set; } = 20;
     public int TotalCount { get; set; }
     public IReadOnlyList<SelectOptionItem> RoleOptions { get; set; } = [];
+    public IReadOnlyList<SelectOptionItem> EditableRoleOptions { get; set; } = [];
+    public bool CanManageAdminRoles { get; set; }
     public UserCreateViewModel CreateForm { get; set; } = new();
     public int TotalAllCount { get; set; }
     public Dictionary<int, int> StatusCounts { get; set; } = [];

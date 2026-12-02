@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Hotel.Controllers;
 
-[Authorize(Policy = Policies.AdminOnly)]
+[Authorize(Policy = Policies.SupervisorDesk)]
 public class NhatKyController : BaseMvcController
 {
     private readonly INhatKyService _nhatKyService;

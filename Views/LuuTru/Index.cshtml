@@ -1,7 +1,7 @@
 @model Hotel.Models.ViewModels.LuuTrus.LuuTruIndexViewModel
 @using Hotel.Common
 @{
-    ViewData["Title"] = "Quản lý lưu trú & Check-in/Out";
+    ViewData["Title"] = "Quản lý lưu trú & Nhận/Trả phòng";
 
     var tongLuot = Model.Items.Count;
     var dangOAll = Model.StatusCounts.GetValueOrDefault((int)TrangThaiLuuTruEnum.DangO);
@@ -25,8 +25,8 @@
                 </svg>
             </div>
             <div>
-                <h1 class="pms-head-title">Quản lý lưu trú &amp; Check-in / Check-out</h1>
-                <p class="pms-head-sub">Theo dõi phòng đang ở, đã trả, đổi phòng và công nợ Folio</p>
+                <h1 class="pms-head-title">Quản lý lưu trú &amp; Nhận / Trả phòng</h1>
+                <p class="pms-head-sub">Theo dõi phòng đang ở, đã trả, đổi phòng và công nợ phiếu tính tiền</p>
             </div>
         </div>
         <div class="pms-head-right">

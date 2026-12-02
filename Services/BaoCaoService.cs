@@ -47,9 +47,9 @@ public sealed class BaoCaoService : IBaoCaoService
         CancellationToken cancellationToken = default)
     {
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        if (!Roles.IsSupervisorOrAdmin(roles))
         {
-            return Result<BaoCaoIndexViewModel>.Fail(403, "Chỉ Quản trị viên (Admin) mới có quyền xem Kiểm tra đột xuất & Báo cáo quản trị.");
+            return Result<BaoCaoIndexViewModel>.Fail(403, "Chỉ Admin hoặc Trưởng bộ phận mới có quyền xem Kiểm tra đột xuất & Báo cáo quản trị.");
         }
 
         var todayBiz = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);

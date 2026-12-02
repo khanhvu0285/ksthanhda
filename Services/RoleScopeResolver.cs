@@ -6,7 +6,8 @@ public enum DataScope
 {
     None = 0,
     HousekeepingOnly = 1,
-    All = 2
+    All = 2,
+    UserManagementOnly = 3
 }
 
 public sealed class CurrentUserRoleCache
@@ -58,11 +59,17 @@ public sealed class RoleScopeResolver
         if (roles.Contains(Hotel.Common.Roles.Admin, StringComparer.OrdinalIgnoreCase))
             return DataScope.All;
 
+        if (roles.Contains(Hotel.Common.Roles.DepartmentHead, StringComparer.OrdinalIgnoreCase))
+            return DataScope.All;
+
         if (roles.Contains(Hotel.Common.Roles.Receptionist, StringComparer.OrdinalIgnoreCase))
             return DataScope.All;
 
         if (roles.Contains(Hotel.Common.Roles.Housekeeping, StringComparer.OrdinalIgnoreCase))
             return DataScope.HousekeepingOnly;
+
+        if (roles.Contains(Hotel.Common.Roles.UserCreator, StringComparer.OrdinalIgnoreCase))
+            return DataScope.UserManagementOnly;
 
         return DataScope.None;
     }

@@ -475,7 +475,7 @@
             empty.className = 'text-center text-muted py-4 border rounded-3 bg-light';
             empty.textContent = mode === 'services'
                 ? 'Khách chưa sử dụng dịch vụ hoặc phụ thu phát sinh nào.'
-                : 'Chưa có khoản phát sinh nào trên Folio phòng này.';
+                : 'Chưa có khoản phát sinh nào trên phiếu tính tiền phòng này.';
             psdServicesPane.appendChild(empty);
             return;
         }

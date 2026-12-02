@@ -41,9 +41,9 @@ public sealed class NhatKyService : INhatKyService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        if (!roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        if (!Roles.IsSupervisorOrAdmin(roles))
         {
-            return Result<NhatKyIndexViewModel>.Fail(403, "Chỉ Quản trị viên (Admin) mới được phép xem toàn bộ nhật ký hoạt động.");
+            return Result<NhatKyIndexViewModel>.Fail(403, "Chỉ Admin hoặc Trưởng bộ phận mới được phép xem toàn bộ nhật ký hoạt động.");
         }
 
         var items = await _nhatKys.GetListNhatKyHoatDongAsync(

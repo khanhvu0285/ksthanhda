@@ -1,0 +1,469 @@
+@model Hotel.Models.ViewModels.MenuItems.MenuSettingIndexViewModel
+@using Hotel.Common
+@{
+    ViewData["Title"] = "Cài đặt Menu động & Phân quyền";
+    var protectedUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "/menusetting", "/adminusers" };
+
+    string NormalizeMenuPath(string? rawUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawUrl)) return string.Empty;
+        var p = rawUrl.Trim();
+        var qIdx = p.IndexOf('?');
+        if (qIdx >= 0) p = p[..qIdx];
+        if (!p.StartsWith('/')) p = "/" + p;
+        return p.Length > 1 ? p.TrimEnd('/') : p;
+    }
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/ops.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/menu-setting.css" asp-append-version="true" />
+}
+
+<div class="pms-workspace ops-page ms-page">
+    <div class="pms-head pms-head--violet">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M4 5.5h7v6H4zM13 5.5h7v3h-7zM13 11.5h7v7h-7zM4 14.5h7v4H4z" />
+                </svg>
+            </span>
+            <div>
+                <h1 class="pms-head-title">Cài đặt Menu động &amp; Phân quyền</h1>
+                <p class="pms-head-sub">Quản lý nhóm menu, đường dẫn, thứ tự hiển thị và phân quyền theo từng vai trò</p>
+            </div>
+        </div>
+        <div class="pms-head-right">
+            <div class="pms-kpi-strip">
+                <span class="pms-kpi-pill">Nhóm menu: <strong>@Model.TotalGroupCount</strong></span>
+                <span class="pms-kpi-pill is-blue">Chức năng: <strong>@Model.TotalLeafCount</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-2 ops-main-row">
+        <!-- Cột trái: Thêm mới menu -->
+        <div class="col-12 col-lg-4 ops-col-side">
+            <div class="ops-panel ops-sticky" style="--d: 60ms">
+                <div class="ops-panel-head">
+                    <span class="ops-panel-title">Thêm mục menu mới</span>
+                    <span class="ops-badge ops-badge--violet">Cấu hình</span>
+                </div>
+                <div class="ops-panel-body">
+                    <form asp-action="Create" method="post" id="createMenuForm" class="ops-form-grid">
+                        <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+
+                        <div>
+                            <label asp-for="CreateForm.MenuItemName" class="ops-label">
+                                Tên menu <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="CreateForm.MenuItemName" class="form-control" autocomplete="off" placeholder="VD: Báo cáo công suất phòng" />
+                            <span asp-validation-for="CreateForm.MenuItemName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-8">
+                                <label asp-for="CreateForm.ParentMenuItemId" class="ops-label">Thuộc nhóm menu</label>
+                                <select asp-for="CreateForm.ParentMenuItemId" class="form-select">
+                                    <option value="">-- Tạo nhóm cấp 1 mới --</option>
+                                    @foreach (var grp in Model.ParentGroups)
+                                    {
+                                        <option value="@grp.ServiceType">@grp.MenuItemName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <label asp-for="CreateForm.DisplaySequence" class="ops-label">Thứ tự</label>
+                                <input asp-for="CreateForm.DisplaySequence" type="number" min="0" max="9999" class="form-control" />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label asp-for="CreateForm.Url" class="ops-label">Đường dẫn (URL)</label>
+                            <input asp-for="CreateForm.Url" class="form-control" autocomplete="off" placeholder="VD: /BaoCao (để trống nếu là nhóm)" />
+                            <span asp-validation-for="CreateForm.Url" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label asp-for="CreateForm.ControllerName" class="ops-label">Bộ điều khiển</label>
+                                <input asp-for="CreateForm.ControllerName" class="form-control" autocomplete="off" placeholder="VD: BaoCao" />
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="CreateForm.ActionName" class="ops-label">Tác vụ</label>
+                                <input asp-for="CreateForm.ActionName" class="form-control" autocomplete="off" placeholder="VD: Index" />
+                            </div>
+                        </div>
+
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label asp-for="CreateForm.Icon" class="ops-label">Biểu tượng</label>
+                                <select asp-for="CreateForm.Icon" id="createMenuIcon" class="form-select">
+                                    <option value="">-- Chọn nhanh --</option>
+                                    @foreach (var icon in Model.IconPresets)
+                                    {
+                                        <option value="@icon.Key" data-svg="@icon.SvgPath">@icon.Label</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="CreateForm.SvgPath" class="ops-label">Đường nét SVG</label>
+                                <input asp-for="CreateForm.SvgPath" id="createMenuSvgPath" class="form-control" placeholder="Tự điền khi chọn..." />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label asp-for="CreateForm.Description" class="ops-label">Mô tả</label>
+                            <input asp-for="CreateForm.Description" class="form-control" placeholder="Mô tả ngắn gọn chức năng..." />
+                        </div>
+
+                        <div>
+                            <span class="ops-label d-block mb-1">Vai trò được truy cập</span>
+                            <div class="ms-role-grid">
+                                @foreach (var role in Model.AvailableRoles)
+                                {
+                                    var isChecked = Model.CreateForm.SelectedRoles.Contains(role.Value, StringComparer.OrdinalIgnoreCase);
+                                    <label class="ms-role-check">
+                                        <input type="checkbox" name="CreateForm.SelectedRoles" value="@role.Value" checked="@(isChecked ? "checked" : null)" />
+                                        <span>@role.Text</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 pt-1">
+                            <button type="reset" class="btn ops-btn-soft flex-fill">Làm mới</button>
+                            <button type="submit" class="btn btn-primary flex-fill fw-semibold">Thêm menu</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Bảng cấu hình Menu -->
+        <div class="col-12 col-lg-8 ops-col-main">
+            <form method="get" asp-action="Index" id="menuFilterForm" class="ops-user-form">
+                <div class="pms-toolbar">
+                    <div class="pms-filter-row">
+                        <div class="pms-search-wrap">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="11" cy="11" r="6.5" />
+                                <path d="m16 16 4 4" />
+                            </svg>
+                            <input type="text"
+                                   id="tuKhoa"
+                                   name="tuKhoa"
+                                   value="@Model.TuKhoa"
+                                   class="form-control"
+                                   placeholder="Tìm theo tên menu, đường dẫn hoặc bộ điều khiển..." />
+                        </div>
+                        <div class="pms-filter-group">
+                            <label class="pms-filter-label" for="groupFilter">Nhóm</label>
+                            <select name="groupFilter" id="groupFilter" class="form-select pms-select-sm">
+                                <option value="">Tất cả nhóm</option>
+                                @foreach (var grp in Model.ParentGroups)
+                                {
+                                    <option value="@grp.ServiceType" selected="@(Model.GroupFilter == grp.ServiceType)">@grp.MenuItemName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="pms-filter-actions">
+                            <button type="submit" class="btn btn-sm btn-primary pms-btn-compact">Lọc</button>
+                            @if (!string.IsNullOrWhiteSpace(Model.TuKhoa) || Model.GroupFilter.HasValue)
+                            {
+                                <a asp-action="Index" class="btn btn-sm btn-outline-secondary pms-btn-compact">Xóa</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ops-panel" style="--d: 90ms">
+                    <div class="ops-panel-head">
+                        <span class="ops-panel-title">Cây cấu hình Menu hệ thống</span>
+                        <span class="ops-panel-sub">@Model.Items.Count mục hiển thị</span>
+                    </div>
+
+                    <div class="ops-scroll ops-scroll--tall">
+                        <table class="ops-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;">Thứ tự</th>
+                                    <th>Tên menu</th>
+                                    <th>Đường dẫn</th>
+                                    <th>Vai trò được cấp quyền</th>
+                                    <th class="text-end" style="width: 215px;">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.Items.Count == 0)
+                                {
+                                    <tr>
+                                        <td colspan="5" class="ops-empty">Không có mục menu nào phù hợp điều kiện lọc.</td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    foreach (var item in Model.Items)
+                                    {
+                                        var isGroup = item.ParentMenuItemId is null && (item.ServiceLevel ?? 1) == 1;
+                                        var normalizedUrl = NormalizeMenuPath(item.Url);
+                                        var isProtected = !string.IsNullOrEmpty(normalizedUrl) && protectedUrls.Contains(normalizedUrl);
+                                        var roleTokens = (item.UserRole ?? string.Empty)
+                                            .Split([',', ';', '|'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                                        var svgPath = string.IsNullOrWhiteSpace(item.SvgPath)
+                                            ? "M4 6h16M4 12h16M4 18h10"
+                                            : item.SvgPath;
+
+                                        <tr class="ops-row @(isGroup ? "ms-row-group" : "ms-row-child")">
+                                            <td class="text-muted ops-num">@(item.DisplaySequence ?? 0)</td>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="ms-menu-icon" aria-hidden="true">
+                                                        <svg viewBox="0 0 24 24"><path d="@svgPath" /></svg>
+                                                    </span>
+                                                    <div class="min-w-0">
+                                                        <div class="@(isGroup ? "fw-bold text-dark" : "fw-semibold")">
+                                                            @item.MenuItemName
+                                                            @if (isGroup)
+                                                            {
+                                                                <span class="badge bg-primary-subtle text-primary-emphasis ms-1">Nhóm</span>
+                                                            }
+                                                        </div>
+                                                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                                                        {
+                                                            <div class="text-muted small text-truncate" style="max-width: 230px;">@item.Description</div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrWhiteSpace(item.Url))
+                                                {
+                                                    <span class="ms-url-code">@item.Url</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">Nhóm tiêu đề</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="ms-role-badges">
+                                                    @if (roleTokens.Length == 0)
+                                                    {
+                                                        <span class="ms-role-tag ms-role-tag--none">Chỉ Admin</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        foreach (var roleCode in roleTokens)
+                                                        {
+                                                            var isAdm = string.Equals(roleCode, Roles.Admin, StringComparison.OrdinalIgnoreCase);
+                                                            <span class="ms-role-tag @(isAdm ? "ms-role-tag--admin" : "")">@Roles.GetDisplayName(roleCode)</span>
+                                                        }
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td class="text-end text-nowrap">
+                                                <button type="button"
+                                                        class="btn ops-btn-xs btn-action-role js-open-roles-modal"
+                                                        data-id="@item.MenuId"
+                                                        data-name="@item.MenuItemName"
+                                                        data-roles="@item.UserRole"
+                                                        data-protected="@(isProtected ? "1" : "0")">
+                                                    Phân quyền
+                                                </button>
+                                                <button type="button"
+                                                        class="btn ops-btn-xs btn-action-reset js-open-edit-menu"
+                                                        data-id="@item.MenuId"
+                                                        data-name="@item.MenuItemName"
+                                                        data-desc="@item.Description"
+                                                        data-url="@item.Url"
+                                                        data-controller="@item.ControllerName"
+                                                        data-action="@item.ActionName"
+                                                        data-seq="@(item.DisplaySequence ?? 0)"
+                                                        data-parent="@item.ParentMenuItemId"
+                                                        data-servicetype="@item.ServiceType"
+                                                        data-icon="@item.Icon"
+                                                        data-svg="@item.SvgPath"
+                                                        data-roles="@item.UserRole"
+                                                        data-protected="@(isProtected ? "1" : "0")">
+                                                    Sửa
+                                                </button>
+                                                @if (!isProtected)
+                                                {
+                                                    <button type="button"
+                                                            class="btn ops-btn-xs btn-action-lock js-open-delete-menu"
+                                                            data-id="@item.MenuId"
+                                                            data-name="@item.MenuItemName">
+                                                        Xóa
+                                                    </button>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Phân quyền nhanh cho 1 Menu -->
+<div class="modal fade ops-modal" id="patchRolesModal" tabindex="-1" aria-labelledby="patchRolesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="patchRolesForm" asp-action="PatchRoles" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="patchRolesModalLabel">Phân quyền vai trò cho menu</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="patchRolesError" class="alert alert-danger d-none" role="alert"></div>
+                    <input type="hidden" id="patchRolesMenuId" name="menuId" />
+
+                    <p class="mb-2 small text-muted">
+                        Menu đang chọn: <strong class="text-dark" id="patchRolesMenuName"></strong>
+                    </p>
+                    <div class="ms-role-grid" id="patchRolesBox">
+                        @foreach (var role in Model.AvailableRoles)
+                        {
+                            <label class="ms-role-check">
+                                <input type="checkbox" name="selectedRoles" value="@role.Value" />
+                                <span>@role.Text</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary fw-semibold" id="patchRolesSubmitBtn">Lưu phân quyền</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Sửa đầy đủ Menu -->
+<div class="modal fade ops-modal" id="editMenuModal" tabindex="-1" aria-labelledby="editMenuModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form id="editMenuForm" asp-action="Edit" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editMenuModalLabel">Chỉnh sửa mục menu</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="editMenuError" class="alert alert-danger d-none" role="alert"></div>
+                    <input type="hidden" id="editMenuId" name="MenuId" />
+                    <input type="hidden" id="editMenuServiceType" name="ServiceType" />
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="ops-label" for="editMenuItemName">Tên menu <span class="text-danger">*</span></label>
+                            <input id="editMenuItemName" name="MenuItemName" class="form-control" maxlength="100" required />
+                        </div>
+                        <div class="col-8 col-md-4">
+                            <label class="ops-label" for="editMenuParent">Thuộc nhóm menu</label>
+                            <select id="editMenuParent" name="ParentMenuItemId" class="form-select">
+                                <option value="">-- Nhóm cấp 1 --</option>
+                                @foreach (var grp in Model.ParentGroups)
+                                {
+                                    <option value="@grp.ServiceType">@grp.MenuItemName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <label class="ops-label" for="editMenuSequence">Thứ tự</label>
+                            <input id="editMenuSequence" name="DisplaySequence" type="number" min="0" max="9999" class="form-control" />
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="ops-label" for="editMenuUrl">Đường dẫn (URL)</label>
+                            <input id="editMenuUrl" name="Url" class="form-control" maxlength="200" />
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="ops-label" for="editMenuController">Bộ điều khiển</label>
+                            <input id="editMenuController" name="ControllerName" class="form-control" maxlength="50" />
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="ops-label" for="editMenuAction">Tác vụ</label>
+                            <input id="editMenuAction" name="ActionName" class="form-control" maxlength="50" />
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="ops-label" for="editMenuIcon">Biểu tượng</label>
+                            <select id="editMenuIcon" name="Icon" class="form-select">
+                                <option value="">-- Chọn biểu tượng --</option>
+                                @foreach (var icon in Model.IconPresets)
+                                {
+                                    <option value="@icon.Key" data-svg="@icon.SvgPath">@icon.Label</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <label class="ops-label" for="editMenuSvgPath">Đường nét SVG</label>
+                            <input id="editMenuSvgPath" name="SvgPath" class="form-control" maxlength="1000" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="ops-label" for="editMenuDescription">Mô tả</label>
+                            <input id="editMenuDescription" name="Description" class="form-control" maxlength="250" />
+                        </div>
+
+                        <div class="col-12">
+                            <span class="ops-label d-block mb-1">Vai trò được truy cập</span>
+                            <div class="ms-role-grid" id="editMenuRolesBox">
+                                @foreach (var role in Model.AvailableRoles)
+                                {
+                                    <label class="ms-role-check">
+                                        <input type="checkbox" name="SelectedRoles" value="@role.Value" />
+                                        <span>@role.Text</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary fw-semibold" id="editMenuSubmitBtn">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Xóa Menu -->
+<div class="modal fade ops-modal" id="deleteMenuModal" tabindex="-1" aria-labelledby="deleteMenuModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="deleteMenuForm" asp-action="Delete" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteMenuModalLabel">Xóa mục menu</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="deleteMenuError" class="alert alert-danger d-none" role="alert"></div>
+                    <input type="hidden" id="deleteMenuId" name="menuId" />
+                    <p class="mb-1">
+                        Bạn có chắc muốn xóa mục menu <strong id="deleteMenuName"></strong> không?
+                    </p>
+                    <p class="ops-modal-note mb-0">
+                        Nếu là menu nhóm, bạn cần xóa hoặc chuyển toàn bộ mục con trước khi xóa nhóm.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-danger fw-semibold" id="deleteMenuSubmitBtn">Xác nhận xóa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/menu-setting.js" asp-append-version="true"></script>
+}
