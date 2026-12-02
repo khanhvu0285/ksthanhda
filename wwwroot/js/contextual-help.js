@@ -329,13 +329,13 @@
         },
         'menusetting:index': {
             title: 'Cài Đặt Menu Động',
-            role: 'Quản trị hệ thống',
+            role: 'Chỉ Admin',
             summary: 'Xem danh sách menu hệ thống và chỉnh sửa tên hiển thị, nhóm menu, số thứ tự và biểu tượng.',
             steps: [
                 'Dùng thanh tìm kiếm hoặc bộ lọc nhóm để tìm nhanh mục menu cần chỉnh.',
                 'Bấm "Sửa" ở dòng tương ứng để cập nhật tên menu, thuộc nhóm, số thứ tự hoặc biểu tượng.'
             ],
-            tip: 'Việc khai báo URL, Controller/Action và phân quyền chi tiết được thực hiện tại màn hình Dev Menu động.',
+            tip: 'Việc khai báo URL, Controller/Action và phân quyền chi tiết thuộc màn hình Dev Menu động (vai trò IT).',
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
                 { selector: '.pms-head', title: 'Cài đặt Menu động', text: 'Danh sách menu hiển thị trên thanh bên theo nhóm và thứ tự.' },
@@ -344,13 +344,13 @@
         },
         'menusetting:dev': {
             title: 'Dev Menu Động & Phân Quyền',
-            role: 'Dev / DevOps (Admin)',
+            role: 'Chỉ IT',
             summary: 'Khai báo cấu trúc menu thanh bên, gắn URL/Controller/Action, đường nét SVG và phân quyền cho từng vai trò.',
             steps: [
                 'Cột trái: tạo nhóm cấp 1 mới hoặc thêm mục chức năng con vào nhóm hiện có và chọn các vai trò được phép xem/truy cập.',
                 'Cột phải: lọc theo nhóm/từ khóa, bấm "Phân quyền" nhanh, "Sửa" đầy đủ thông tin kỹ thuật hoặc "Xóa" mục không dùng.'
             ],
-            tip: 'Các mục cốt lõi /AdminUsers, /MenuSetting và /MenuSetting/Dev luôn giữ quyền Admin để tránh tự khóa quyền quản trị.',
+            tip: 'Menu quản lý (/MenuSetting) luôn giữ quyền Admin và Dev Menu động (/MenuSetting/Dev) luôn giữ quyền IT.',
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
                 { selector: '.pms-head', title: 'Dev Menu động', text: 'Quản lý toàn bộ cấu trúc kỹ thuật menu hiển thị trên thanh bên và lớp kiểm tra quyền URL.' },

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Hotel.Controllers;
 
-[Authorize(Policy = Policies.AdminOnly)]
+[Authorize(Policy = Policies.AdminOrIT)]
 public class MenuSettingController : BaseMvcController
 {
     private readonly IMenuItemService _menuItemService;
@@ -17,6 +17,7 @@ public class MenuSettingController : BaseMvcController
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> Index(
         string? tuKhoa,
         int? groupFilter,
@@ -26,6 +27,7 @@ public class MenuSettingController : BaseMvcController
             CurrentUserName,
             tuKhoa,
             groupFilter,
+            forDevMode: false,
             cancellationToken);
 
         if (!result.Success || result.Data is null)
@@ -37,6 +39,7 @@ public class MenuSettingController : BaseMvcController
     }
 
     [HttpGet]
+    [Authorize(Policy = Policies.ITOnly)]
     public async Task<IActionResult> Dev(
         string? tuKhoa,
         int? groupFilter,
@@ -46,6 +49,7 @@ public class MenuSettingController : BaseMvcController
             CurrentUserName,
             tuKhoa,
             groupFilter,
+            forDevMode: true,
             cancellationToken);
 
         if (!result.Success || result.Data is null)
@@ -58,6 +62,7 @@ public class MenuSettingController : BaseMvcController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.ITOnly)]
     public async Task<IActionResult> Create(
         [Bind(Prefix = "CreateForm")] MenuItemSaveViewModel model,
         CancellationToken cancellationToken = default)
@@ -82,6 +87,7 @@ public class MenuSettingController : BaseMvcController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> EditBasic(
         MenuItemBasicSaveViewModel model,
         CancellationToken cancellationToken = default)
@@ -110,6 +116,7 @@ public class MenuSettingController : BaseMvcController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.ITOnly)]
     public async Task<IActionResult> Edit(
         MenuItemSaveViewModel model,
         CancellationToken cancellationToken = default)
@@ -138,6 +145,7 @@ public class MenuSettingController : BaseMvcController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.ITOnly)]
     public async Task<IActionResult> PatchRoles(
         Guid menuId,
         List<string>? selectedRoles,
@@ -160,6 +168,7 @@ public class MenuSettingController : BaseMvcController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.ITOnly)]
     public async Task<IActionResult> Delete(
         Guid menuId,
         CancellationToken cancellationToken = default)
@@ -176,6 +185,7 @@ public class MenuSettingController : BaseMvcController
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = Policies.AdminOrIT)]
     public async Task<IActionResult> ReorderGroups(
         [FromForm] List<Guid>? orderedMenuIds,
         CancellationToken cancellationToken = default)
@@ -202,6 +212,7 @@ public class MenuSettingController : BaseMvcController
             CurrentUserName,
             null,
             null,
+            forDevMode: true,
             cancellationToken);
 
         if (!workspace.Success || workspace.Data is null)

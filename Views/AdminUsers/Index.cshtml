@@ -250,9 +250,9 @@
                                                 }
                                             </td>
                                             <td class="text-end text-nowrap">
-                                                @if (!Model.CanManageAdminRoles && roleList.Any(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase)))
+                                                @if (!Model.CanManageAdminRoles && roleList.Any(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase) || string.Equals(r, Roles.IT, StringComparison.OrdinalIgnoreCase)))
                                                 {
-                                                    <span class="text-muted small fst-italic">Chỉ Admin thao tác</span>
+                                                    <span class="text-muted small fst-italic">Chỉ Admin / IT thao tác</span>
                                                 }
                                                 else
                                                 {

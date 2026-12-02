@@ -13,6 +13,7 @@ public interface IMenuItemService
         string currentUser,
         string? tuKhoa,
         int? groupFilter,
+        bool forDevMode = false,
         CancellationToken cancellationToken = default);
 
     Task<Result> SaveAsync(

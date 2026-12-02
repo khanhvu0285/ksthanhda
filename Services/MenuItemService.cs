@@ -61,8 +61,28 @@ public sealed class MenuItemService : IMenuItemService
     private static readonly HashSet<string> ProtectedAdminPaths = new(StringComparer.OrdinalIgnoreCase)
     {
         "/menusetting",
-        "/menusetting/dev",
         "/adminusers"
+    };
+
+    private static readonly HashSet<string> ProtectedITPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/menusetting/dev"
+    };
+
+    private static readonly HashSet<string> AdminOnlyMenuSettingPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/menusetting",
+        "/menusetting/index",
+        "/menusetting/editbasic"
+    };
+
+    private static readonly HashSet<string> ITOnlyMenuSettingPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "/menusetting/dev",
+        "/menusetting/create",
+        "/menusetting/edit",
+        "/menusetting/patchroles",
+        "/menusetting/delete"
     };
 
     private readonly IMenuItemRepository _menuItems;
@@ -105,23 +125,35 @@ public sealed class MenuItemService : IMenuItemService
         string currentUser,
         string? tuKhoa,
         int? groupFilter,
+        bool forDevMode = false,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (forDevMode)
         {
-            return Result<MenuSettingIndexViewModel>.Fail(403, "Chỉ Admin mới được phép truy cập cấu hình menu động.");
+            if (!await IsITAsync(currentUser, cancellationToken))
+            {
+                return Result<MenuSettingIndexViewModel>.Fail(403, "Chỉ IT mới được phép truy cập Dev Menu động.");
+            }
+        }
+        else if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result<MenuSettingIndexViewModel>.Fail(403, "Chỉ Admin mới được phép truy cập Cài đặt Menu động.");
         }
 
         var allItems = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
         var roles = await _userAccounts.GetListRoleAsync(cancellationToken: cancellationToken);
 
-        var parentGroups = allItems
+        var visibleSource = forDevMode
+            ? allItems
+            : FilterOutDevMenusForAdmin(allItems);
+
+        var parentGroups = visibleSource
             .Where(x => x.ParentMenuItemId is null && (x.ServiceLevel ?? 1) == 1)
             .OrderBy(x => x.DisplaySequence ?? short.MaxValue)
             .ThenBy(x => x.MenuItemName)
             .ToList();
 
-        IEnumerable<MenuItem> filtered = allItems;
+        IEnumerable<MenuItem> filtered = visibleSource;
         if (groupFilter.HasValue)
         {
             filtered = filtered.Where(x =>
@@ -160,12 +192,12 @@ public sealed class MenuItemService : IMenuItemService
             TuKhoa = tuKhoa?.Trim(),
             GroupFilter = groupFilter,
             TotalGroupCount = parentGroups.Count,
-            TotalLeafCount = allItems.Count(x => x.ParentMenuItemId.HasValue || !string.IsNullOrWhiteSpace(x.Url)),
+            TotalLeafCount = visibleSource.Count(x => x.ParentMenuItemId.HasValue || !string.IsNullOrWhiteSpace(x.Url)),
             CreateForm = new MenuItemSaveViewModel
             {
                 DisplaySequence = nextSeq,
                 ServiceLevel = 2,
-                SelectedRoles = [Roles.Admin]
+                SelectedRoles = [Roles.Admin, Roles.IT]
             }
         };
 
@@ -177,9 +209,9 @@ public sealed class MenuItemService : IMenuItemService
         MenuItemSaveViewModel model,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await IsITAsync(currentUser, cancellationToken))
         {
-            return Result.Fail(403, "Chỉ Admin mới được phép chỉnh sửa menu động.");
+            return Result.Fail(403, "Chỉ IT mới được phép thêm hoặc chỉnh sửa kỹ thuật menu động.");
         }
 
         if (model is null || string.IsNullOrWhiteSpace(model.MenuItemName))
@@ -220,6 +252,11 @@ public sealed class MenuItemService : IMenuItemService
         if (existing is null)
         {
             return Result.Fail(404, "Không tìm thấy menu cần cập nhật.");
+        }
+
+        if (IsDevOnlyMenuItem(existing, allItems))
+        {
+            return Result.Fail(403, "Menu Dev thuộc quyền quản lý của IT.");
         }
 
         var validation = ValidateMenuUpdate(
@@ -282,9 +319,9 @@ public sealed class MenuItemService : IMenuItemService
         IReadOnlyCollection<string>? selectedRoles,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await IsITAsync(currentUser, cancellationToken))
         {
-            return Result.Fail(403, "Chỉ Admin mới được phép phân quyền menu.");
+            return Result.Fail(403, "Chỉ IT mới được phép phân quyền menu.");
         }
 
         if (menuId == Guid.Empty)
@@ -319,9 +356,9 @@ public sealed class MenuItemService : IMenuItemService
         Guid menuId,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await IsITAsync(currentUser, cancellationToken))
         {
-            return Result.Fail(403, "Chỉ Admin mới được phép xóa menu.");
+            return Result.Fail(403, "Chỉ IT mới được phép xóa menu.");
         }
 
         if (menuId == Guid.Empty)
@@ -337,7 +374,7 @@ public sealed class MenuItemService : IMenuItemService
         }
 
         var url = NormalizeNullablePath(existing.Url);
-        if (url is not null && ProtectedAdminPaths.Contains(url))
+        if (url is not null && (ProtectedAdminPaths.Contains(url) || ProtectedITPaths.Contains(url)))
         {
             return Result.Fail(422, "Không thể xóa menu quản trị hệ thống cốt lõi.");
         }
@@ -363,9 +400,9 @@ public sealed class MenuItemService : IMenuItemService
         IReadOnlyList<Guid> orderedMenuIds,
         CancellationToken cancellationToken = default)
     {
-        if (!await IsAdminAsync(currentUser, cancellationToken))
+        if (!await IsAdminOrITAsync(currentUser, cancellationToken))
         {
-            return Result.Fail(403, "Chỉ Admin mới được phép sắp xếp thứ tự menu.");
+            return Result.Fail(403, "Chỉ Admin hoặc IT mới được phép sắp xếp thứ tự menu.");
         }
 
         var requestedIds = (orderedMenuIds ?? [])
@@ -488,9 +525,27 @@ public sealed class MenuItemService : IMenuItemService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        if (roles.Any(r =>
-                string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(r, "Administrator", StringComparison.OrdinalIgnoreCase)))
+        var isAdmin = roles.Any(r =>
+            string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(r, "Administrator", StringComparison.OrdinalIgnoreCase));
+        var isIT = roles.Any(r => string.Equals(r, Roles.IT, StringComparison.OrdinalIgnoreCase));
+
+        if (AdminOnlyMenuSettingPaths.Contains(normalizedPath))
+        {
+            return isAdmin;
+        }
+
+        if (ITOnlyMenuSettingPaths.Contains(normalizedPath))
+        {
+            return isIT;
+        }
+
+        if (string.Equals(normalizedPath, "/menusetting/reordergroups", StringComparison.OrdinalIgnoreCase))
+        {
+            return isAdmin || isIT;
+        }
+
+        if (isAdmin || isIT)
         {
             return true;
         }
@@ -752,7 +807,25 @@ public sealed class MenuItemService : IMenuItemService
             return cached;
         }
 
-        var items = await _menuItems.GetListMenuItemAsync(currentUser, cancellationToken: cancellationToken);
+        var isIT = roles.Any(r => string.Equals(r, Roles.IT, StringComparison.OrdinalIgnoreCase));
+        var isAdmin = roles.Any(r =>
+            string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(r, "Administrator", StringComparison.OrdinalIgnoreCase));
+
+        IReadOnlyList<MenuItem> items;
+        if (isIT)
+        {
+            var allItems = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
+            items = isAdmin
+                ? allItems
+                : allItems.Where(m => !IsUserMenuSettingItem(m)).ToList();
+        }
+        else
+        {
+            var userItems = await _menuItems.GetListMenuItemAsync(currentUser, cancellationToken: cancellationToken);
+            items = FilterOutDevMenusForAdmin(userItems);
+        }
+
         _memoryCache.Set(cacheKey, items, TimeSpan.FromMinutes(5));
         return items;
     }
@@ -774,6 +847,74 @@ public sealed class MenuItemService : IMenuItemService
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
         return roles.Any(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase));
     }
+
+    private async Task<bool> IsITAsync(string currentUser, CancellationToken cancellationToken)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All) return false;
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        return roles.Any(r => string.Equals(r, Roles.IT, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task<bool> IsAdminOrITAsync(string currentUser, CancellationToken cancellationToken)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All) return false;
+
+        var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
+        return Roles.IsAdminOrIT(roles);
+    }
+
+    private static bool IsUserMenuSettingItem(MenuItem item)
+    {
+        var url = NormalizeNullablePath(item.Url);
+        if (url is not null && AdminOnlyMenuSettingPaths.Contains(url))
+        {
+            return true;
+        }
+
+        return string.Equals(item.ControllerName, "MenuSetting", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(item.ActionName, "Dev", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDevMenuSettingItem(MenuItem item)
+    {
+        var url = NormalizeNullablePath(item.Url);
+        if (url is not null && ITOnlyMenuSettingPaths.Contains(url))
+        {
+            return true;
+        }
+
+        return string.Equals(item.ControllerName, "MenuSetting", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(item.ActionName, "Dev", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsDevOnlyMenuItem(MenuItem item, IReadOnlyList<MenuItem> allItems)
+    {
+        if (IsDevMenuSettingItem(item)) return true;
+
+        if (item.ParentMenuItemId is null
+            && (item.ServiceLevel ?? 1) == 1
+            && string.Equals(item.MenuItemName?.Trim(), "Dev", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (item.ParentMenuItemId is null && item.ServiceType.HasValue)
+        {
+            var children = allItems.Where(c => c.ParentMenuItemId == item.ServiceType.Value).ToList();
+            if (children.Count > 0 && children.All(IsDevMenuSettingItem))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static IReadOnlyList<MenuItem> FilterOutDevMenusForAdmin(IReadOnlyList<MenuItem> items) =>
+        items.Where(item => !IsDevOnlyMenuItem(item, items)).ToList();
 
     private static IReadOnlyList<SidebarMenuNodeViewModel> BuildMenuTree(IReadOnlyList<MenuItem> items)
     {
@@ -969,12 +1110,31 @@ public sealed class MenuItemService : IMenuItemService
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        // Chống tự khóa: các menu quản trị cốt lõi luôn giữ quyền Admin.
+        // Chống tự khóa: các menu quản trị cốt lõi luôn giữ quyền sở hữu tương ứng.
         if (normalizedUrl is not null
             && ProtectedAdminPaths.Contains(normalizedUrl)
             && !cleaned.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase))
         {
             cleaned.Insert(0, Roles.Admin);
+        }
+
+        if (normalizedUrl is not null
+            && ProtectedITPaths.Contains(normalizedUrl)
+            && !cleaned.Contains(Roles.IT, StringComparer.OrdinalIgnoreCase))
+        {
+            cleaned.Insert(0, Roles.IT);
+        }
+
+        if (normalizedUrl is not null
+            && AdminOnlyMenuSettingPaths.Contains(normalizedUrl))
+        {
+            cleaned.RemoveAll(r => string.Equals(r, Roles.IT, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (normalizedUrl is not null
+            && ITOnlyMenuSettingPaths.Contains(normalizedUrl))
+        {
+            cleaned.RemoveAll(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase));
         }
 
         return cleaned.Count == 0 ? null : string.Join(",", cleaned);

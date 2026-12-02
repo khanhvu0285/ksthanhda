@@ -80,17 +80,19 @@
         if (el) el.textContent = value ?? '';
     }
 
-    function applyRoleCheckboxes(containerSelector, rolesCsv, isProtectedAdmin) {
+    function applyRoleCheckboxes(containerSelector, rolesCsv, lockedRole) {
         const selected = (rolesCsv || '')
             .split(/[,;|]/)
             .map(function (r) { return r.trim().toLowerCase(); })
             .filter(Boolean);
 
+        const normalizedLock = (lockedRole || '').trim().toLowerCase();
+
         document.querySelectorAll(containerSelector + ' input[type="checkbox"]').forEach(function (cb) {
             const val = (cb.value || '').trim().toLowerCase();
-            const isAdminRole = val === 'admin';
-            cb.checked = selected.includes(val) || (isProtectedAdmin && isAdminRole);
-            cb.disabled = isProtectedAdmin && isAdminRole;
+            const isLocked = !!normalizedLock && val === normalizedLock;
+            cb.checked = selected.includes(val) || isLocked;
+            cb.disabled = isLocked;
         });
     }
 
@@ -178,7 +180,7 @@
     document.querySelectorAll('.js-open-edit-menu').forEach(function (btn) {
         btn.addEventListener('click', function () {
             hideError(editError);
-            const protectedMenu = btn.dataset.protected === '1';
+            const lockedRole = btn.dataset.lockedRole || '';
 
             setValue('editMenuId', btn.dataset.id);
             setValue('editMenuItemName', btn.dataset.name);
@@ -196,7 +198,7 @@
             setValue('editMenuIcon', resolveIconKey(document.getElementById('editMenuIcon'), btn.dataset.icon || '', btn.dataset.svg || ''));
             setValue('editMenuSvgPath', btn.dataset.svg || '');
 
-            applyRoleCheckboxes('#editMenuRolesBox', btn.dataset.roles || '', protectedMenu);
+            applyRoleCheckboxes('#editMenuRolesBox', btn.dataset.roles || '', lockedRole);
             if (editModal) editModal.show();
         });
     });
@@ -204,11 +206,11 @@
     document.querySelectorAll('.js-open-roles-modal').forEach(function (btn) {
         btn.addEventListener('click', function () {
             hideError(rolesError);
-            const protectedMenu = btn.dataset.protected === '1';
+            const lockedRole = btn.dataset.lockedRole || '';
 
             setValue('patchRolesMenuId', btn.dataset.id);
             setText('patchRolesMenuName', btn.dataset.name);
-            applyRoleCheckboxes('#patchRolesBox', btn.dataset.roles || '', protectedMenu);
+            applyRoleCheckboxes('#patchRolesBox', btn.dataset.roles || '', lockedRole);
 
             if (rolesModal) rolesModal.show();
         });

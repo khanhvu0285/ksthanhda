@@ -47,7 +47,8 @@ public sealed class DashboardService : IDashboardService
         }
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase)
+            || roles.Contains(Roles.IT, StringComparer.OrdinalIgnoreCase);
         var isDepartmentHead = roles.Contains(Roles.DepartmentHead, StringComparer.OrdinalIgnoreCase);
         var isReceptionist = roles.Contains(Roles.Receptionist, StringComparer.OrdinalIgnoreCase);
         var isHousekeeping = roles.Contains(Roles.Housekeeping, StringComparer.OrdinalIgnoreCase);

@@ -35,7 +35,7 @@ public sealed class SidebarMenuViewComponent : ViewComponent
             CurrentAction = currentAction,
             CurrentPath = currentPath,
             CurrentUserName = userName,
-            CanSaveGlobalOrder = UserClaimsPrincipal.IsInRole(Roles.Admin)
+            CanSaveGlobalOrder = UserClaimsPrincipal.IsInRole(Roles.Admin) || UserClaimsPrincipal.IsInRole(Roles.IT)
         };
 
         return View(vm);

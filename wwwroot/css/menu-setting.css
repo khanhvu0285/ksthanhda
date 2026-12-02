@@ -105,6 +105,12 @@
   border-color: #ddd6fe;
 }
 
+.ms-role-tag--it {
+  background: #ecfeff;
+  color: #0e7490;
+  border-color: #a5f3fc;
+}
+
 .ms-role-tag--none {
   background: #f8fafc;
   color: #64748b;

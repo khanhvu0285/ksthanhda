@@ -174,7 +174,7 @@ public static class DbInitializer
                     ParentMenuItemId = null,
                     Icon = "settings",
                     SvgPath = settingsSvg,
-                    UserRole = Roles.Admin,
+                    UserRole = Roles.IT,
                     ServiceType = nextServiceType,
                     ServiceLevel = 1,
                     CurrentUser = "system"
@@ -199,6 +199,16 @@ public static class DbInitializer
                     return;
                 }
             }
+            else if (devGroup.MenuId.HasValue
+                && !string.Equals(devGroup.UserRole?.Trim(), Roles.IT, StringComparison.OrdinalIgnoreCase))
+            {
+                await menuRepo.PatchItemMenuItemAsync(
+                    devGroup.MenuId.Value,
+                    "UserRole",
+                    Roles.IT,
+                    "system",
+                    cancellationToken: cancellationToken);
+            }
 
             var devGroupId = devGroup.ServiceType!.Value;
             var existingDevMenu = allItems.FirstOrDefault(x =>
@@ -219,7 +229,7 @@ public static class DbInitializer
                     ParentMenuItemId = devGroupId,
                     Icon = "settings",
                     SvgPath = settingsSvg,
-                    UserRole = Roles.Admin,
+                    UserRole = Roles.IT,
                     ServiceType = devGroupId,
                     ServiceLevel = 2,
                     CurrentUser = "system"
@@ -235,18 +245,48 @@ public static class DbInitializer
                     logger.LogWarning("Could not seed 'Dev Menu động': {Message}", res.Message);
                 }
             }
-            else if (devGroupCreatedNow && existingDevMenu.ParentMenuItemId != devGroupId)
+            else
             {
-                existingDevMenu.ParentMenuItemId = devGroupId;
-                existingDevMenu.ServiceType = devGroupId;
-                existingDevMenu.ServiceLevel = 2;
-                existingDevMenu.CurrentUser = "system";
-
-                var moveRes = await menuRepo.UpdateItemMenuItemAsync(existingDevMenu, cancellationToken: cancellationToken);
-                if (moveRes.Success)
+                if (devGroupCreatedNow && existingDevMenu.ParentMenuItemId != devGroupId)
                 {
-                    logger.LogInformation("Moved 'Dev Menu động' (/MenuSetting/Dev) into 'Dev' group.");
+                    existingDevMenu.ParentMenuItemId = devGroupId;
+                    existingDevMenu.ServiceType = devGroupId;
+                    existingDevMenu.ServiceLevel = 2;
+                    existingDevMenu.UserRole = Roles.IT;
+                    existingDevMenu.CurrentUser = "system";
+
+                    var moveRes = await menuRepo.UpdateItemMenuItemAsync(existingDevMenu, cancellationToken: cancellationToken);
+                    if (moveRes.Success)
+                    {
+                        logger.LogInformation("Moved 'Dev Menu động' (/MenuSetting/Dev) into 'Dev' group.");
+                    }
                 }
+                else if (existingDevMenu.MenuId.HasValue
+                    && !string.Equals(existingDevMenu.UserRole?.Trim(), Roles.IT, StringComparison.OrdinalIgnoreCase))
+                {
+                    await menuRepo.PatchItemMenuItemAsync(
+                        existingDevMenu.MenuId.Value,
+                        "UserRole",
+                        Roles.IT,
+                        "system",
+                        cancellationToken: cancellationToken);
+                }
+            }
+
+            var userMenuSetting = allItems.FirstOrDefault(x =>
+                string.Equals(x.Url?.Trim().TrimEnd('/'), "/menusetting", StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(x.ControllerName, "MenuSetting", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(x.ActionName, "Dev", StringComparison.OrdinalIgnoreCase)));
+
+            if (userMenuSetting?.MenuId is Guid userMenuId
+                && !string.Equals(userMenuSetting.UserRole?.Trim(), Roles.Admin, StringComparison.OrdinalIgnoreCase))
+            {
+                await menuRepo.PatchItemMenuItemAsync(
+                    userMenuId,
+                    "UserRole",
+                    Roles.Admin,
+                    "system",
+                    cancellationToken: cancellationToken);
             }
         }
         catch (Exception ex)

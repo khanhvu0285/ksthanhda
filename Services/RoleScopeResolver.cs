@@ -56,7 +56,8 @@ public sealed class RoleScopeResolver
 
         var roles = await _cache.GetAsync(userName, _userAccounts, cancellationToken);
 
-        if (roles.Contains(Hotel.Common.Roles.Admin, StringComparer.OrdinalIgnoreCase))
+        if (roles.Contains(Hotel.Common.Roles.Admin, StringComparer.OrdinalIgnoreCase)
+            || roles.Contains(Hotel.Common.Roles.IT, StringComparer.OrdinalIgnoreCase))
             return DataScope.All;
 
         if (roles.Contains(Hotel.Common.Roles.DepartmentHead, StringComparer.OrdinalIgnoreCase))

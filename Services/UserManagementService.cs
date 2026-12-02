@@ -126,7 +126,8 @@ public sealed class UserManagementService : IUserManagementService
         var assignableRoles = isActorAdmin
             ? activeRoles
             : activeRoles
-                .Where(r => !string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase))
+                .Where(r => !string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(r.RoleName, Roles.IT, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
         var createRoleOptions = assignableRoles
@@ -183,9 +184,11 @@ public sealed class UserManagementService : IUserManagementService
 
         var targetRole = model.RoleName.Trim();
         var isActorAdmin = await IsAdminAsync(currentUser, cancellationToken);
-        if (!isActorAdmin && string.Equals(targetRole, Roles.Admin, StringComparison.OrdinalIgnoreCase))
+        if (!isActorAdmin
+            && (string.Equals(targetRole, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(targetRole, Roles.IT, StringComparison.OrdinalIgnoreCase)))
         {
-            return Result.Fail(403, "Chỉ Admin mới được phép khởi tạo tài khoản Admin.");
+            return Result.Fail(403, "Chỉ Admin hoặc IT mới được phép khởi tạo tài khoản Admin / IT.");
         }
 
         var userName = model.UserName.Trim();
@@ -283,10 +286,15 @@ public sealed class UserManagementService : IUserManagementService
 
         var existingRoles = await _userAccounts.GetListUserRoleAsync(targetUserName, cancellationToken: cancellationToken);
         var wasAdmin = existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase));
+        var wasPrivileged = existingRoles.Any(r =>
+            string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(r.RoleName, Roles.IT, StringComparison.OrdinalIgnoreCase));
+        var targetIsPrivileged = string.Equals(targetRole, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(targetRole, Roles.IT, StringComparison.OrdinalIgnoreCase);
         var isActorAdmin = await IsAdminAsync(currentUser, cancellationToken);
-        if (!isActorAdmin && (wasAdmin || string.Equals(targetRole, Roles.Admin, StringComparison.OrdinalIgnoreCase)))
+        if (!isActorAdmin && (wasPrivileged || targetIsPrivileged))
         {
-            return Result.Fail(403, "Chỉ Admin mới được phép phân quyền hoặc chỉnh sửa tài khoản Admin.");
+            return Result.Fail(403, "Chỉ Admin hoặc IT mới được phép phân quyền hoặc chỉnh sửa tài khoản Admin / IT.");
         }
         var willRemainActiveAdmin = model.Status == UserAccountStatuses.Active
             && string.Equals(targetRole, Roles.Admin, StringComparison.OrdinalIgnoreCase);
@@ -388,9 +396,11 @@ public sealed class UserManagementService : IUserManagementService
         if (!isActorAdmin)
         {
             var existingRoles = await _userAccounts.GetListUserRoleAsync(account.UserName, cancellationToken: cancellationToken);
-            if (existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase)))
+            if (existingRoles.Any(r =>
+                    string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(r.RoleName, Roles.IT, StringComparison.OrdinalIgnoreCase)))
             {
-                return Result.Fail(403, "Chỉ Admin mới được phép đặt lại mật khẩu cho tài khoản Admin.");
+                return Result.Fail(403, "Chỉ Admin hoặc IT mới được phép đặt lại mật khẩu cho tài khoản Admin / IT.");
             }
         }
 
@@ -477,17 +487,21 @@ public sealed class UserManagementService : IUserManagementService
 
         var existingRoles = await _userAccounts.GetListUserRoleAsync(targetUserName, cancellationToken: cancellationToken);
         var isTargetAdmin = existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase));
-        if (isTargetAdmin)
+        var isTargetPrivileged = isTargetAdmin || existingRoles.Any(r => string.Equals(r.RoleName, Roles.IT, StringComparison.OrdinalIgnoreCase));
+        if (isTargetPrivileged)
         {
             if (!await IsAdminAsync(currentUser, cancellationToken))
             {
-                return Result.Fail(403, "Chỉ Admin mới được phép khóa tài khoản Admin.");
+                return Result.Fail(403, "Chỉ Admin hoặc IT mới được phép khóa tài khoản Admin / IT.");
             }
 
-            var otherActiveAdmins = await _userAccounts.CountActiveAdminsAsync(targetUserName, cancellationToken: cancellationToken);
-            if (otherActiveAdmins == 0)
+            if (isTargetAdmin)
             {
-                return Result.Fail(422, "Hệ thống phải còn ít nhất một tài khoản Admin đang hoạt động.");
+                var otherActiveAdmins = await _userAccounts.CountActiveAdminsAsync(targetUserName, cancellationToken: cancellationToken);
+                if (otherActiveAdmins == 0)
+                {
+                    return Result.Fail(422, "Hệ thống phải còn ít nhất một tài khoản Admin đang hoạt động.");
+                }
             }
         }
 
@@ -522,9 +536,11 @@ public sealed class UserManagementService : IUserManagementService
         if (!await IsAdminAsync(currentUser, cancellationToken))
         {
             var existingRoles = await _userAccounts.GetListUserRoleAsync(account.UserName, cancellationToken: cancellationToken);
-            if (existingRoles.Any(r => string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase)))
+            if (existingRoles.Any(r =>
+                    string.Equals(r.RoleName, Roles.Admin, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(r.RoleName, Roles.IT, StringComparison.OrdinalIgnoreCase)))
             {
-                return Result.Fail(403, "Chỉ Admin mới được phép mở khóa tài khoản Admin.");
+                return Result.Fail(403, "Chỉ Admin hoặc IT mới được phép mở khóa tài khoản Admin / IT.");
             }
         }
 
@@ -598,7 +614,7 @@ public sealed class UserManagementService : IUserManagementService
         if (scope is not (DataScope.All or DataScope.UserManagementOnly)) return false;
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        return Roles.HasAny(roles, Roles.Admin, Roles.UserCreator);
+        return Roles.HasAny(roles, Roles.Admin, Roles.IT, Roles.UserCreator);
     }
 
     private async Task<bool> IsAdminAsync(string currentUser, CancellationToken cancellationToken)
@@ -607,6 +623,6 @@ public sealed class UserManagementService : IUserManagementService
         if (scope != DataScope.All) return false;
 
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-        return roles.Any(r => string.Equals(r, Roles.Admin, StringComparison.OrdinalIgnoreCase));
+        return Roles.IsAdminOrIT(roles);
     }
 }

@@ -8,7 +8,7 @@ namespace Hotel.Controllers;
 /// <summary>
 /// Quản lý biểu mẫu in chuẩn: danh sách mẫu JSON, sửa bố cục, xem trước và đặt mặc định.
 /// </summary>
-[Authorize(Policy = Policies.AdminOnly)]
+[Authorize(Policy = Policies.AdminOrIT)]
 public class MauInController : BaseMvcController
 {
     private readonly IPrintTemplateService _templates;

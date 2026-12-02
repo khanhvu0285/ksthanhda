@@ -3,11 +3,14 @@
 @{
     var isDevMode = ViewData["IsDevMode"] as bool? == true;
     var filterAction = isDevMode ? "Dev" : "Index";
-    var protectedUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    var protectedAdminUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "/menusetting",
-        "/menusetting/dev",
         "/adminusers"
+    };
+    var protectedITUrls = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "/menusetting/dev"
     };
 
     string NormalizeMenuPath(string? rawUrl)
@@ -86,7 +89,10 @@
                         {
                             var isGroup = item.ParentMenuItemId is null && (item.ServiceLevel ?? 1) == 1;
                             var normalizedUrl = NormalizeMenuPath(item.Url);
-                            var isProtected = !string.IsNullOrEmpty(normalizedUrl) && protectedUrls.Contains(normalizedUrl);
+                            var isProtectedAdmin = !string.IsNullOrEmpty(normalizedUrl) && protectedAdminUrls.Contains(normalizedUrl);
+                            var isProtectedIT = !string.IsNullOrEmpty(normalizedUrl) && protectedITUrls.Contains(normalizedUrl);
+                            var isProtected = isProtectedAdmin || isProtectedIT;
+                            var lockedRole = isProtectedIT ? "it" : (isProtectedAdmin ? "admin" : "");
                             var roleTokens = (item.UserRole ?? string.Empty)
                                 .Split([',', ';', '|'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
                             var svgPath = string.IsNullOrWhiteSpace(item.SvgPath)
@@ -136,7 +142,9 @@
                                             foreach (var roleCode in roleTokens)
                                             {
                                                 var isAdm = string.Equals(roleCode, Roles.Admin, StringComparison.OrdinalIgnoreCase);
-                                                <span class="ms-role-tag @(isAdm ? "ms-role-tag--admin" : "")">@Roles.GetDisplayName(roleCode)</span>
+                                                var isIt = string.Equals(roleCode, Roles.IT, StringComparison.OrdinalIgnoreCase);
+                                                var tagCss = isAdm ? "ms-role-tag--admin" : (isIt ? "ms-role-tag--it" : "");
+                                                <span class="ms-role-tag @tagCss">@Roles.GetDisplayName(roleCode)</span>
                                             }
                                         }
                                     </div>
@@ -149,7 +157,7 @@
                                                 data-id="@item.MenuId"
                                                 data-name="@item.MenuItemName"
                                                 data-roles="@item.UserRole"
-                                                data-protected="@(isProtected ? "1" : "0")">
+                                                data-locked-role="@lockedRole">
                                             Phân quyền
                                         </button>
                                         <button type="button"
@@ -166,7 +174,7 @@
                                                 data-icon="@item.Icon"
                                                 data-svg="@item.SvgPath"
                                                 data-roles="@item.UserRole"
-                                                data-protected="@(isProtected ? "1" : "0")">
+                                                data-locked-role="@lockedRole">
                                             Sửa
                                         </button>
                                         @if (!isProtected)

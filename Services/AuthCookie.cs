@@ -24,7 +24,7 @@ public static class AuthCookie
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
-        var isAdmin = user.Roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase);
+        var isAdmin = Roles.IsAdminOrIT(user.Roles);
         var effectivePersistent = isPersistent && !isAdmin;
 
         var properties = new AuthenticationProperties

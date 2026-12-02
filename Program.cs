@@ -120,12 +120,15 @@ builder.Services
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy(Policies.AdminOnly, policy => policy.RequireRole(Roles.Admin));
-    options.AddPolicy(Policies.SupervisorDesk, policy => policy.RequireRole(Roles.Admin, Roles.DepartmentHead));
-    options.AddPolicy(Policies.UserManagement, policy => policy.RequireRole(Roles.Admin, Roles.UserCreator));
-    options.AddPolicy(Policies.FrontDesk, policy => policy.RequireRole(Roles.Admin, Roles.DepartmentHead, Roles.Receptionist));
-    options.AddPolicy(Policies.HousekeepingDesk, policy => policy.RequireRole(Roles.Admin, Roles.DepartmentHead, Roles.Housekeeping));
+    options.AddPolicy(Policies.ITOnly, policy => policy.RequireRole(Roles.IT));
+    options.AddPolicy(Policies.AdminOrIT, policy => policy.RequireRole(Roles.Admin, Roles.IT));
+    options.AddPolicy(Policies.SupervisorDesk, policy => policy.RequireRole(Roles.Admin, Roles.IT, Roles.DepartmentHead));
+    options.AddPolicy(Policies.UserManagement, policy => policy.RequireRole(Roles.Admin, Roles.IT, Roles.UserCreator));
+    options.AddPolicy(Policies.FrontDesk, policy => policy.RequireRole(Roles.Admin, Roles.IT, Roles.DepartmentHead, Roles.Receptionist));
+    options.AddPolicy(Policies.HousekeepingDesk, policy => policy.RequireRole(Roles.Admin, Roles.IT, Roles.DepartmentHead, Roles.Housekeeping));
     options.AddPolicy(Policies.AllStaff, policy => policy.RequireRole(
         Roles.Admin,
+        Roles.IT,
         Roles.DepartmentHead,
         Roles.Receptionist,
         Roles.Housekeeping,

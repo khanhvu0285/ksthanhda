@@ -3,6 +3,7 @@ namespace Hotel.Common;
 public static class Roles
 {
     public const string Admin = "Admin";
+    public const string IT = "IT";
     public const string DepartmentHead = "DepartmentHead";
     public const string Receptionist = "Receptionist";
     public const string Housekeeping = "Housekeeping";
@@ -11,6 +12,7 @@ public static class Roles
     public static readonly string[] All =
     [
         Admin,
+        IT,
         DepartmentHead,
         Receptionist,
         Housekeeping,
@@ -20,6 +22,7 @@ public static class Roles
     public static string GetDisplayName(string? roleName) => roleName?.Trim() switch
     {
         Admin => "Admin",
+        IT => "IT",
         DepartmentHead => "Trưởng bộ phận",
         Receptionist => "Lễ tân",
         Housekeeping => "Dọn buồng",
@@ -30,23 +33,29 @@ public static class Roles
     public static int GetSortOrder(string? roleName) => roleName?.Trim() switch
     {
         Admin => 1,
-        DepartmentHead => 2,
-        Receptionist => 3,
-        Housekeeping => 4,
-        UserCreator => 5,
+        IT => 2,
+        DepartmentHead => 3,
+        Receptionist => 4,
+        Housekeeping => 5,
+        UserCreator => 6,
         _ => 99
     };
 
     public static bool HasAny(IReadOnlyCollection<string> roles, params string[] targets) =>
         targets.Any(target => roles.Contains(target, StringComparer.OrdinalIgnoreCase));
 
+    public static bool IsAdminOrIT(IReadOnlyCollection<string> roles) =>
+        HasAny(roles, Admin, IT);
+
     public static bool IsSupervisorOrAdmin(IReadOnlyCollection<string> roles) =>
-        HasAny(roles, Admin, DepartmentHead);
+        HasAny(roles, Admin, IT, DepartmentHead);
 }
 
 public static class Policies
 {
     public const string AdminOnly = "AdminOnly";
+    public const string ITOnly = "ITOnly";
+    public const string AdminOrIT = "AdminOrIT";
     public const string SupervisorDesk = "SupervisorDesk";
     public const string UserManagement = "UserManagement";
     public const string FrontDesk = "FrontDesk";
