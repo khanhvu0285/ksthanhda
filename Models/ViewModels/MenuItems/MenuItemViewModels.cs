@@ -29,6 +29,8 @@ public sealed class SidebarMenuViewModel
     public string CurrentController { get; init; } = string.Empty;
     public string CurrentAction { get; init; } = string.Empty;
     public string CurrentPath { get; init; } = string.Empty;
+    public string CurrentUserName { get; init; } = string.Empty;
+    public bool CanSaveGlobalOrder { get; init; }
 }
 
 public class MenuItemSaveViewModel
@@ -82,6 +84,28 @@ public class MenuItemSaveViewModel
     [Range(1, 3, ErrorMessage = "Cấp menu hợp lệ là 1 hoặc 2.")]
     [Display(Name = "Cấp menu")]
     public int ServiceLevel { get; set; } = 2;
+}
+
+public class MenuItemBasicSaveViewModel
+{
+    [Required(ErrorMessage = "Mã menu không hợp lệ.")]
+    public Guid MenuId { get; set; }
+
+    [Required(ErrorMessage = "Vui lòng nhập tên menu.")]
+    [StringLength(100, ErrorMessage = "Tên menu tối đa 100 ký tự.")]
+    [Display(Name = "Tên menu")]
+    public string MenuItemName { get; set; } = string.Empty;
+
+    [Display(Name = "Thuộc nhóm menu")]
+    public int? ParentMenuItemId { get; set; }
+
+    [Range(0, 9999, ErrorMessage = "Số thứ tự phải từ 0 đến 9999.")]
+    [Display(Name = "Số thứ tự")]
+    public short DisplaySequence { get; set; } = 10;
+
+    [StringLength(50, ErrorMessage = "Mã biểu tượng tối đa 50 ký tự.")]
+    [Display(Name = "Biểu tượng")]
+    public string? Icon { get; set; }
 }
 
 public sealed class MenuSettingIndexViewModel

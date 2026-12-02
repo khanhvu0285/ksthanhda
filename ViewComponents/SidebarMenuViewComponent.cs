@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Hotel.Common;
 using Hotel.Models.ViewModels.MenuItems;
 using Hotel.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +33,9 @@ public sealed class SidebarMenuViewComponent : ViewComponent
             Groups = groups,
             CurrentController = currentController,
             CurrentAction = currentAction,
-            CurrentPath = currentPath
+            CurrentPath = currentPath,
+            CurrentUserName = userName,
+            CanSaveGlobalOrder = UserClaimsPrincipal.IsInRole(Roles.Admin)
         };
 
         return View(vm);

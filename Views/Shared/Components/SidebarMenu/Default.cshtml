@@ -36,9 +36,69 @@
     }
 
     const string FallbackIconPath = "M4 6h16M4 12h16M4 18h10";
+
+    var presetIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["dashboard"] = "M4 5.5h7v6H4zM13 5.5h7v3h-7zM13 11.5h7v7h-7zM4 14.5h7v4H4z",
+        ["bed"] = "M4 20V6.5A1.5 1.5 0 0 1 5.5 5H12v15M12 9h6.5A1.5 1.5 0 0 1 20 10.5V20M3 20h18M7.5 9H9M7.5 13H9M15 13h1.5M15 16.5h1.5",
+        ["tag"] = "M11 4H5a1 1 0 0 0-1 1v6l9 9a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8zM7.5 8.5h.01",
+        ["bell"] = "M3 17h18M5 17a7 7 0 0 1 14 0M12 6V4M10.5 4h3M5 20h14",
+        ["guest"] = "M4 5.5h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1ZM9 8.5a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6ZM6.5 15.5a3 3 0 0 1 5 0M15 9h4M15 13h4",
+        ["calendar"] = "M4 6.5h16a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1ZM8 4v4M16 4v4M7.5 13l2.5 2.5L16 10",
+        ["key"] = "M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4",
+        ["receipt"] = "M6 3h12a1 1 0 0 1 1 1v17l-3-2-2 2-2-2-2 2-2-2-3 2V4a1 1 0 0 1 1-1ZM9 8h6M9 12h6M9 16h3",
+        ["wallet"] = "M3 8.5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M16 14h2",
+        ["warning"] = "M12 4l9 16H3zM12 10v4M12 17h.01",
+        ["sparkles"] = "M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z",
+        ["shield"] = "M12 3l8 3v5.5c0 4.4-3.2 8.2-8 9.5-4.8-1.3-8-5.1-8-9.5V6zM9 12l2 2 4-4",
+        ["log"] = "M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM8 8h8M8 12h8M8 16h5",
+        ["chart"] = "M4 20V10M10 20V4M16 20v-7M22 20H2",
+        ["printer"] = "M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z",
+        ["template"] = "M6 3h9l4 4v14H6zM15 3v4h4M9 11h6M9 15h6M9 19h4",
+        ["book"] = "M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22zM4 19.5A2.5 2.5 0 0 1 6.5 17H20",
+        ["lock"] = "M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3",
+        ["settings"] = "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-2.1a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.84 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+    };
+
+    string ResolveGroupSvgPath(Hotel.Models.ViewModels.MenuItems.SidebarMenuNodeViewModel group)
+    {
+        if (!string.IsNullOrWhiteSpace(group.SvgPath))
+        {
+            return group.SvgPath;
+        }
+
+        if (!string.IsNullOrWhiteSpace(group.Icon) && presetIcons.TryGetValue(group.Icon.Trim(), out var byKey))
+        {
+            return byKey;
+        }
+
+        var name = (group.MenuItemName ?? string.Empty).Trim().ToLowerInvariant();
+        if (name.Contains("tổng quan") || name.Contains("dashboard")) return presetIcons["dashboard"];
+        if (name.Contains("lễ tân") || name.Contains("lưu trú")) return presetIcons["bed"];
+        if (name.Contains("buồng") || name.Contains("vệ sinh")) return presetIcons["sparkles"];
+        if (name.Contains("quản trị") || name.Contains("quản lý") || name.Contains("danh mục")) return presetIcons["settings"];
+        if (name.Contains("trợ giúp") || name.Contains("hướng dẫn") || name.Contains("tài khoản")) return presetIcons["book"];
+        if (name == "dev" || name.StartsWith("dev ")) return presetIcons["settings"];
+        if (name.Contains("báo cáo") || name.Contains("thống kê")) return presetIcons["chart"];
+        if (name.Contains("tài chính") || name.Contains("thu ngân")) return presetIcons["wallet"];
+
+        var firstChildSvg = group.Children.FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.SvgPath))?.SvgPath;
+        return string.IsNullOrWhiteSpace(firstChildSvg) ? FallbackIconPath : firstChildSvg;
+    }
 }
 
-<aside class="app-sidebar">
+<aside class="app-sidebar"
+       id="appSidebar"
+       data-user="@Model.CurrentUserName"
+       data-can-save-global="@(Model.CanSaveGlobalOrder ? "1" : "0")"
+       data-reorder-url="@Url.Action("ReorderGroups", "MenuSetting")">
+    @if (Model.CanSaveGlobalOrder)
+    {
+        <div class="d-none" id="sbAntiforgeryBox">
+            @Html.AntiForgeryToken()
+        </div>
+    }
+
     <a class="app-sidebar-brand" asp-area="" asp-controller="Home" asp-action="Index">
         <span class="sb-brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24">
@@ -51,49 +111,157 @@
         </span>
     </a>
 
-    <nav class="app-sidebar-nav">
+    <nav class="app-sidebar-nav" id="appSidebarNav" aria-label="Menu điều hướng">
         @foreach (var group in Model.Groups)
         {
             var hasDirectLink = !string.IsNullOrWhiteSpace(group.Url) || !string.IsNullOrWhiteSpace(group.ControllerName);
+            var groupId = group.MenuId.ToString();
+            var groupSvgPath = ResolveGroupSvgPath(group);
 
             if (group.Children.Count > 0)
             {
-                <div class="sidebar-section-title">@group.MenuItemName</div>
-                @foreach (var item in group.Children)
-                {
-                    var active = IsNodeActive(item);
-                    var svgPath = string.IsNullOrWhiteSpace(item.SvgPath) ? FallbackIconPath : item.SvgPath;
-                    <a class="sidebar-link @(active ? "active" : "")"
-                       aria-current="@(active ? "page" : null)"
-                       href="@ResolveHref(item)">
-                        <span class="sb-link-main">
-                            <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@svgPath" /></svg>
-                            <span>@item.MenuItemName</span>
+                var hasActiveChild = group.Children.Any(IsNodeActive);
+                <div class="sb-group @(hasActiveChild ? "is-open has-active" : "")"
+                     data-menu-id="@groupId"
+                     data-has-active="@(hasActiveChild ? "1" : "0")">
+                    <button type="button"
+                            class="sb-group-toggle"
+                            aria-expanded="@(hasActiveChild ? "true" : "false")"
+                            aria-controls="sb-panel-@groupId">
+                        <span class="sb-drag-handle" aria-hidden="true">
+                            <svg viewBox="0 0 16 16">
+                                <circle cx="5.5" cy="3.5" r="1.2" />
+                                <circle cx="10.5" cy="3.5" r="1.2" />
+                                <circle cx="5.5" cy="8" r="1.2" />
+                                <circle cx="10.5" cy="8" r="1.2" />
+                                <circle cx="5.5" cy="12.5" r="1.2" />
+                                <circle cx="10.5" cy="12.5" r="1.2" />
+                            </svg>
                         </span>
-                        @if (!string.IsNullOrWhiteSpace(item.BadgeText))
-                        {
-                            <span class="badge bg-primary-subtle text-primary-emphasis">@item.BadgeText</span>
-                        }
-                    </a>
-                }
+                        <span class="sb-group-main">
+                            <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@groupSvgPath" /></svg>
+                            <span class="sb-group-label">@group.MenuItemName</span>
+                        </span>
+                        <span class="sb-chevron" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M6 9l6 6 6-6" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <div class="sb-group-panel" id="sb-panel-@groupId">
+                        <div class="sb-group-children">
+                            @foreach (var item in group.Children)
+                            {
+                                var active = IsNodeActive(item);
+                                <a class="sb-child-link @(active ? "active" : "")"
+                                   aria-current="@(active ? "page" : null)"
+                                   href="@ResolveHref(item)"
+                                   data-menu-id="@item.MenuId">
+                                    <span class="sb-child-label">@item.MenuItemName</span>
+                                    @if (!string.IsNullOrWhiteSpace(item.BadgeText))
+                                    {
+                                        <span class="badge bg-primary-subtle text-primary-emphasis">@item.BadgeText</span>
+                                    }
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
             }
             else if (hasDirectLink)
             {
                 var active = IsNodeActive(group);
-                var svgPath = string.IsNullOrWhiteSpace(group.SvgPath) ? FallbackIconPath : group.SvgPath;
-                <a class="sidebar-link @(active ? "active" : "")"
-                   aria-current="@(active ? "page" : null)"
-                   href="@ResolveHref(group)">
-                    <span class="sb-link-main">
-                        <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@svgPath" /></svg>
-                        <span>@group.MenuItemName</span>
-                    </span>
-                    @if (!string.IsNullOrWhiteSpace(group.BadgeText))
-                    {
-                        <span class="badge bg-primary-subtle text-primary-emphasis">@group.BadgeText</span>
-                    }
-                </a>
+                <div class="sb-group @(active ? "has-active" : "")"
+                     data-menu-id="@groupId"
+                     data-has-active="@(active ? "1" : "0")">
+                    <a class="sb-group-link @(active ? "active" : "")"
+                       aria-current="@(active ? "page" : null)"
+                       href="@ResolveHref(group)"
+                       data-menu-id="@groupId">
+                        <span class="sb-drag-handle" aria-hidden="true">
+                            <svg viewBox="0 0 16 16">
+                                <circle cx="5.5" cy="3.5" r="1.2" />
+                                <circle cx="10.5" cy="3.5" r="1.2" />
+                                <circle cx="5.5" cy="8" r="1.2" />
+                                <circle cx="10.5" cy="8" r="1.2" />
+                                <circle cx="5.5" cy="12.5" r="1.2" />
+                                <circle cx="10.5" cy="12.5" r="1.2" />
+                            </svg>
+                        </span>
+                        <span class="sb-group-main">
+                            <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@groupSvgPath" /></svg>
+                            <span class="sb-group-label">@group.MenuItemName</span>
+                        </span>
+                        @if (!string.IsNullOrWhiteSpace(group.BadgeText))
+                        {
+                            <span class="badge bg-primary-subtle text-primary-emphasis">@group.BadgeText</span>
+                        }
+                    </a>
+                </div>
             }
         }
     </nav>
+
+    <div class="sb-footer">
+        <button type="button" class="sb-reorder-btn" id="sbReorderToggleBtn" aria-pressed="false">
+            <span class="sb-reorder-icon sb-reorder-icon--edit" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 20h9M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+            </span>
+            <span class="sb-reorder-icon sb-reorder-icon--done" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <path d="M5 13l4 4L19 7" />
+                </svg>
+            </span>
+            <span class="sb-reorder-label">Chỉnh sửa thứ tự</span>
+        </button>
+    </div>
 </aside>
+
+<script>
+    (function () {
+        try {
+            var sidebar = document.getElementById('appSidebar');
+            var nav = document.getElementById('appSidebarNav');
+            if (!sidebar || !nav) return;
+
+            var userKey = (sidebar.dataset.user || 'anon').trim().toLowerCase();
+            var canSaveGlobal = sidebar.dataset.canSaveGlobal === '1';
+
+            if (!canSaveGlobal) {
+                var rawOrder = window.localStorage.getItem('hotel.sidebar.order.v1:' + userKey);
+                if (rawOrder) {
+                    var ids = JSON.parse(rawOrder);
+                    if (Array.isArray(ids) && ids.length > 0) {
+                        var map = {};
+                        Array.from(nav.children).forEach(function (el) {
+                            if (el.dataset && el.dataset.menuId) map[el.dataset.menuId] = el;
+                        });
+                        ids.forEach(function (id) {
+                            if (map[id]) nav.appendChild(map[id]);
+                        });
+                    }
+                }
+            }
+
+            var rawOpen = window.localStorage.getItem('hotel.sidebar.open.v1:' + userKey);
+            if (rawOpen !== null) {
+                var openIds = JSON.parse(rawOpen);
+                if (Array.isArray(openIds)) {
+                    var openSet = {};
+                    openIds.forEach(function (id) { openSet[id] = true; });
+                    Array.from(nav.querySelectorAll('.sb-group')).forEach(function (groupEl) {
+                        var toggleBtn = groupEl.querySelector('.sb-group-toggle');
+                        if (!toggleBtn) return;
+                        var id = groupEl.dataset.menuId || '';
+                        var shouldOpen = !!openSet[id] || groupEl.dataset.hasActive === '1';
+                        groupEl.classList.toggle('is-open', shouldOpen);
+                        toggleBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+                    });
+                }
+            }
+        } catch (e) { }
+    })();
+</script>

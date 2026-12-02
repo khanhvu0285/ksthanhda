@@ -1,21 +1,18 @@
 /* =========================================================
-   SIDEBAR — menu điều hướng bên trái
-   Tông sáng, icon mảnh, chuyển động nhẹ
+   SIDEBAR — menu điều hướng dạng nhóm thu gọn / kéo thả sắp xếp
    ========================================================= */
 .app-sidebar {
-    background:
-        radial-gradient(120% 40% at 0% 0%, #f5faff 0%, rgba(245, 250, 255, 0) 60%),
-        linear-gradient(180deg, #fbfdff 0%, #f7faff 55%, #f4f9ff 100%);
-    border-right: 1px solid #e3ecf9;
-    box-shadow: 16px 0 44px -42px rgba(16, 42, 71, .7);
+    background: #ffffff;
+    border-right: 1px solid #e5eaf2;
+    box-shadow: 12px 0 36px -36px rgba(15, 23, 42, .45);
 }
 
 /* ---------- Brand ---------- */
 .app-sidebar-brand {
     gap: 11px;
     padding: 0 16px;
-    border-bottom: 1px solid #eaf1fb;
-    background: linear-gradient(180deg, #ffffff, #fafdff);
+    border-bottom: 1px solid #eef2f7;
+    background: #ffffff;
     text-decoration: none;
 }
 
@@ -25,12 +22,12 @@
     place-items: center;
     width: 34px;
     height: 34px;
-    border-radius: 11px;
-    color: #3077f0;
-    background: linear-gradient(150deg, #ffffff, #e7f1ff);
-    border: 1px solid #d7e9ff;
-    box-shadow: 0 10px 20px -16px rgba(74, 140, 247, .95), inset 0 1px 0 #fff;
-    transition: transform .25s ease, box-shadow .25s ease;
+    border-radius: 10px;
+    color: #1d5bd6;
+    background: linear-gradient(150deg, #ffffff, #e8f1ff);
+    border: 1px solid #d7e6fe;
+    box-shadow: 0 8px 18px -14px rgba(29, 91, 214, .75), inset 0 1px 0 #fff;
+    transition: transform .22s ease, box-shadow .22s ease;
 }
 
 .sb-brand-mark svg {
@@ -38,14 +35,13 @@
     height: 19px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.7;
+    stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 .app-sidebar-brand:hover .sb-brand-mark {
-    transform: translateY(-1px) rotate(-2deg);
-    box-shadow: 0 14px 24px -16px rgba(74, 140, 247, .95), inset 0 1px 0 #fff;
+    transform: translateY(-1px);
 }
 
 .sb-brand-text {
@@ -56,184 +52,367 @@
 }
 
 .sb-brand-name {
-    font-size: .96rem;
+    font-size: .98rem;
     font-weight: 800;
-    letter-spacing: .3px;
-    color: #1d5bd6;
+    letter-spacing: .2px;
+    color: #0f172a;
 }
 
 .sb-brand-sub {
     font-size: .66rem;
     font-weight: 600;
-    letter-spacing: .35px;
+    letter-spacing: .3px;
     text-transform: uppercase;
-    color: #93a9c1;
+    color: #8fa3b8;
 }
 
 /* ---------- Nav scroll ---------- */
 .app-sidebar-nav {
-    padding: 12px 10px 18px;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 12px 12px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: #d7e4f5 transparent;
+    scrollbar-color: #d7e2f0 transparent;
 }
 
-.app-sidebar-nav::-webkit-scrollbar { width: 6px; }
+.app-sidebar-nav::-webkit-scrollbar { width: 5px; }
 
 .app-sidebar-nav::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background: #d7e4f5;
+    background: #d7e2f0;
 }
 
-.app-sidebar-nav::-webkit-scrollbar-thumb:hover { background: #c3d8f1; }
+.app-sidebar-nav::-webkit-scrollbar-thumb:hover { background: #bfd0e6; }
 
 .app-sidebar-nav::-webkit-scrollbar-track { background: transparent; }
 
-/* ---------- Section title ---------- */
-.sidebar-section-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 12px 0 5px;
-    padding: 0 8px;
-    font-size: .66rem;
-    font-weight: 800;
-    letter-spacing: .85px;
-    text-transform: uppercase;
-    color: #8ba1b9;
-}
-
-.sidebar-section-title::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(90deg, #e0eaf7, transparent);
-}
-
-.sidebar-section-title:first-child { margin-top: 0; }
-
-/* ---------- Link ---------- */
-.sidebar-link {
-    position: relative;
-    gap: 8px;
-    padding: 8px 10px;
-    margin-bottom: 2px;
-    border: 1px solid transparent;
-    border-radius: 11px;
-    color: #4b6480;
-    font-weight: 600;
-    font-size: .89rem;
-    line-height: 1.3;
-    animation: sbLinkIn .4s ease both;
+/* ---------- Group wrapper ---------- */
+.sb-group {
+    margin-bottom: 4px;
+    border: 1.5px solid transparent;
+    border-radius: 12px;
     transition:
-        background-color .18s ease,
         border-color .18s ease,
-        color .18s ease,
-        transform .18s ease,
+        background-color .18s ease,
         box-shadow .18s ease;
 }
 
-@keyframes sbLinkIn {
-    from { opacity: 0; transform: translateX(-6px); }
-    to { opacity: 1; transform: translateX(0); }
-}
-
-/* Nhịp vào so le cho từng link */
-.app-sidebar-nav a.sidebar-link:nth-of-type(1) { animation-delay: .02s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(2) { animation-delay: .05s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(3) { animation-delay: .08s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(4) { animation-delay: .11s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(5) { animation-delay: .14s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(6) { animation-delay: .17s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(7) { animation-delay: .20s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(8) { animation-delay: .23s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(9) { animation-delay: .26s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(10) { animation-delay: .29s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(11) { animation-delay: .32s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(12) { animation-delay: .35s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(13) { animation-delay: .38s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(14) { animation-delay: .41s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(15) { animation-delay: .44s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(16) { animation-delay: .47s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(17) { animation-delay: .50s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(18) { animation-delay: .53s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(19) { animation-delay: .56s; }
-.app-sidebar-nav a.sidebar-link:nth-of-type(20) { animation-delay: .59s; }
-
-.sb-link-main {
+.sb-group-toggle,
+.sb-group-link {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    width: 100%;
     gap: 10px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #334155;
+    font-size: .92rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .16s ease, color .16s ease;
+}
+
+.sb-group-toggle:hover,
+.sb-group-link:hover {
+    background: #f4f7fa;
+    color: #0f172a;
+}
+
+.sb-group-toggle:focus-visible,
+.sb-group-link:focus-visible,
+.sb-child-link:focus-visible,
+.sb-reorder-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(29, 91, 214, .22);
+}
+
+.sb-group.is-open > .sb-group-toggle {
+    background: #f4f7fa;
+    color: #1e293b;
+}
+
+.sb-group-link.active {
+    background: #eff5ff;
+    color: #1d5bd6;
+}
+
+.sb-group-main {
+    display: flex;
+    align-items: center;
+    gap: 11px;
     min-width: 0;
+    flex: 1;
+}
+
+.sb-group-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .sb-icon {
     flex: 0 0 auto;
-    width: 17px;
-    height: 17px;
+    width: 19px;
+    height: 19px;
     fill: none;
-    stroke: #93a9c1;
-    stroke-width: 1.8;
+    stroke: #475569;
+    stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: stroke .18s ease, transform .18s ease;
+    transition: stroke .16s ease;
 }
 
-.sidebar-link:hover:not(.disabled) {
-    background: #eef5ff;
-    border-color: #dceafd;
-    color: #2563eb;
-    transform: translateX(2px);
+.sb-group-toggle:hover .sb-icon,
+.sb-group.is-open > .sb-group-toggle .sb-icon {
+    stroke: #334155;
 }
 
-.sidebar-link:hover:not(.disabled) .sb-icon {
+.sb-group-link.active .sb-icon {
+    stroke: #1d5bd6;
+}
+
+/* ---------- Chevron (nút show / gom lại) ---------- */
+.sb-chevron {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    color: #64748b;
+    transition: transform .22s ease, color .16s ease;
+}
+
+.sb-chevron svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
     stroke: currentColor;
-    transform: scale(1.06);
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.sidebar-link.active {
-    background: linear-gradient(100deg, #eaf3ff, #f5faff);
-    border-color: #d8e8fd;
+.sb-group.is-open > .sb-group-toggle .sb-chevron {
+    transform: rotate(180deg);
+    color: #334155;
+}
+
+/* ---------- Collapsible submenu (Hình 4) ---------- */
+.sb-group-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows .22s ease;
+}
+
+.sb-group.is-open > .sb-group-panel {
+    grid-template-rows: 1fr;
+}
+
+.sb-group-children {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 28px;
+}
+
+.sb-group.is-open .sb-group-children {
+    padding-top: 4px;
+    padding-bottom: 6px;
+}
+
+.sb-child-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    color: #64748b;
+    font-size: .88rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.sb-child-link:hover {
+    background: #f4f7fa;
+    color: #1e293b;
+}
+
+.sb-child-link.active {
+    background: #eff5ff;
     color: #1d5bd6;
-    font-weight: 700;
-    box-shadow: 0 12px 22px -20px rgba(29, 91, 214, .85);
+    font-weight: 600;
 }
 
-.sidebar-link.active::before {
-    content: "";
-    position: absolute;
-    left: 3px;
-    top: 24%;
-    bottom: 24%;
-    width: 3px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #4a8cf7, #2563eb);
+.sb-child-label {
+    min-width: 0;
 }
 
-.sidebar-link.active .sb-icon {
-    stroke: currentColor;
-}
-
-.sidebar-link:focus-visible {
-    outline: none;
-    border-color: #a9ccfb;
-    box-shadow: 0 0 0 .18rem rgba(74, 140, 247, .22);
-}
-
-.sidebar-link.disabled {
-    color: #a3b3c6;
-    opacity: .7;
-}
-
-.sidebar-link.disabled .sb-icon { stroke: #b6c5d6; }
-
-/* Badge trong menu (Sổ tay) */
-.sidebar-link .badge {
+.sb-child-link .badge,
+.sb-group-link .badge {
     flex: 0 0 auto;
     border-radius: 999px !important;
-    padding: .28em .6em;
+    padding: .24em .55em;
     font-size: .64rem !important;
     font-weight: 700;
     letter-spacing: .2px;
+}
+
+/* ---------- Drag handle & Reorder mode (Hình 3) ---------- */
+.sb-drag-handle {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 18px;
+    color: #2563eb;
+    margin-right: -2px;
+}
+
+.sb-drag-handle svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+}
+
+.app-sidebar.is-reordering .sb-drag-handle {
+    display: inline-flex;
+}
+
+.app-sidebar.is-reordering .sb-group {
+    background: #ffffff;
+    border-color: #bfdbfe;
+    margin-bottom: 8px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .03);
+    cursor: grab;
+    user-select: none;
+}
+
+.app-sidebar.is-reordering .sb-group:hover {
+    border-color: #60a5fa;
+    box-shadow: 0 4px 12px -6px rgba(37, 99, 235, .28);
+}
+
+.app-sidebar.is-reordering .sb-group.is-dragging {
+    opacity: .45;
+    cursor: grabbing;
+    border-style: dashed;
+    border-color: #3b82f6;
+    background: #f8fbff;
+}
+
+.app-sidebar.is-reordering .sb-group-toggle,
+.app-sidebar.is-reordering .sb-group-link {
+    background: transparent !important;
+    color: #334155 !important;
+    cursor: grab;
+}
+
+.app-sidebar.is-reordering .sb-group-panel {
+    grid-template-rows: 0fr !important;
+}
+
+.app-sidebar.is-reordering .sb-group-children {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+.app-sidebar.is-reordering .sb-chevron {
+    transform: rotate(0deg) !important;
+    color: #64748b !important;
+}
+
+/* ---------- Footer ("Chỉnh sửa thứ tự" / "Hoàn tất") ---------- */
+.sb-footer {
+    flex-shrink: 0;
+    padding: 10px 12px;
+    border-top: 1px solid #e5eaf2;
+    background: #ffffff;
+}
+
+.sb-reorder-btn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #475569;
+    font-size: .9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+
+.sb-reorder-btn:hover {
+    background: #f4f7fa;
+    color: #1d5bd6;
+}
+
+.sb-reorder-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.sb-reorder-icon svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.85;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.sb-reorder-icon--done {
+    display: none;
+}
+
+.app-sidebar.is-reordering .sb-reorder-btn {
+    justify-content: center;
+    background: #1d5bd6;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 10px 14px;
+    box-shadow: 0 6px 14px -6px rgba(29, 91, 214, .55);
+}
+
+.app-sidebar.is-reordering .sb-reorder-btn:hover {
+    background: #1749b2;
+    color: #ffffff;
+}
+
+.app-sidebar.is-reordering .sb-reorder-btn:disabled {
+    opacity: .75;
+    cursor: wait;
+}
+
+.app-sidebar.is-reordering .sb-reorder-icon--edit {
+    display: none;
+}
+
+.app-sidebar.is-reordering .sb-reorder-icon--done {
+    display: inline-flex;
 }
 
 /* ---------- Mobile ---------- */
@@ -245,15 +424,14 @@
 
 /* ---------- Motion preferences ---------- */
 @media (prefers-reduced-motion: reduce) {
-    .sidebar-link,
-    .sidebar-link .sb-icon,
+    .sb-group,
+    .sb-group-toggle,
+    .sb-group-link,
+    .sb-group-panel,
+    .sb-chevron,
+    .sb-child-link,
+    .sb-reorder-btn,
     .sb-brand-mark {
-        animation: none !important;
-        transition: none;
-    }
-
-    .sidebar-link:hover:not(.disabled),
-    .app-sidebar-brand:hover .sb-brand-mark {
-        transform: none;
+        transition: none !important;
     }
 }

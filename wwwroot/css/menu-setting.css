@@ -59,6 +59,18 @@
   stroke-linejoin: round;
 }
 
+.ms-menu-icon--preview {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid #dbeafe;
+}
+
+.ms-menu-icon--preview svg {
+  width: 18px;
+  height: 18px;
+}
+
 .ms-url-code {
   display: inline-block;
   padding: 2px 7px;

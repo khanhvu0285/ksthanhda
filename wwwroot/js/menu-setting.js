@@ -36,6 +36,13 @@
     const editError = document.getElementById('editMenuError');
     const editSubmitBtn = document.getElementById('editMenuSubmitBtn');
 
+    const basicEditModalEl = document.getElementById('editBasicMenuModal');
+    const basicEditForm = document.getElementById('editBasicMenuForm');
+    const basicEditError = document.getElementById('editBasicMenuError');
+    const basicEditSubmitBtn = document.getElementById('editBasicMenuSubmitBtn');
+    const basicIconSelect = document.getElementById('basicMenuIcon');
+    const basicIconPreview = document.getElementById('basicMenuIconPreview');
+
     const rolesModalEl = document.getElementById('patchRolesModal');
     const rolesForm = document.getElementById('patchRolesForm');
     const rolesError = document.getElementById('patchRolesError');
@@ -47,6 +54,7 @@
     const deleteSubmitBtn = document.getElementById('deleteMenuSubmitBtn');
 
     const editModal = editModalEl ? bs.Modal.getOrCreateInstance(editModalEl) : null;
+    const basicEditModal = basicEditModalEl ? bs.Modal.getOrCreateInstance(basicEditModalEl) : null;
     const rolesModal = rolesModalEl ? bs.Modal.getOrCreateInstance(rolesModalEl) : null;
     const deleteModal = deleteModalEl ? bs.Modal.getOrCreateInstance(deleteModalEl) : null;
 
@@ -105,6 +113,68 @@
         });
     }
 
+    function syncParentSelfOption(selectEl, parentId, selfServiceType) {
+        if (!selectEl) return;
+        const ownServiceType = parentId ? '' : (selfServiceType || '');
+        Array.from(selectEl.options).forEach(function (opt) {
+            const isSelfGroup = !!ownServiceType && opt.value === ownServiceType;
+            opt.hidden = isSelfGroup;
+            opt.disabled = isSelfGroup;
+        });
+    }
+
+    function resolveIconKey(selectEl, iconKey, svgPath) {
+        if (!selectEl) return '';
+        if (iconKey) {
+            const match = Array.from(selectEl.options).find(function (opt) {
+                return opt.value.toLowerCase() === iconKey.toLowerCase();
+            });
+            if (match) return match.value;
+        }
+        if (svgPath) {
+            const matchBySvg = Array.from(selectEl.options).find(function (opt) {
+                return (opt.dataset.svg || '').trim() === svgPath.trim();
+            });
+            if (matchBySvg) return matchBySvg.value;
+        }
+        return '';
+    }
+
+    function updateBasicIconPreview(fallbackSvg) {
+        if (!basicIconPreview || !basicIconSelect) return;
+        const opt = basicIconSelect.options[basicIconSelect.selectedIndex];
+        const svgPath = (opt && opt.dataset.svg) || fallbackSvg || 'M4 6h16M4 12h16M4 18h10';
+        const pathEl = basicIconPreview.querySelector('path');
+        if (pathEl) pathEl.setAttribute('d', svgPath);
+    }
+
+    if (basicIconSelect) {
+        basicIconSelect.addEventListener('change', function () {
+            updateBasicIconPreview('');
+        });
+    }
+
+    document.querySelectorAll('.js-open-basic-edit-menu').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            hideError(basicEditError);
+
+            setValue('basicMenuId', btn.dataset.id);
+            setValue('basicMenuItemName', btn.dataset.name);
+            setValue('basicMenuSequence', btn.dataset.seq || '0');
+            setValue('basicMenuParent', btn.dataset.parent || '');
+            syncParentSelfOption(
+                document.getElementById('basicMenuParent'),
+                btn.dataset.parent,
+                btn.dataset.servicetype);
+
+            const resolvedKey = resolveIconKey(basicIconSelect, btn.dataset.icon || '', btn.dataset.svg || '');
+            setValue('basicMenuIcon', resolvedKey);
+            updateBasicIconPreview(btn.dataset.svg || '');
+
+            if (basicEditModal) basicEditModal.show();
+        });
+    });
+
     document.querySelectorAll('.js-open-edit-menu').forEach(function (btn) {
         btn.addEventListener('click', function () {
             hideError(editError);
@@ -119,16 +189,11 @@
             setValue('editMenuSequence', btn.dataset.seq || '0');
             setValue('editMenuParent', btn.dataset.parent || '');
             setValue('editMenuServiceType', btn.dataset.servicetype || '');
-            const editParentEl = document.getElementById('editMenuParent');
-            if (editParentEl) {
-                const selfServiceType = btn.dataset.parent ? '' : (btn.dataset.servicetype || '');
-                Array.from(editParentEl.options).forEach(function (opt) {
-                    const isSelfGroup = !!selfServiceType && opt.value === selfServiceType;
-                    opt.hidden = isSelfGroup;
-                    opt.disabled = isSelfGroup;
-                });
-            }
-            setValue('editMenuIcon', btn.dataset.icon || '');
+            syncParentSelfOption(
+                document.getElementById('editMenuParent'),
+                btn.dataset.parent,
+                btn.dataset.servicetype);
+            setValue('editMenuIcon', resolveIconKey(document.getElementById('editMenuIcon'), btn.dataset.icon || '', btn.dataset.svg || ''));
             setValue('editMenuSvgPath', btn.dataset.svg || '');
 
             applyRoleCheckboxes('#editMenuRolesBox', btn.dataset.roles || '', protectedMenu);
@@ -202,6 +267,13 @@
         editForm.addEventListener('submit', function (e) {
             e.preventDefault();
             submitModalForm(editForm, editError, editSubmitBtn);
+        });
+    }
+
+    if (basicEditForm) {
+        basicEditForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            submitModalForm(basicEditForm, basicEditError, basicEditSubmitBtn);
         });
     }
 

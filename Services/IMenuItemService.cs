@@ -20,6 +20,11 @@ public interface IMenuItemService
         MenuItemSaveViewModel model,
         CancellationToken cancellationToken = default);
 
+    Task<Result> SaveBasicAsync(
+        string currentUser,
+        MenuItemBasicSaveViewModel model,
+        CancellationToken cancellationToken = default);
+
     Task<Result> PatchRolesAsync(
         string currentUser,
         Guid menuId,
@@ -29,6 +34,11 @@ public interface IMenuItemService
     Task<Result> DeleteAsync(
         string currentUser,
         Guid menuId,
+        CancellationToken cancellationToken = default);
+
+    Task<Result> ReorderGroupsAsync(
+        string currentUser,
+        IReadOnlyList<Guid> orderedMenuIds,
         CancellationToken cancellationToken = default);
 
     Task<bool> CheckMenuUrlPermissionAsync(

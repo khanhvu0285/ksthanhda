@@ -328,19 +328,34 @@
             ]
         },
         'menusetting:index': {
-            title: 'Cài Đặt Menu Động & Phân Quyền',
-            role: 'Chỉ Admin',
-            summary: 'Cấu hình cây menu thanh bên, thứ tự hiển thị và phân quyền truy cập từng chức năng cho 5 vai trò hệ thống.',
+            title: 'Cài Đặt Menu Động',
+            role: 'Quản trị hệ thống',
+            summary: 'Xem danh sách menu hệ thống và chỉnh sửa tên hiển thị, nhóm menu, số thứ tự và biểu tượng.',
             steps: [
-                'Cột trái: tạo nhóm cấp 1 mới hoặc thêm mục chức năng con vào nhóm hiện có và chọn các vai trò được phép xem/truy cập.',
-                'Cột phải: lọc theo nhóm/từ khóa, bấm "Phân quyền" nhanh hoặc "Sửa" thông tin từng mục menu.'
+                'Dùng thanh tìm kiếm hoặc bộ lọc nhóm để tìm nhanh mục menu cần chỉnh.',
+                'Bấm "Sửa" ở dòng tương ứng để cập nhật tên menu, thuộc nhóm, số thứ tự hoặc biểu tượng.'
             ],
-            tip: 'Hai mục cốt lõi /AdminUsers và /MenuSetting luôn giữ quyền Admin để tránh tự khóa quyền quản trị.',
+            tip: 'Việc khai báo URL, Controller/Action và phân quyền chi tiết được thực hiện tại màn hình Dev Menu động.',
             sectionUrl: '/HuongDan#sec-quan-tri',
             tour: [
-                { selector: '.pms-head', title: 'Cài đặt Menu động', text: 'Quản lý toàn bộ menu hiển thị trên thanh bên và lớp kiểm tra quyền truy cập URL.' },
-                { selector: '#createMenuForm', title: 'Thêm mục menu mới', text: 'Khai báo tên menu, nhóm cha, đường dẫn và vai trò được phép truy cập.' },
-                { selector: '#menuFilterForm', title: 'Cây cấu hình & Phân quyền nhanh', text: 'Tìm kiếm, sửa thông tin hoặc bật/tắt quyền vai trò cho từng mục menu.' }
+                { selector: '.pms-head', title: 'Cài đặt Menu động', text: 'Danh sách menu hiển thị trên thanh bên theo nhóm và thứ tự.' },
+                { selector: '#menuFilterForm', title: 'Danh sách & Chỉnh sửa nhanh', text: 'Lọc theo nhóm hoặc từ khóa, sau đó bấm "Sửa" để đổi tên, nhóm, thứ tự hoặc biểu tượng.' }
+            ]
+        },
+        'menusetting:dev': {
+            title: 'Dev Menu Động & Phân Quyền',
+            role: 'Dev / DevOps (Admin)',
+            summary: 'Khai báo cấu trúc menu thanh bên, gắn URL/Controller/Action, đường nét SVG và phân quyền cho từng vai trò.',
+            steps: [
+                'Cột trái: tạo nhóm cấp 1 mới hoặc thêm mục chức năng con vào nhóm hiện có và chọn các vai trò được phép xem/truy cập.',
+                'Cột phải: lọc theo nhóm/từ khóa, bấm "Phân quyền" nhanh, "Sửa" đầy đủ thông tin kỹ thuật hoặc "Xóa" mục không dùng.'
+            ],
+            tip: 'Các mục cốt lõi /AdminUsers, /MenuSetting và /MenuSetting/Dev luôn giữ quyền Admin để tránh tự khóa quyền quản trị.',
+            sectionUrl: '/HuongDan#sec-quan-tri',
+            tour: [
+                { selector: '.pms-head', title: 'Dev Menu động', text: 'Quản lý toàn bộ cấu trúc kỹ thuật menu hiển thị trên thanh bên và lớp kiểm tra quyền URL.' },
+                { selector: '#createMenuForm', title: 'Thêm mục menu mới', text: 'Khai báo tên menu, nhóm cha, đường dẫn URL/Controller/Action và vai trò được phép truy cập.' },
+                { selector: '#menuFilterForm', title: 'Cây cấu hình & Phân quyền nhanh', text: 'Tìm kiếm, sửa đầy đủ thông tin hoặc bật/tắt quyền vai trò cho từng mục menu.' }
             ]
         },
         'mayin:index': {

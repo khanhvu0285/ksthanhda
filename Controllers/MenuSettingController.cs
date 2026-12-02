@@ -36,6 +36,26 @@ public class MenuSettingController : BaseMvcController
         return View(result.Data);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> Dev(
+        string? tuKhoa,
+        int? groupFilter,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _menuItemService.GetSettingWorkspaceAsync(
+            CurrentUserName,
+            tuKhoa,
+            groupFilter,
+            cancellationToken);
+
+        if (!result.Success || result.Data is null)
+        {
+            return MapFailureResult(result);
+        }
+
+        return View(result.Data);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
@@ -46,18 +66,46 @@ public class MenuSettingController : BaseMvcController
 
         if (!ModelState.IsValid)
         {
-            return await ReturnIndexWithCreateErrorAsync(model, null, cancellationToken);
+            return await ReturnDevWithCreateErrorAsync(model, null, cancellationToken);
         }
 
         var result = await _menuItemService.SaveAsync(CurrentUserName, model, cancellationToken);
         if (!result.Success)
         {
             if (result.Code == 403) return Forbid();
-            return await ReturnIndexWithCreateErrorAsync(model, result.Message ?? "Không thể thêm mới menu.", cancellationToken);
+            return await ReturnDevWithCreateErrorAsync(model, result.Message ?? "Không thể thêm mới menu.", cancellationToken);
         }
 
         TempData["Success"] = result.Message ?? "Thêm mới menu thành công.";
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Dev));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditBasic(
+        MenuItemBasicSaveViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!ModelState.IsValid)
+        {
+            var errors = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .ToList();
+
+            var fail = Result.Fail(400, errors.FirstOrDefault() ?? "Dữ liệu cập nhật menu không hợp lệ.", errors);
+            return StatusCode(fail.Code, fail);
+        }
+
+        var result = await _menuItemService.SaveBasicAsync(CurrentUserName, model, cancellationToken);
+        if (!result.Success)
+        {
+            return StatusCode(result.Code, result);
+        }
+
+        TempData["Success"] = result.Message ?? "Cập nhật menu thành công.";
+        return Json(result);
     }
 
     [HttpPost]
@@ -126,7 +174,26 @@ public class MenuSettingController : BaseMvcController
         return Json(result);
     }
 
-    private async Task<IActionResult> ReturnIndexWithCreateErrorAsync(
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReorderGroups(
+        [FromForm] List<Guid>? orderedMenuIds,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _menuItemService.ReorderGroupsAsync(
+            CurrentUserName,
+            orderedMenuIds ?? [],
+            cancellationToken);
+
+        if (!result.Success)
+        {
+            return StatusCode(result.Code, result);
+        }
+
+        return Json(result);
+    }
+
+    private async Task<IActionResult> ReturnDevWithCreateErrorAsync(
         MenuItemSaveViewModel createModel,
         string? errorMessage,
         CancellationToken cancellationToken)
@@ -148,6 +215,6 @@ public class MenuSettingController : BaseMvcController
         }
 
         workspace.Data.CreateForm = createModel;
-        return View(nameof(Index), workspace.Data);
+        return View(nameof(Dev), workspace.Data);
     }
 }

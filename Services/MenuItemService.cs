@@ -30,7 +30,8 @@ public sealed class MenuItemService : IMenuItemService
         new("printer", "Máy in", "M7 9V4h10v5M7 18H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2M7 14h10v6H7z"),
         new("template", "Biểu mẫu in", "M6 3h9l4 4v14H6zM15 3v4h4M9 11h6M9 15h6M9 19h4"),
         new("book", "Hướng dẫn", "M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22zM4 19.5A2.5 2.5 0 0 1 6.5 17H20"),
-        new("lock", "Mật khẩu", "M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3")
+        new("lock", "Mật khẩu", "M7 10V7a5 5 0 0 1 10 0v3M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM12 14v3"),
+        new("settings", "Cấu hình / Quản trị", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-2.1a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.84 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z")
     ];
 
     private static readonly HashSet<string> PublicAuthenticatedPaths = new(StringComparer.OrdinalIgnoreCase)
@@ -60,6 +61,7 @@ public sealed class MenuItemService : IMenuItemService
     private static readonly HashSet<string> ProtectedAdminPaths = new(StringComparer.OrdinalIgnoreCase)
     {
         "/menusetting",
+        "/menusetting/dev",
         "/adminusers"
     };
 
@@ -198,6 +200,82 @@ public sealed class MenuItemService : IMenuItemService
         return await UpdateMenuAsync(currentUser, model, normalizedUrl, normalizedRoles, iconSvg, cancellationToken);
     }
 
+    public async Task<Result> SaveBasicAsync(
+        string currentUser,
+        MenuItemBasicSaveViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result.Fail(403, "Chỉ Admin mới được phép chỉnh sửa menu.");
+        }
+
+        if (model is null || model.MenuId == Guid.Empty || string.IsNullOrWhiteSpace(model.MenuItemName))
+        {
+            return Result.Fail(400, "Thông tin cập nhật menu không hợp lệ.");
+        }
+
+        var allItems = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
+        var existing = allItems.FirstOrDefault(x => x.MenuId == model.MenuId);
+        if (existing is null)
+        {
+            return Result.Fail(404, "Không tìm thấy menu cần cập nhật.");
+        }
+
+        var validation = ValidateMenuUpdate(
+            allItems,
+            existing,
+            model.MenuItemName,
+            model.ParentMenuItemId,
+            null,
+            out var parentId,
+            out var level,
+            out var serviceType);
+        if (!validation.Success)
+        {
+            return validation;
+        }
+
+        var iconKey = NullIfBlank(model.Icon);
+        string? iconSvg;
+        if (iconKey is null)
+        {
+            iconKey = existing.Icon;
+            iconSvg = existing.SvgPath;
+        }
+        else
+        {
+            var matchedPreset = DefaultIconPresets.FirstOrDefault(p =>
+                string.Equals(p.Key, iconKey, StringComparison.OrdinalIgnoreCase));
+            if (matchedPreset is null)
+            {
+                return Result.Fail(400, "Biểu tượng được chọn không hợp lệ.");
+            }
+            iconKey = matchedPreset.Key;
+            iconSvg = matchedPreset.SvgPath;
+        }
+
+        var entity = new MenuItem
+        {
+            MenuId = model.MenuId,
+            MenuItemName = model.MenuItemName.Trim(),
+            Description = existing.Description,
+            Url = existing.Url,
+            ControllerName = existing.ControllerName,
+            ActionName = existing.ActionName,
+            DisplaySequence = model.DisplaySequence,
+            ParentMenuItemId = parentId,
+            SvgPath = iconSvg,
+            Icon = iconKey,
+            UserRole = existing.UserRole,
+            ServiceType = serviceType,
+            ServiceLevel = level,
+            CurrentUser = currentUser
+        };
+
+        return await PersistUpdatedMenuAsync(existing, entity, currentUser, cancellationToken);
+    }
+
     public async Task<Result> PatchRolesAsync(
         string currentUser,
         Guid menuId,
@@ -278,6 +356,114 @@ public sealed class MenuItemService : IMenuItemService
         }
 
         return deleteRes;
+    }
+
+    public async Task<Result> ReorderGroupsAsync(
+        string currentUser,
+        IReadOnlyList<Guid> orderedMenuIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsAdminAsync(currentUser, cancellationToken))
+        {
+            return Result.Fail(403, "Chỉ Admin mới được phép sắp xếp thứ tự menu.");
+        }
+
+        var requestedIds = (orderedMenuIds ?? [])
+            .Where(id => id != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        if (requestedIds.Count == 0)
+        {
+            return Result.Fail(400, "Danh sách thứ tự menu không hợp lệ.");
+        }
+
+        var allItems = await _menuItems.GetListMenuItemAsync(userName: null, cancellationToken: cancellationToken);
+        var allGroups = allItems
+            .Where(x => x.ParentMenuItemId is null && x.MenuId.HasValue && x.MenuId.Value != Guid.Empty)
+            .OrderBy(x => x.DisplaySequence ?? short.MaxValue)
+            .ThenBy(x => x.MenuItemName)
+            .ToList();
+
+        if (allGroups.Count == 0)
+        {
+            return Result.Ok("Không có nhóm menu để sắp xếp.");
+        }
+
+        var groupById = allGroups.ToDictionary(x => x.MenuId!.Value);
+        var finalOrder = new List<MenuItem>(allGroups.Count);
+        var placed = new HashSet<Guid>();
+
+        foreach (var id in requestedIds)
+        {
+            if (groupById.TryGetValue(id, out var matched) && placed.Add(id))
+            {
+                finalOrder.Add(matched);
+            }
+        }
+
+        foreach (var remaining in allGroups)
+        {
+            if (placed.Add(remaining.MenuId!.Value))
+            {
+                finalOrder.Add(remaining);
+            }
+        }
+
+        var step = (finalOrder.Count + 1) * 10 <= short.MaxValue ? 10 : 1;
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+        try
+        {
+            for (var i = 0; i < finalOrder.Count; i++)
+            {
+                var existing = finalOrder[i];
+                var nextSequence = (short)((i + 1) * step);
+                if (existing.DisplaySequence == nextSequence)
+                {
+                    continue;
+                }
+
+                var updated = new MenuItem
+                {
+                    MenuId = existing.MenuId,
+                    MenuItemName = existing.MenuItemName,
+                    Description = existing.Description,
+                    Url = existing.Url,
+                    ControllerName = existing.ControllerName,
+                    ActionName = existing.ActionName,
+                    DisplaySequence = nextSequence,
+                    ParentMenuItemId = existing.ParentMenuItemId,
+                    SvgPath = existing.SvgPath,
+                    Icon = existing.Icon,
+                    UserRole = existing.UserRole,
+                    ServiceType = existing.ServiceType,
+                    ServiceLevel = existing.ServiceLevel,
+                    CurrentUser = currentUser
+                };
+
+                var updRes = await _menuItems.UpdateItemMenuItemAsync(
+                    updated,
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+
+                if (!updRes.Success)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return updRes;
+                }
+            }
+
+            await tx.CommitAsync(cancellationToken);
+            BumpCache();
+            return Result.Ok("Đã cập nhật thứ tự menu.");
+        }
+        catch
+        {
+            await tx.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 
     public async Task<bool> CheckMenuUrlPermissionAsync(
@@ -387,42 +573,18 @@ public sealed class MenuItemService : IMenuItemService
             return Result.Fail(404, "Không tìm thấy menu cần cập nhật.");
         }
 
-        var parentId = model.ParentMenuItemId is > 0 ? model.ParentMenuItemId : null;
-        if (existing.ParentMenuItemId is null && existing.ServiceType.HasValue && parentId.HasValue)
+        var validation = ValidateMenuUpdate(
+            allItems,
+            existing,
+            model.MenuItemName,
+            model.ParentMenuItemId,
+            model.ServiceType,
+            out var parentId,
+            out var level,
+            out var serviceType);
+        if (!validation.Success)
         {
-            if (parentId.Value == existing.ServiceType.Value)
-            {
-                return Result.Fail(422, "Nhóm menu không thể chọn chính mình làm nhóm cha.");
-            }
-
-            if (allItems.Any(x => x.MenuId != menuId && x.ParentMenuItemId == existing.ServiceType.Value))
-            {
-                return Result.Fail(422, "Nhóm menu này đang có mục con nên không thể chuyển thành mục con của nhóm khác.");
-            }
-        }
-
-        if (allItems.Any(x =>
-                x.MenuId != menuId
-                && string.Equals(x.MenuItemName?.Trim(), model.MenuItemName.Trim(), StringComparison.OrdinalIgnoreCase)
-                && (x.ParentMenuItemId ?? -1) == (parentId ?? -1)))
-        {
-            return Result.Fail(409, "Tên menu đã tồn tại trong cùng nhóm.");
-        }
-
-        var level = parentId.HasValue ? 2 : 1;
-        int? serviceType;
-        if (parentId.HasValue)
-        {
-            serviceType = parentId.Value;
-        }
-        else if (existing.ParentMenuItemId.HasValue)
-        {
-            // Thăng cấp mục con thành nhóm cấp 1: cấp ServiceType mới để tránh trùng với nhóm cha cũ.
-            serviceType = allItems.Where(x => x.ServiceType.HasValue).Select(x => x.ServiceType!.Value).DefaultIfEmpty(0).Max() + 1;
-        }
-        else
-        {
-            serviceType = existing.ServiceType ?? (model.ServiceType is > 0 ? model.ServiceType : null);
+            return validation;
         }
 
         var entity = new MenuItem
@@ -443,6 +605,70 @@ public sealed class MenuItemService : IMenuItemService
             CurrentUser = currentUser
         };
 
+        return await PersistUpdatedMenuAsync(existing, entity, currentUser, cancellationToken);
+    }
+
+    private static Result ValidateMenuUpdate(
+        IReadOnlyList<MenuItem> allItems,
+        MenuItem existing,
+        string rawMenuName,
+        int? rawParentId,
+        int? fallbackServiceType,
+        out int? parentId,
+        out int level,
+        out int? serviceType)
+    {
+        var menuId = existing.MenuId!.Value;
+        var normalizedParentId = rawParentId is > 0 ? rawParentId : null;
+        parentId = normalizedParentId;
+        level = normalizedParentId.HasValue ? 2 : 1;
+        serviceType = null;
+
+        if (existing.ParentMenuItemId is null && existing.ServiceType.HasValue && normalizedParentId.HasValue)
+        {
+            if (normalizedParentId.Value == existing.ServiceType.Value)
+            {
+                return Result.Fail(422, "Nhóm menu không thể chọn chính mình làm nhóm cha.");
+            }
+
+            if (allItems.Any(x => x.MenuId != menuId && x.ParentMenuItemId == existing.ServiceType.Value))
+            {
+                return Result.Fail(422, "Nhóm menu này đang có mục con nên không thể chuyển thành mục con của nhóm khác.");
+            }
+        }
+
+        if (allItems.Any(x =>
+                x.MenuId != menuId
+                && string.Equals(x.MenuItemName?.Trim(), rawMenuName.Trim(), StringComparison.OrdinalIgnoreCase)
+                && (x.ParentMenuItemId ?? -1) == (normalizedParentId ?? -1)))
+        {
+            return Result.Fail(409, "Tên menu đã tồn tại trong cùng nhóm.");
+        }
+
+        if (normalizedParentId.HasValue)
+        {
+            serviceType = normalizedParentId.Value;
+        }
+        else if (existing.ParentMenuItemId.HasValue)
+        {
+            // Thăng cấp mục con thành nhóm cấp 1: cấp ServiceType mới để tránh trùng với nhóm cha cũ.
+            serviceType = allItems.Where(x => x.ServiceType.HasValue).Select(x => x.ServiceType!.Value).DefaultIfEmpty(0).Max() + 1;
+        }
+        else
+        {
+            serviceType = existing.ServiceType ?? (fallbackServiceType is > 0 ? fallbackServiceType : null);
+        }
+
+        return Result.Ok();
+    }
+
+    private async Task<Result> PersistUpdatedMenuAsync(
+        MenuItem existing,
+        MenuItem entity,
+        string currentUser,
+        CancellationToken cancellationToken)
+    {
+        var menuId = entity.MenuId!.Value;
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
         try
         {
@@ -621,8 +847,14 @@ public sealed class MenuItemService : IMenuItemService
         if (string.Equals(item.ControllerName, "HuongDan", StringComparison.OrdinalIgnoreCase))
             return "Sổ tay";
 
-        if (string.Equals(item.ControllerName, "MauIn", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(item.ControllerName, "MenuSetting", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(item.ControllerName, "MenuSetting", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Equals(item.ActionName, "Dev", StringComparison.OrdinalIgnoreCase)
+                ? "Dev"
+                : "Admin";
+        }
+
+        if (string.Equals(item.ControllerName, "MauIn", StringComparison.OrdinalIgnoreCase))
             return "Admin";
 
         return null;
