@@ -73,7 +73,15 @@ public sealed class UserManagementService : IUserManagementService
                 AccessFailedCount = account.AccessFailedCount ?? 0,
                 LockoutEnd = account.LockoutEnd,
                 PasswordChangedAt = account.PasswordChangedAt,
-                RoleNames = roleNames
+                RoleNames = roleNames,
+                HoTen = account.HoTen,
+                SoDienThoai = account.SoDienThoai,
+                Email = account.Email,
+                SoGiayTo = account.SoGiayTo,
+                NgaySinh = account.NgaySinh,
+                GioiTinh = account.GioiTinh,
+                DiaChi = account.DiaChi,
+                GhiChu = account.GhiChu
             });
         }
 
@@ -81,7 +89,12 @@ public sealed class UserManagementService : IUserManagementService
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var kw = keyword.Trim();
-            beforeStatus = beforeStatus.Where(u => u.UserName.Contains(kw, StringComparison.OrdinalIgnoreCase));
+            beforeStatus = beforeStatus.Where(u =>
+                u.UserName.Contains(kw, StringComparison.OrdinalIgnoreCase)
+                || (!string.IsNullOrWhiteSpace(u.HoTen) && u.HoTen.Contains(kw, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrWhiteSpace(u.SoDienThoai) && u.SoDienThoai.Contains(kw, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrWhiteSpace(u.Email) && u.Email.Contains(kw, StringComparison.OrdinalIgnoreCase))
+                || (!string.IsNullOrWhiteSpace(u.SoGiayTo) && u.SoGiayTo.Contains(kw, StringComparison.OrdinalIgnoreCase)));
         }
 
         if (!string.IsNullOrWhiteSpace(roleFilter))
@@ -191,6 +204,11 @@ public sealed class UserManagementService : IUserManagementService
             return Result.Fail(403, "Chỉ Admin hoặc IT mới được phép khởi tạo tài khoản Admin / IT.");
         }
 
+        if (model.NgaySinh.HasValue && model.NgaySinh.Value.Date > DateTime.Today)
+        {
+            return Result.Fail(400, "Ngày sinh không được lớn hơn ngày hiện tại.");
+        }
+
         var userName = model.UserName.Trim();
         var existing = await _userAccounts.GetItemUserAccountAsync(userName, cancellationToken: cancellationToken);
         if (existing is not null)
@@ -205,6 +223,14 @@ public sealed class UserManagementService : IUserManagementService
             Status = UserAccountStatuses.Active,
             AccessFailedCount = 0,
             PasswordChangedAt = now,
+            HoTen = NullIfBlank(model.HoTen),
+            SoDienThoai = NullIfBlank(model.SoDienThoai),
+            Email = NullIfBlank(model.Email),
+            SoGiayTo = NullIfBlank(model.SoGiayTo),
+            NgaySinh = model.NgaySinh?.Date,
+            GioiTinh = model.GioiTinh is 0 or 1 or 2 ? model.GioiTinh : null,
+            DiaChi = NullIfBlank(model.DiaChi),
+            GhiChu = NullIfBlank(model.GhiChu),
             CurrentUser = currentUser
         };
         account.PasswordHash = _passwordHasher.HashPassword(account, AccountDefaults.InitialPassword);
@@ -270,6 +296,11 @@ public sealed class UserManagementService : IUserManagementService
             return Result.Fail(400, "Dữ liệu cập nhật không hợp lệ.");
         }
 
+        if (model.NgaySinh.HasValue && model.NgaySinh.Value.Date > DateTime.Today)
+        {
+            return Result.Fail(400, "Ngày sinh không được lớn hơn ngày hiện tại.");
+        }
+
         var targetUserName = model.UserName.Trim();
         var targetRole = model.RoleName.Trim();
         var existing = await _userAccounts.GetItemUserAccountAsync(targetUserName, cancellationToken: cancellationToken);
@@ -311,22 +342,92 @@ public sealed class UserManagementService : IUserManagementService
             }
         }
 
+        var newHoTen = NullIfBlank(model.HoTen);
+        var newSdt = NullIfBlank(model.SoDienThoai);
+        var newEmail = NullIfBlank(model.Email);
+        var newSoGiayTo = NullIfBlank(model.SoGiayTo);
+        var newNgaySinh = model.NgaySinh?.Date;
+        int? newGioiTinh = model.GioiTinh is 0 or 1 or 2 ? model.GioiTinh : null;
+        var newDiaChi = NullIfBlank(model.DiaChi);
+        var newGhiChu = NullIfBlank(model.GhiChu);
+
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
         try
         {
-            var patchStatusResult = await _userAccounts.PatchItemUserAccountAsync(
-                existing.UserName,
-                "Status",
-                model.Status.ToString(),
-                currentUser,
+            var updAccountResult = await _userAccounts.UpdateItemUserAccountAsync(
+                new UserAccount
+                {
+                    UserName = existing.UserName,
+                    Status = model.Status,
+                    HoTen = newHoTen,
+                    SoDienThoai = newSdt,
+                    Email = newEmail,
+                    SoGiayTo = newSoGiayTo,
+                    NgaySinh = newNgaySinh,
+                    GioiTinh = newGioiTinh,
+                    DiaChi = newDiaChi,
+                    GhiChu = newGhiChu,
+                    CurrentUser = currentUser
+                },
                 tx.Transaction,
                 tx.Connection,
                 cancellationToken);
 
-            if (!patchStatusResult.Success)
+            if (!updAccountResult.Success)
             {
                 await tx.RollbackAsync(cancellationToken);
-                return patchStatusResult;
+                return updAccountResult;
+            }
+
+            // UpdateItemUserAccount dùng COALESCE nên các trường bị xóa trắng cần Patch về NULL.
+            var fieldsToClear = new (string Column, bool ShouldClear)[]
+            {
+                ("HoTen", newHoTen is null && !string.IsNullOrEmpty(existing.HoTen)),
+                ("SoDienThoai", newSdt is null && !string.IsNullOrEmpty(existing.SoDienThoai)),
+                ("Email", newEmail is null && !string.IsNullOrEmpty(existing.Email)),
+                ("SoGiayTo", newSoGiayTo is null && !string.IsNullOrEmpty(existing.SoGiayTo)),
+                ("NgaySinh", !newNgaySinh.HasValue && existing.NgaySinh.HasValue),
+                ("GioiTinh", !newGioiTinh.HasValue && existing.GioiTinh.HasValue),
+                ("DiaChi", newDiaChi is null && !string.IsNullOrEmpty(existing.DiaChi)),
+                ("GhiChu", newGhiChu is null && !string.IsNullOrEmpty(existing.GhiChu))
+            };
+
+            foreach (var (column, shouldClear) in fieldsToClear)
+            {
+                if (!shouldClear) continue;
+
+                var clearRes = await _userAccounts.PatchItemUserAccountAsync(
+                    existing.UserName,
+                    column,
+                    string.Empty,
+                    currentUser,
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+
+                if (!clearRes.Success)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return clearRes;
+                }
+            }
+
+            if (model.Status != existing.Status)
+            {
+                var patchStatusResult = await _userAccounts.PatchItemUserAccountAsync(
+                    existing.UserName,
+                    "Status",
+                    model.Status.ToString(),
+                    currentUser,
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+
+                if (!patchStatusResult.Success)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return patchStatusResult;
+                }
             }
 
             var deleteRolesResult = await _userAccounts.DeleteRolesUserAccountAsync(
@@ -361,7 +462,7 @@ public sealed class UserManagementService : IUserManagementService
             }
 
             await tx.CommitAsync(cancellationToken);
-            return Result.Ok($"Đã cập nhật phân quyền cho tài khoản '{existing.UserName}'.");
+            return Result.Ok($"Đã cập nhật thông tin & phân quyền cho tài khoản '{existing.UserName}'.");
         }
         catch (Exception ex)
         {
@@ -625,4 +726,7 @@ public sealed class UserManagementService : IUserManagementService
         var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
         return Roles.IsAdminOrIT(roles);
     }
+
+    private static string? NullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

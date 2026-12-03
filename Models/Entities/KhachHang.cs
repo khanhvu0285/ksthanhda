@@ -9,6 +9,7 @@ public class KhachHang
     public string? SoGiayTo { get; set; }
     public int? GioiTinh { get; set; }
     public string? QuocTich { get; set; }
+    public string? DiaChi { get; set; }
     public byte[]? CccdMatTruoc { get; set; }
     public byte[]? CccdMatSau { get; set; }
     public bool CoCccdMatTruoc { get; set; }

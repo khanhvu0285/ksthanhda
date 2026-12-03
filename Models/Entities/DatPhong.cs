@@ -11,6 +11,9 @@ public class DatPhong
     public DateTime? NgayNhanDuKien { get; set; }
     public DateTime? NgayTraDuKien { get; set; }
     public decimal? TongTienCoc { get; set; }
+    public int? SoPhongDuKien { get; set; }
+    public int? SoNguoiDuKien { get; set; }
+    public int? HinhThucThueDuKien { get; set; }
     public int? TrangThai { get; set; }
     public string? LyDoHuy { get; set; }
     public string? GhiChu { get; set; }

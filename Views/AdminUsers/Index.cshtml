@@ -84,6 +84,54 @@
                             <span asp-validation-for="CreateForm.RoleName" class="text-danger small"></span>
                         </div>
 
+                        <div class="border-top pt-2 mt-1">
+                            <div class="ops-label mb-2 text-primary">Thông tin hành chính (không bắt buộc)</div>
+                            <div class="row g-2">
+                                <div class="col-12">
+                                    <label asp-for="CreateForm.HoTen" class="ops-label">Họ và tên</label>
+                                    <input asp-for="CreateForm.HoTen" class="form-control form-control-sm" autocomplete="off" placeholder="Nguyễn Văn A..." />
+                                    <span asp-validation-for="CreateForm.HoTen" class="text-danger small"></span>
+                                </div>
+                                <div class="col-6">
+                                    <label asp-for="CreateForm.NgaySinh" class="ops-label">Ngày sinh</label>
+                                    <input asp-for="CreateForm.NgaySinh" type="date" class="form-control form-control-sm" />
+                                    <span asp-validation-for="CreateForm.NgaySinh" class="text-danger small"></span>
+                                </div>
+                                <div class="col-6">
+                                    <label asp-for="CreateForm.GioiTinh" class="ops-label">Giới tính</label>
+                                    <select asp-for="CreateForm.GioiTinh" class="form-select form-select-sm">
+                                        <option value="">-- Không chọn --</option>
+                                        <option value="1">Nam</option>
+                                        <option value="2">Nữ</option>
+                                        <option value="0">Khác</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label asp-for="CreateForm.SoDienThoai" class="ops-label">Số điện thoại</label>
+                                    <input asp-for="CreateForm.SoDienThoai" class="form-control form-control-sm" autocomplete="off" placeholder="09xx..." />
+                                    <span asp-validation-for="CreateForm.SoDienThoai" class="text-danger small"></span>
+                                </div>
+                                <div class="col-6">
+                                    <label asp-for="CreateForm.SoGiayTo" class="ops-label">Số CCCD</label>
+                                    <input asp-for="CreateForm.SoGiayTo" class="form-control form-control-sm" autocomplete="off" placeholder="079..." />
+                                    <span asp-validation-for="CreateForm.SoGiayTo" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="CreateForm.Email" class="ops-label">Email</label>
+                                    <input asp-for="CreateForm.Email" type="email" class="form-control form-control-sm" autocomplete="off" placeholder="nhanvien@domain.com..." />
+                                    <span asp-validation-for="CreateForm.Email" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="CreateForm.DiaChi" class="ops-label">Địa chỉ</label>
+                                    <input asp-for="CreateForm.DiaChi" class="form-control form-control-sm" autocomplete="off" placeholder="Địa chỉ liên hệ..." />
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="CreateForm.GhiChu" class="ops-label">Ghi chú</label>
+                                    <input asp-for="CreateForm.GhiChu" class="form-control form-control-sm" autocomplete="off" placeholder="Chức vụ / Ca làm / Ghi chú..." />
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="ops-hint">
                             Mật khẩu khởi tạo cố định là <strong>@AccountDefaults.InitialPassword</strong>.
                             Nhân viên có thể tự đổi mật khẩu sau khi đăng nhập.
@@ -115,7 +163,7 @@
                                    name="keyword"
                                    value="@Model.Keyword"
                                    class="form-control"
-                                   placeholder="Lọc theo tên tài khoản..." />
+                                   placeholder="Tìm tài khoản, họ tên, SĐT, email, CCCD..." />
                         </div>
                         <div class="pms-filter-group">
                             <label class="pms-filter-label" for="roleFilter">Vai trò</label>
@@ -216,10 +264,36 @@
                                         <tr class="ops-row" style="--d: @(Math.Min(i, 12) * 28)ms">
                                             <td class="text-muted ops-num">@stt</td>
                                             <td>
-                                                <span class="ops-user">
-                                                    <span class="ops-avatar ops-avatar--violet" aria-hidden="true">@Initial(item.UserName)</span>
-                                                    <span class="fw-semibold">@item.UserName</span>
-                                                </span>
+                                                @{
+                                                    var infoParts = new List<string>();
+                                                    if (!string.IsNullOrWhiteSpace(item.SoDienThoai)) infoParts.Add($"SĐT: {item.SoDienThoai}");
+                                                    if (!string.IsNullOrWhiteSpace(item.Email)) infoParts.Add(item.Email);
+                                                    if (!string.IsNullOrWhiteSpace(item.SoGiayTo)) infoParts.Add($"CCCD: {item.SoGiayTo}");
+                                                }
+                                                <div class="ops-user">
+                                                    <span class="ops-avatar ops-avatar--violet" aria-hidden="true">@Initial(string.IsNullOrWhiteSpace(item.HoTen) ? item.UserName : item.HoTen)</span>
+                                                    <div>
+                                                        <div class="fw-semibold">
+                                                            @if (!string.IsNullOrWhiteSpace(item.HoTen))
+                                                            {
+                                                                <span>@item.HoTen</span>
+                                                                <span class="text-muted fw-normal small ms-1">(@item.UserName)</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>@item.UserName</span>
+                                                            }
+                                                        </div>
+                                                        @if (infoParts.Count > 0)
+                                                        {
+                                                            <div class="text-muted small">@string.Join(" • ", infoParts)</div>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(item.DiaChi))
+                                                        {
+                                                            <div class="text-muted small">ĐC: @item.DiaChi</div>
+                                                        }
+                                                    </div>
+                                                </div>
                                             </td>
                                             <td>
                                                 @if (roleList.Length == 0)
@@ -260,8 +334,16 @@
                                                             class="btn ops-btn-xs btn-action-role js-open-edit-modal"
                                                             data-username="@item.UserName"
                                                             data-role="@primaryRole"
-                                                            data-status="@item.Status">
-                                                        Phân quyền
+                                                            data-status="@item.Status"
+                                                            data-hoten="@item.HoTen"
+                                                            data-sdt="@item.SoDienThoai"
+                                                            data-email="@item.Email"
+                                                            data-sogiayto="@item.SoGiayTo"
+                                                            data-ngaysinh="@(item.NgaySinh?.ToString("yyyy-MM-dd") ?? "")"
+                                                            data-gioitinh="@(item.GioiTinh?.ToString() ?? "")"
+                                                            data-diachi="@item.DiaChi"
+                                                            data-ghichu="@item.GhiChu">
+                                                        Sửa / Phân quyền
                                                     </button>
                                                     <button type="button"
                                                             class="btn ops-btn-xs btn-action-reset js-open-reset-modal"
@@ -410,38 +492,81 @@
 
 <!-- Popup Phân Quyền / Sửa -->
 <div class="modal fade ops-modal" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <form id="editUserForm" asp-action="Edit" method="post">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="editUserModalLabel">Phân quyền tài khoản</h5>
+                    <h5 class="modal-title" id="editUserModalLabel">Cập nhật tài khoản &amp; phân quyền</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
                     <div id="editUserError" class="alert alert-danger d-none" role="alert"></div>
                     <input type="hidden" id="editUserNameHidden" name="UserName" />
 
-                    <div class="mb-3">
-                        <label class="ops-label" for="editUserNameDisplay">Tên tài khoản</label>
-                        <input id="editUserNameDisplay" class="form-control" disabled />
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-4">
+                            <label class="ops-label" for="editUserNameDisplay">Tên tài khoản</label>
+                            <input id="editUserNameDisplay" class="form-control" disabled />
+                        </div>
+                        <div class="col-6 col-sm-4">
+                            <label class="ops-label" for="editRoleName">Vai trò chính</label>
+                            <select id="editRoleName" name="RoleName" class="form-select" required>
+                                @foreach (var role in Model.EditableRoleOptions)
+                                {
+                                    <option value="@role.Value">@role.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-6 col-sm-4">
+                            <label class="ops-label" for="editStatus">Trạng thái</label>
+                            <select id="editStatus" name="Status" class="form-select">
+                                <option value="1">Hoạt động</option>
+                                <option value="0">Khóa tài khoản</option>
+                            </select>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="ops-label" for="editRoleName">Vai trò chính</label>
-                        <select id="editRoleName" name="RoleName" class="form-select" required>
-                            @foreach (var role in Model.EditableRoleOptions)
-                            {
-                                <option value="@role.Value">@role.Text</option>
-                            }
-                        </select>
-                    </div>
-
-                    <div class="mb-0">
-                        <label class="ops-label" for="editStatus">Trạng thái</label>
-                        <select id="editStatus" name="Status" class="form-select">
-                            <option value="1">Hoạt động</option>
-                            <option value="0">Khóa tài khoản</option>
-                        </select>
+                    <div class="border-top pt-2">
+                        <div class="ops-label mb-2 text-primary">Thông tin hành chính (không bắt buộc)</div>
+                        <div class="row g-2">
+                            <div class="col-12 col-sm-5">
+                                <label class="ops-label" for="editHoTen">Họ và tên</label>
+                                <input type="text" id="editHoTen" name="HoTen" class="form-control" maxlength="120" placeholder="Nguyễn Văn A..." />
+                            </div>
+                            <div class="col-6 col-sm-4">
+                                <label class="ops-label" for="editNgaySinh">Ngày sinh</label>
+                                <input type="date" id="editNgaySinh" name="NgaySinh" class="form-control" />
+                            </div>
+                            <div class="col-6 col-sm-3">
+                                <label class="ops-label" for="editGioiTinh">Giới tính</label>
+                                <select id="editGioiTinh" name="GioiTinh" class="form-select">
+                                    <option value="">-- Không chọn --</option>
+                                    <option value="1">Nam</option>
+                                    <option value="2">Nữ</option>
+                                    <option value="0">Khác</option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-sm-4">
+                                <label class="ops-label" for="editSoDienThoai">Số điện thoại</label>
+                                <input type="text" id="editSoDienThoai" name="SoDienThoai" class="form-control" maxlength="20" placeholder="09xx..." />
+                            </div>
+                            <div class="col-6 col-sm-4">
+                                <label class="ops-label" for="editSoGiayTo">Số CCCD</label>
+                                <input type="text" id="editSoGiayTo" name="SoGiayTo" class="form-control" maxlength="30" placeholder="079..." />
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <label class="ops-label" for="editEmail">Email</label>
+                                <input type="email" id="editEmail" name="Email" class="form-control" maxlength="150" placeholder="nhanvien@domain.com..." />
+                            </div>
+                            <div class="col-12">
+                                <label class="ops-label" for="editDiaChi">Địa chỉ</label>
+                                <input type="text" id="editDiaChi" name="DiaChi" class="form-control" placeholder="Địa chỉ liên hệ..." />
+                            </div>
+                            <div class="col-12">
+                                <label class="ops-label" for="editGhiChu">Ghi chú</label>
+                                <input type="text" id="editGhiChu" name="GhiChu" class="form-control" maxlength="500" placeholder="Chức vụ / Ca làm / Ghi chú..." />
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">

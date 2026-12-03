@@ -103,6 +103,7 @@
             setValue('editSoGiayTo', btn.dataset.sogiayto);
             setValue('editGioiTinh', btn.dataset.gioitinh || '1');
             setValue('editQuocTich', btn.dataset.quoctich || 'Việt Nam');
+            setValue('editDiaChi', btn.dataset.diachi);
             setValue('editKhachHangTrangThai', btn.dataset.trangthai || '1');
             setValue('editKhachHangGhiChu', btn.dataset.ghichu);
             setValue('editFileCccdMatTruoc', '');
@@ -188,6 +189,7 @@
                 gioiTinhEl: createFormEl.querySelector('[name="CreateForm.GioiTinh"]'),
                 soGiayToEl: createFormEl.querySelector('[name="CreateForm.SoGiayTo"]'),
                 quocTichEl: createFormEl.querySelector('[name="CreateForm.QuocTich"]'),
+                diaChiEl: createFormEl.querySelector('[name="CreateForm.DiaChi"]'),
                 ghiChuEl: createFormEl.querySelector('[name="CreateForm.GhiChu"]'),
                 fileTruocEl: createFormEl.querySelector('[name="CreateForm.FileCccdMatTruoc"]')
             };
@@ -215,6 +217,7 @@
                 gioiTinhEl: document.getElementById('editGioiTinh'),
                 soGiayToEl: document.getElementById('editSoGiayTo'),
                 quocTichEl: document.getElementById('editQuocTich'),
+                diaChiEl: document.getElementById('editDiaChi'),
                 ghiChuEl: document.getElementById('editKhachHangGhiChu'),
                 fileTruocEl: document.getElementById('editFileCccdMatTruoc')
             });

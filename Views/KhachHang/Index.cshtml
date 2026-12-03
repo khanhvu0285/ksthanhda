@@ -174,6 +174,10 @@
                                                 @item.HoTen
                                                 <span class="kh-sub-inline">• @EnumExtensions.GetGioiTinhDescription(item.GioiTinh) • @(item.QuocTich ?? "Việt Nam")</span>
                                             </div>
+                                            @if (!string.IsNullOrWhiteSpace(item.DiaChi))
+                                            {
+                                                <div class="kh-note" title="@item.DiaChi">@item.DiaChi</div>
+                                            }
                                             @if (!string.IsNullOrWhiteSpace(item.GhiChu))
                                             {
                                                 <div class="kh-note">@item.GhiChu</div>
@@ -248,6 +252,7 @@
                                                 data-sogiayto="@item.SoGiayTo"
                                                 data-gioitinh="@(item.GioiTinh ?? 1)"
                                                 data-quoctich="@(item.QuocTich ?? "Việt Nam")"
+                                                data-diachi="@item.DiaChi"
                                                 data-ghichu="@item.GhiChu"
                                                 data-trangthai="@(item.TrangThai ?? 1)"
                                                 data-front="@item.CoCccdMatTruoc.ToString().ToLowerInvariant()"
@@ -351,6 +356,12 @@
                                 <label asp-for="CreateForm.QuocTich" class="form-label">Quốc tịch</label>
                                 <input asp-for="CreateForm.QuocTich" class="form-control form-control-sm" value="Việt Nam" />
                             </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <label asp-for="CreateForm.DiaChi" class="form-label">Địa chỉ</label>
+                            <input asp-for="CreateForm.DiaChi" class="form-control form-control-sm" autocomplete="off" placeholder="Địa chỉ thường trú / nơi ở (không bắt buộc)..." />
+                            <span asp-validation-for="CreateForm.DiaChi" class="text-danger small"></span>
                         </div>
 
                         <div class="row g-2 mb-2">
@@ -476,6 +487,11 @@
                                     <option value="0">Ngưng</option>
                                 </select>
                             </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Địa chỉ</label>
+                            <input type="text" name="DiaChi" id="editDiaChi" class="form-control" placeholder="Địa chỉ thường trú / nơi ở (không bắt buộc)..." />
                         </div>
 
                         <div class="row g-2 mb-2">

@@ -77,6 +77,30 @@ public sealed class UserAccountRepository : SharedFunctions, IUserAccountReposit
                     : null,
                 PasswordChangedAt = HasColumn(reader, "PasswordChangedAt") && reader["PasswordChangedAt"] != DBNull.Value
                     ? Convert.ToDateTime(reader["PasswordChangedAt"])
+                    : null,
+                HoTen = HasColumn(reader, "HoTen") && reader["HoTen"] != DBNull.Value
+                    ? reader["HoTen"].ToString()
+                    : null,
+                SoDienThoai = HasColumn(reader, "SoDienThoai") && reader["SoDienThoai"] != DBNull.Value
+                    ? reader["SoDienThoai"].ToString()
+                    : null,
+                Email = HasColumn(reader, "Email") && reader["Email"] != DBNull.Value
+                    ? reader["Email"].ToString()
+                    : null,
+                SoGiayTo = HasColumn(reader, "SoGiayTo") && reader["SoGiayTo"] != DBNull.Value
+                    ? reader["SoGiayTo"].ToString()
+                    : null,
+                NgaySinh = HasColumn(reader, "NgaySinh") && reader["NgaySinh"] != DBNull.Value
+                    ? Convert.ToDateTime(reader["NgaySinh"])
+                    : null,
+                GioiTinh = HasColumn(reader, "GioiTinh") && reader["GioiTinh"] != DBNull.Value
+                    ? Convert.ToInt32(reader["GioiTinh"])
+                    : null,
+                DiaChi = HasColumn(reader, "DiaChi") && reader["DiaChi"] != DBNull.Value
+                    ? reader["DiaChi"].ToString()
+                    : null,
+                GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
+                    ? reader["GhiChu"].ToString()
                     : null
             };
         }
@@ -140,6 +164,30 @@ public sealed class UserAccountRepository : SharedFunctions, IUserAccountReposit
                         : null,
                     PasswordChangedAt = HasColumn(reader, "PasswordChangedAt") && reader["PasswordChangedAt"] != DBNull.Value
                         ? Convert.ToDateTime(reader["PasswordChangedAt"])
+                        : null,
+                    HoTen = HasColumn(reader, "HoTen") && reader["HoTen"] != DBNull.Value
+                        ? reader["HoTen"].ToString()
+                        : null,
+                    SoDienThoai = HasColumn(reader, "SoDienThoai") && reader["SoDienThoai"] != DBNull.Value
+                        ? reader["SoDienThoai"].ToString()
+                        : null,
+                    Email = HasColumn(reader, "Email") && reader["Email"] != DBNull.Value
+                        ? reader["Email"].ToString()
+                        : null,
+                    SoGiayTo = HasColumn(reader, "SoGiayTo") && reader["SoGiayTo"] != DBNull.Value
+                        ? reader["SoGiayTo"].ToString()
+                        : null,
+                    NgaySinh = HasColumn(reader, "NgaySinh") && reader["NgaySinh"] != DBNull.Value
+                        ? Convert.ToDateTime(reader["NgaySinh"])
+                        : null,
+                    GioiTinh = HasColumn(reader, "GioiTinh") && reader["GioiTinh"] != DBNull.Value
+                        ? Convert.ToInt32(reader["GioiTinh"])
+                        : null,
+                    DiaChi = HasColumn(reader, "DiaChi") && reader["DiaChi"] != DBNull.Value
+                        ? reader["DiaChi"].ToString()
+                        : null,
+                    GhiChu = HasColumn(reader, "GhiChu") && reader["GhiChu"] != DBNull.Value
+                        ? reader["GhiChu"].ToString()
                         : null
                 });
             }
@@ -176,6 +224,14 @@ public sealed class UserAccountRepository : SharedFunctions, IUserAccountReposit
                 AddParam(cmd, "@LockoutEnd", SqlDbType.DateTime, item.LockoutEnd);
                 AddParam(cmd, "@LastFailedLoginAt", SqlDbType.DateTime, item.LastFailedLoginAt);
                 AddParam(cmd, "@PasswordChangedAt", SqlDbType.DateTime, item.PasswordChangedAt);
+                AddParam(cmd, "@HoTen", SqlDbType.NVarChar, item.HoTen?.Trim(), 120);
+                AddParam(cmd, "@SoDienThoai", SqlDbType.NVarChar, item.SoDienThoai?.Trim(), 20);
+                AddParam(cmd, "@Email", SqlDbType.NVarChar, item.Email?.Trim(), 150);
+                AddParam(cmd, "@SoGiayTo", SqlDbType.NVarChar, item.SoGiayTo?.Trim(), 30);
+                AddParam(cmd, "@NgaySinh", SqlDbType.DateTime, item.NgaySinh?.Date);
+                AddParam(cmd, "@GioiTinh", SqlDbType.Int, item.GioiTinh);
+                AddParam(cmd, "@DiaChi", SqlDbType.NVarChar, item.DiaChi?.Trim(), -1);
+                AddParam(cmd, "@GhiChu", SqlDbType.NVarChar, item.GhiChu?.Trim(), 500);
                 AddParam(cmd, "@CurrentUser", SqlDbType.NVarChar, currentUser, 50);
             },
             transaction,
@@ -208,6 +264,14 @@ public sealed class UserAccountRepository : SharedFunctions, IUserAccountReposit
                 AddParam(cmd, "@LockoutEnd", SqlDbType.DateTime, item.LockoutEnd);
                 AddParam(cmd, "@LastFailedLoginAt", SqlDbType.DateTime, item.LastFailedLoginAt);
                 AddParam(cmd, "@PasswordChangedAt", SqlDbType.DateTime, item.PasswordChangedAt);
+                AddParam(cmd, "@HoTen", SqlDbType.NVarChar, item.HoTen?.Trim(), 120);
+                AddParam(cmd, "@SoDienThoai", SqlDbType.NVarChar, item.SoDienThoai?.Trim(), 20);
+                AddParam(cmd, "@Email", SqlDbType.NVarChar, item.Email?.Trim(), 150);
+                AddParam(cmd, "@SoGiayTo", SqlDbType.NVarChar, item.SoGiayTo?.Trim(), 30);
+                AddParam(cmd, "@NgaySinh", SqlDbType.DateTime, item.NgaySinh?.Date);
+                AddParam(cmd, "@GioiTinh", SqlDbType.Int, item.GioiTinh);
+                AddParam(cmd, "@DiaChi", SqlDbType.NVarChar, item.DiaChi?.Trim(), -1);
+                AddParam(cmd, "@GhiChu", SqlDbType.NVarChar, item.GhiChu?.Trim(), 500);
                 AddParam(cmd, "@CurrentUser", SqlDbType.NVarChar, currentUser, 50);
             },
             transaction,

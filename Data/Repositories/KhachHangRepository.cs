@@ -72,6 +72,9 @@ public sealed class KhachHangRepository : SharedFunctions, IKhachHangRepository
                 QuocTich = HasColumn(reader, "QuocTich") && reader["QuocTich"] != DBNull.Value
                     ? reader["QuocTich"].ToString()
                     : null,
+                DiaChi = HasColumn(reader, "DiaChi") && reader["DiaChi"] != DBNull.Value
+                    ? reader["DiaChi"].ToString()
+                    : null,
                 CccdMatTruoc = HasColumn(reader, "CccdMatTruoc") && reader["CccdMatTruoc"] != DBNull.Value
                     ? (byte[])reader["CccdMatTruoc"]
                     : null,
@@ -149,6 +152,9 @@ public sealed class KhachHangRepository : SharedFunctions, IKhachHangRepository
                     QuocTich = HasColumn(reader, "QuocTich") && reader["QuocTich"] != DBNull.Value
                         ? reader["QuocTich"].ToString()
                         : null,
+                    DiaChi = HasColumn(reader, "DiaChi") && reader["DiaChi"] != DBNull.Value
+                        ? reader["DiaChi"].ToString()
+                        : null,
                     CoCccdMatTruoc = HasColumn(reader, "CoCccdMatTruoc") && reader["CoCccdMatTruoc"] != DBNull.Value
                         && Convert.ToBoolean(reader["CoCccdMatTruoc"]),
                     CoCccdMatSau = HasColumn(reader, "CoCccdMatSau") && reader["CoCccdMatSau"] != DBNull.Value
@@ -195,6 +201,7 @@ public sealed class KhachHangRepository : SharedFunctions, IKhachHangRepository
                 AddParam(cmd, "@SoGiayTo", SqlDbType.NVarChar, item.SoGiayTo?.Trim(), 30);
                 AddParam(cmd, "@GioiTinh", SqlDbType.Int, item.GioiTinh);
                 AddParam(cmd, "@QuocTich", SqlDbType.NVarChar, item.QuocTich?.Trim(), 60);
+                AddParam(cmd, "@DiaChi", SqlDbType.NVarChar, string.IsNullOrWhiteSpace(item.DiaChi) ? null : item.DiaChi.Trim(), -1);
                 AddParam(cmd, "@CccdMatTruoc", SqlDbType.VarBinary, item.CccdMatTruoc, -1);
                 AddParam(cmd, "@CccdMatSau", SqlDbType.VarBinary, item.CccdMatSau, -1);
                 AddParam(cmd, "@GhiChu", SqlDbType.NVarChar, item.GhiChu?.Trim(), 500);
@@ -231,6 +238,7 @@ public sealed class KhachHangRepository : SharedFunctions, IKhachHangRepository
                 AddParam(cmd, "@SoGiayTo", SqlDbType.NVarChar, item.SoGiayTo?.Trim(), 30);
                 AddParam(cmd, "@GioiTinh", SqlDbType.Int, item.GioiTinh);
                 AddParam(cmd, "@QuocTich", SqlDbType.NVarChar, item.QuocTich?.Trim(), 60);
+                AddParam(cmd, "@DiaChi", SqlDbType.NVarChar, item.DiaChi?.Trim(), -1);
                 AddParam(cmd, "@CccdMatTruoc", SqlDbType.VarBinary, item.CccdMatTruoc, -1);
                 AddParam(cmd, "@CccdMatSau", SqlDbType.VarBinary, item.CccdMatSau, -1);
                 AddParam(cmd, "@GhiChu", SqlDbType.NVarChar, item.GhiChu?.Trim(), 500);

@@ -108,6 +108,7 @@ public sealed class KhachHangService : IKhachHangService
             ? model.TrangThai
             : (int)TrangThaiLoaiPhongEnum.HoatDong;
 
+        var isEdit = model.KhachHangId is not null && model.KhachHangId != Guid.Empty;
         var entity = new KhachHang
         {
             KhachHangId = model.KhachHangId,
@@ -117,6 +118,9 @@ public sealed class KhachHangService : IKhachHangService
             SoGiayTo = model.SoGiayTo?.Trim(),
             GioiTinh = gioiTinh,
             QuocTich = string.IsNullOrWhiteSpace(model.QuocTich) ? "Việt Nam" : model.QuocTich.Trim(),
+            DiaChi = isEdit
+                ? (model.DiaChi?.Trim() ?? string.Empty)
+                : (string.IsNullOrWhiteSpace(model.DiaChi) ? null : model.DiaChi.Trim()),
             CccdMatTruoc = frontBytesRes.Data,
             CccdMatSau = backBytesRes.Data,
             GhiChu = model.GhiChu?.Trim(),

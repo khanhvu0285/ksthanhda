@@ -43,8 +43,65 @@
     const dpHinhThuc = document.getElementById('dpHinhThucThue');
     const dpSoNguoi = document.getElementById('dpSoNguoiDuKien');
     const dpSummary = document.getElementById('dpRoomSummary');
+    const dpModeSpecific = document.getElementById('dpModeSpecific');
+    const dpModeUnassigned = document.getElementById('dpModeUnassigned');
+    const dpModeSpecificLabel = document.getElementById('dpModeSpecificLabel');
+    const dpModeUnassignedLabel = document.getElementById('dpModeUnassignedLabel');
+    const dpSpecificRoomWrap = document.getElementById('dpSpecificRoomWrap');
+    const dpUnassignedRoomWrap = document.getElementById('dpUnassignedRoomWrap');
+    const dpSoPhongDuKien = document.getElementById('dpSoPhongDuKien');
+    const dpUnassignedSummary = document.getElementById('dpUnassignedSummary');
+    const dpSoKhachReq = document.getElementById('dpSoKhachReq');
+    const dpModalFooterHint = document.getElementById('dpModalFooterHint');
 
     let activeRoomFilter = 'all';
+
+    function isUnassignedMode() {
+        return !!(dpModeUnassigned && dpModeUnassigned.checked);
+    }
+
+    function updateUnassignedSummary() {
+        if (!dpUnassignedSummary) return;
+        const roomsVal = dpSoPhongDuKien && dpSoPhongDuKien.value.trim() ? Number(dpSoPhongDuKien.value) : null;
+        const guestsVal = dpSoNguoi && dpSoNguoi.value.trim() ? Number(dpSoNguoi.value) : null;
+        const htLabel = dpHinhThuc && dpHinhThuc.options[dpHinhThuc.selectedIndex]
+            ? dpHinhThuc.options[dpHinhThuc.selectedIndex].text.toLowerCase()
+            : 'theo ngày';
+
+        const parts = [];
+        if (roomsVal && roomsVal > 0) parts.push(roomsVal + ' phòng');
+        if (guestsVal && guestsVal > 0) parts.push(guestsVal + ' khách');
+
+        if (parts.length === 0) {
+            dpUnassignedSummary.className = 'dp-room-summary mt-auto';
+            dpUnassignedSummary.textContent = 'Nhập số phòng dự kiến hoặc số khách dự kiến để lưu phiếu giữ chỗ.';
+            return;
+        }
+        dpUnassignedSummary.className = 'dp-room-summary is-selected mt-auto';
+        dpUnassignedSummary.textContent = 'Dự kiến giữ chỗ: ' + parts.join(' • ') + ' (' + htLabel + ') — sẽ chọn phòng cụ thể khi khách nhận phòng.';
+    }
+
+    function syncRoomModeUi() {
+        const unassigned = isUnassignedMode();
+        if (dpModeSpecificLabel) dpModeSpecificLabel.classList.toggle('is-active', !unassigned);
+        if (dpModeUnassignedLabel) dpModeUnassignedLabel.classList.toggle('is-active', unassigned);
+        if (dpSpecificRoomWrap) dpSpecificRoomWrap.classList.toggle('d-none', unassigned);
+        if (dpUnassignedRoomWrap) dpUnassignedRoomWrap.classList.toggle('d-none', !unassigned);
+        if (dpSoKhachReq) dpSoKhachReq.classList.toggle('d-none', unassigned);
+        if (dpSoNguoi) dpSoNguoi.required = !unassigned;
+        if (dpModalFooterHint) {
+            dpModalFooterHint.textContent = unassigned
+                ? 'Đặt giữ chỗ theo số phòng / số khách dự kiến — chọn phòng trống khi nhận phòng.'
+                : 'Nhấn vào thẻ phòng để chọn nhanh nhiều phòng cùng lúc.';
+        }
+        if (unassigned) {
+            updateUnassignedSummary();
+        }
+    }
+
+    if (dpModeSpecific) dpModeSpecific.addEventListener('change', syncRoomModeUi);
+    if (dpModeUnassigned) dpModeUnassigned.addEventListener('change', syncRoomModeUi);
+    if (dpSoPhongDuKien) dpSoPhongDuKien.addEventListener('input', updateUnassignedSummary);
 
     function normalizeText(str) {
         return String(str || '')
@@ -211,8 +268,12 @@
         traManuallyEdited = false;
         applySuggestedCheckout(true);
         updateBookingSummary();
+        updateUnassignedSummary();
     });
-    if (dpSoNguoi) dpSoNguoi.addEventListener('input', updateBookingSummary);
+    if (dpSoNguoi) dpSoNguoi.addEventListener('input', function () {
+        updateBookingSummary();
+        updateUnassignedSummary();
+    });
 
     const nhanEl = document.getElementById('dpNgayNhan');
     const traEl = document.getElementById('dpNgayTra');
@@ -320,6 +381,10 @@
                     t.classList.toggle('is-active', t.dataset.filter === 'all');
                 });
             }
+            if (dpModeSpecific) dpModeSpecific.checked = true;
+            if (dpSoPhongDuKien) dpSoPhongDuKien.value = '';
+            if (dpSoNguoi && !dpSoNguoi.value) dpSoNguoi.value = '1';
+            syncRoomModeUi();
             const now = new Date();
             traManuallyEdited = false;
             if (nhanEl && !nhanEl.value) nhanEl.value = toLocalInputValue(now);
@@ -380,8 +445,9 @@
         e.preventDefault();
         if (createError) { createError.textContent = ''; createError.classList.add('d-none'); }
 
+        const unassigned = isUnassignedMode();
         const info = getSelectionCapacityAndTotal();
-        if (info.count === 0) {
+        if (!unassigned && info.count === 0) {
             showCreateError('Vui lòng chọn ít nhất một phòng cần đặt.');
             return;
         }
@@ -397,14 +463,36 @@
             return;
         }
 
-        const guestCount = dpSoNguoi ? Number(dpSoNguoi.value || 1) : 1;
-        if (guestCount < 1 || guestCount > 50) {
-            showCreateError('Số khách dự kiến phải từ 1 đến 50.');
-            return;
+        const rawRooms = dpSoPhongDuKien ? dpSoPhongDuKien.value.trim() : '';
+        const rawGuests = dpSoNguoi ? dpSoNguoi.value.trim() : '';
+        const roomEst = rawRooms ? Number(rawRooms) : null;
+        const guestCount = rawGuests ? Number(rawGuests) : null;
+
+        if (unassigned) {
+            if (roomEst !== null && (roomEst < 1 || roomEst > 50 || !Number.isInteger(roomEst))) {
+                showCreateError('Số phòng dự kiến phải từ 1 đến 50.');
+                return;
+            }
+            if (guestCount !== null && (guestCount < 1 || guestCount > 50 || !Number.isInteger(guestCount))) {
+                showCreateError('Số khách dự kiến phải từ 1 đến 50.');
+                return;
+            }
+            if ((roomEst === null || roomEst < 1) && (guestCount === null || guestCount < 1)) {
+                showCreateError('Vui lòng nhập số phòng dự kiến hoặc số khách dự kiến.');
+                return;
+            }
+        } else {
+            if (!guestCount || guestCount < 1 || guestCount > 50) {
+                showCreateError('Số khách dự kiến phải từ 1 đến 50.');
+                return;
+            }
         }
 
         const fd = new FormData(createForm);
-        if (info.count > 0 && guestCount > info.maxGuests) {
+        if (unassigned) {
+            fd.delete('PhongIds');
+        }
+        if (!unassigned && info.count > 0 && guestCount > info.maxGuests) {
             const msg = 'Số khách dự kiến (' + guestCount + ' người) vượt quá sức chứa tiêu chuẩn của các phòng đã chọn ('
                 + info.maxGuests + ' người). Bạn có chắc chắn muốn đặt với ' + guestCount + ' khách không?';
             const ok = window.HotelConfirm
@@ -421,4 +509,64 @@
         submitAjax(createForm, createError, createSubmitBtn, fd);
     });
     if (huyForm) huyForm.addEventListener('submit', function (e) { e.preventDefault(); submitAjax(huyForm, huyError, huySubmitBtn); });
+
+    const pickRoomModalEl = document.getElementById('pickRoomCheckInModal');
+    const pickRoomModal = pickRoomModalEl ? bs.Modal.getOrCreateInstance(pickRoomModalEl) : null;
+    const pickRoomGrid = document.getElementById('pickRoomGrid');
+    const pickRoomSearchInput = document.getElementById('pickRoomSearchInput');
+    const pickRoomEmpty = document.getElementById('pickRoomEmpty');
+    const pickRoomCards = pickRoomGrid ? Array.from(pickRoomGrid.querySelectorAll('.js-pick-room-go')) : [];
+    let activePickDatPhongId = '';
+
+    function filterPickRoomCards() {
+        if (!pickRoomGrid) return;
+        const kw = normalizeText(pickRoomSearchInput ? pickRoomSearchInput.value : '');
+        let visible = 0;
+        pickRoomCards.forEach(function (card) {
+            const ok = !kw || normalizeText(card.dataset.search || '').indexOf(kw) !== -1;
+            card.classList.toggle('d-none', !ok);
+            if (ok) visible++;
+        });
+        if (pickRoomEmpty) pickRoomEmpty.classList.toggle('d-none', visible > 0);
+        pickRoomGrid.classList.toggle('d-none', visible === 0);
+    }
+
+    if (pickRoomSearchInput) {
+        pickRoomSearchInput.addEventListener('input', filterPickRoomCards);
+    }
+
+    document.querySelectorAll('.js-open-pick-room-checkin').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activePickDatPhongId = btn.dataset.datphongid || '';
+            const maEl = document.getElementById('pickRoomDpMa');
+            const khachEl = document.getElementById('pickRoomDpKhach');
+            const estEl = document.getElementById('pickRoomDpEstimate');
+            if (maEl) maEl.textContent = btn.dataset.ma || '';
+            if (khachEl) khachEl.textContent = btn.dataset.khach || '';
+
+            const estParts = [];
+            if (btn.dataset.sophong) estParts.push(btn.dataset.sophong + ' phòng');
+            if (btn.dataset.songuoi) estParts.push(btn.dataset.songuoi + ' khách');
+            if (btn.dataset.hinhthuc) estParts.push(btn.dataset.hinhthuc);
+            if (estEl) estEl.textContent = estParts.length ? (' • Dự kiến: ' + estParts.join(' • ')) : '';
+
+            if (pickRoomSearchInput) pickRoomSearchInput.value = '';
+            filterPickRoomCards();
+            if (pickRoomModal) pickRoomModal.show();
+        });
+    });
+
+    pickRoomCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+            const phongId = card.dataset.phongid || '';
+            if (!phongId || !activePickDatPhongId || !pickRoomGrid) return;
+            const baseUrl = pickRoomGrid.dataset.nhanphongUrl || '/LuuTru/NhanPhong';
+            const returnUrl = pickRoomGrid.dataset.returnUrl || '/DatPhong';
+            const url = baseUrl
+                + '?phongId=' + encodeURIComponent(phongId)
+                + '&datPhongId=' + encodeURIComponent(activePickDatPhongId)
+                + '&returnUrl=' + encodeURIComponent(returnUrl);
+            window.location.href = url;
+        });
+    });
 })();

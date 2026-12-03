@@ -94,12 +94,10 @@
         const noteParts = [];
         if (ngaySinh) noteParts.push('NS: ' + ngaySinh);
         if (diaChi) noteParts.push('ĐC: ' + diaChi);
-        if (ngayCap) noteParts.push('Cấp: ' + ngayCap);
         if (soCmndCu) noteParts.push('CMND cũ: ' + soCmndCu);
 
         const notePartsNoDob = [];
         if (diaChi) notePartsNoDob.push('ĐC: ' + diaChi);
-        if (ngayCap) notePartsNoDob.push('Cấp: ' + ngayCap);
         if (soCmndCu) notePartsNoDob.push('CMND cũ: ' + soCmndCu);
 
         return {
@@ -373,7 +371,21 @@
         } else if (opts.quocTichEl && parsed.quocTich) {
             setField(opts.quocTichEl, parsed.quocTich);
         }
-        const noteText = (opts.ngaySinhEl || opts.namSinhEl) ? (parsed.ghiChuKhongNgaySinh || '') : (parsed.ghiChu || '');
+        if (opts.diaChiEl && parsed.diaChi) {
+            setField(opts.diaChiEl, parsed.diaChi);
+        }
+
+        const noteParts = [];
+        if (!opts.ngaySinhEl && !opts.namSinhEl && parsed.ngaySinh) {
+            noteParts.push('NS: ' + parsed.ngaySinh);
+        }
+        if (!opts.diaChiEl && parsed.diaChi) {
+            noteParts.push('ĐC: ' + parsed.diaChi);
+        }
+        if (parsed.soCmndCu) {
+            noteParts.push('CMND cũ: ' + parsed.soCmndCu);
+        }
+        const noteText = noteParts.join(' • ');
         if (opts.ghiChuEl && noteText) {
             const cur = (opts.ghiChuEl.value || '').trim();
             if (!cur) {

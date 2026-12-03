@@ -20,14 +20,28 @@ public class DatPhongCreateViewModel
     [Display(Name = "Số CCCD")]
     public string? SoGiayToMoi { get; set; }
 
-    [Required(ErrorMessage = "Vui lòng chọn ít nhất một phòng.")]
+    [DataType(DataType.Date)]
+    [Display(Name = "Ngày sinh")]
+    public DateTime? NgaySinhMoi { get; set; }
+
+    [Display(Name = "Giới tính")]
+    public int? GioiTinhMoi { get; set; }
+
+    [Display(Name = "Địa chỉ")]
+    public string? DiaChiMoi { get; set; }
+
+    public bool DatChuaXepPhong { get; set; }
+
+    [Range(1, 50, ErrorMessage = "Số phòng dự kiến phải từ 1 đến 50.")]
+    public int? SoPhongDuKien { get; set; }
+
     public List<Guid> PhongIds { get; set; } = [];
 
     public int NguonDat { get; set; } = 1;
     public int HinhThucThue { get; set; } = 3;
 
     [Range(1, 50, ErrorMessage = "Số khách dự kiến phải từ 1 đến 50.")]
-    public int SoNguoiDuKien { get; set; } = 1;
+    public int? SoNguoiDuKien { get; set; } = 1;
 
     [Required(ErrorMessage = "Vui lòng chọn ngày nhận dự kiến.")]
     public DateTime NgayNhanDuKien { get; set; } = DateTime.Now;

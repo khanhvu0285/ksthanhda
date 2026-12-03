@@ -32,6 +32,9 @@ public class KhachHangSaveViewModel
     [Display(Name = "Quốc tịch")]
     public string? QuocTich { get; set; } = "Việt Nam";
 
+    [Display(Name = "Địa chỉ")]
+    public string? DiaChi { get; set; }
+
     [StringLength(500, ErrorMessage = "Ghi chú tối đa 500 ký tự.")]
     [Display(Name = "Ghi chú")]
     public string? GhiChu { get; set; }

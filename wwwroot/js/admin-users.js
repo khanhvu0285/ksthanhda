@@ -72,6 +72,14 @@
             setValue('editUserNameDisplay', userName);
             setValue('editRoleName', roleName);
             setValue('editStatus', status);
+            setValue('editHoTen', btn.dataset.hoten || '');
+            setValue('editNgaySinh', btn.dataset.ngaysinh || '');
+            setValue('editGioiTinh', btn.dataset.gioitinh || '');
+            setValue('editSoDienThoai', btn.dataset.sdt || '');
+            setValue('editSoGiayTo', btn.dataset.sogiayto || '');
+            setValue('editEmail', btn.dataset.email || '');
+            setValue('editDiaChi', btn.dataset.diachi || '');
+            setValue('editGhiChu', btn.dataset.ghichu || '');
             if (editModal) editModal.show();
         });
     });

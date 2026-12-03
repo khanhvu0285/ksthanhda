@@ -69,6 +69,17 @@
                         {
                             <span>(@Model.Booking.SoDienThoai)</span>
                         }
+                        @if (Model.Booking.SoPhongDuKien.HasValue || Model.Booking.SoNguoiDuKien.HasValue)
+                        {
+                            <span>
+                                • Dự kiến:
+                                @(Model.Booking.SoPhongDuKien.HasValue ? $"{Model.Booking.SoPhongDuKien} phòng" : "Chưa rõ số phòng")
+                                @if (Model.Booking.SoNguoiDuKien.HasValue)
+                                {
+                                    @($" • {Model.Booking.SoNguoiDuKien} khách")
+                                }
+                            </span>
+                        }
                     </div>
                 </div>
             </div>

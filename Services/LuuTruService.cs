@@ -215,7 +215,9 @@ public sealed class LuuTruService : ILuuTruService
 
         var hinhThuc = chiTietBooking?.HinhThucThue is 1 or 2 or 3
             ? chiTietBooking.HinhThucThue.Value
-            : (int)HinhThucThueEnum.TheoNgay;
+            : (booking?.HinhThucThueDuKien is 1 or 2 or 3
+                ? booking.HinhThucThueDuKien.Value
+                : (int)HinhThucThueEnum.TheoNgay);
 
         var defaultPrice = hinhThuc switch
         {
@@ -313,11 +315,25 @@ public sealed class LuuTruService : ILuuTruService
             return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái {EnumExtensions.GetTrangThaiPhongDescription(phong.TrangThaiPhong)}, chưa sẵn sàng để nhận phòng.");
         }
 
-        if (phong.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat
-            && (!model.DatPhongId.HasValue || model.DatPhongId.Value == Guid.Empty))
+        if (phong.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat)
         {
-            await tx.RollbackAsync(cancellationToken);
-            return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt, vui lòng nhận phòng từ mục Đặt phòng hoặc hủy phiếu đặt trước.");
+            if (!model.DatPhongId.HasValue || model.DatPhongId.Value == Guid.Empty)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt, vui lòng nhận phòng từ mục Đặt phòng hoặc hủy phiếu đặt trước.");
+            }
+
+            var bookingDetailsForRoom = await _datPhongs.GetListChiTietDatPhongAsync(
+                model.DatPhongId.Value,
+                phong.PhongId,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+            if (!bookingDetailsForRoom.Any(d => d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong))
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt cho phiếu khác, vui lòng chọn phòng trống.");
+            }
         }
 
         var khachHangId = model.KhachHangId ?? Guid.Empty;
@@ -636,6 +652,7 @@ public sealed class LuuTruService : ILuuTruService
                     ?.ChiTietDatPhongId;
             }
 
+            var createdNewDetail = false;
             if (targetDetailId.HasValue && targetDetailId.Value != Guid.Empty)
             {
                 await _datPhongs.UpdateItemChiTietDatPhongAsync(
@@ -648,6 +665,31 @@ public sealed class LuuTruService : ILuuTruService
                     tx.Transaction,
                     tx.Connection,
                     cancellationToken);
+            }
+            else
+            {
+                var createDetailRes = await _datPhongs.CreateItemChiTietDatPhongAsync(
+                    new ChiTietDatPhong
+                    {
+                        DatPhongId = model.DatPhongId.Value,
+                        PhongId = phong.PhongId,
+                        HinhThucThue = hinhThuc,
+                        DonGiaDuKien = donGiaApDung,
+                        TrangThai = (int)TrangThaiChiTietDatPhongEnum.DaCheckIn,
+                        CurrentUser = currentUser
+                    },
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+
+                if (!createDetailRes.Success)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return createDetailRes;
+                }
+
+                targetDetailId = createDetailRes.Data;
+                createdNewDetail = true;
             }
 
             if (dp is not null && (dp.TongTienCoc ?? 0m) > 0m)
@@ -663,9 +705,17 @@ public sealed class LuuTruService : ILuuTruService
 
                 if (remainingDeposit > 0m)
                 {
-                    var remainingRooms = dpDetails.Count(d =>
+                    var detailRemaining = dpDetails.Count(d =>
                         d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong
                         && d.ChiTietDatPhongId != targetDetailId);
+                    var checkedInCount = dpDetails.Count(d =>
+                        d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.DaCheckIn
+                        || d.ChiTietDatPhongId == targetDetailId)
+                        + (createdNewDetail ? 1 : 0);
+                    var plannedRemaining = (dp.SoPhongDuKien ?? 0) > checkedInCount
+                        ? dp.SoPhongDuKien!.Value - checkedInCount
+                        : 0;
+                    var remainingRooms = Math.Max(detailRemaining, plannedRemaining);
 
                     var allocAmount = remainingRooms <= 0
                         ? remainingDeposit

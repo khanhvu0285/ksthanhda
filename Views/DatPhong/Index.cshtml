@@ -182,37 +182,70 @@
                                     <div class="dp-time-out">Trả: @(dp.NgayTraDuKien?.ToString("HH:mm dd/MM/yyyy"))</div>
                                 </td>
                                 <td>
-                                    @if (details.Count == 0)
-                                    {
-                                        <span class="dp-sub">Chưa có phòng</span>
+                                    @{
+                                        var activeDetails = details
+                                            .Where(d => d.TrangThai != (int)TrangThaiChiTietDatPhongEnum.DaHuy)
+                                            .ToList();
+                                        var needsRoomPick = activeDetails.Count == 0
+                                            || (dp.SoPhongDuKien.HasValue && activeDetails.Count < dp.SoPhongDuKien.Value);
                                     }
-                                    else
+                                    @foreach (var ct in details)
                                     {
-                                        foreach (var ct in details)
-                                        {
-                                            <div class="d-flex align-items-center gap-2 mb-1">
-                                                <span class="dp-room-chip">
-                                                    <b>@RoomDisplayHelper.FormatRoom(ct.SoPhong, ct.Tang)</b>
-                                                    <span>@EnumExtensions.GetHinhThucThueDescription(ct.HinhThucThue)</span>
-                                                </span>
-                                                @if (canCheckInBooking && ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong)
+                                        <div class="d-flex align-items-center gap-2 mb-1">
+                                            <span class="dp-room-chip">
+                                                <b>@RoomDisplayHelper.FormatRoom(ct.SoPhong, ct.Tang)</b>
+                                                <span>@EnumExtensions.GetHinhThucThueDescription(ct.HinhThucThue)</span>
+                                            </span>
+                                            @if (canCheckInBooking && ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong)
+                                            {
+                                                <a asp-controller="LuuTru"
+                                                   asp-action="NhanPhong"
+                                                   asp-route-phongId="@ct.PhongId"
+                                                   asp-route-datPhongId="@dp.DatPhongId"
+                                                   asp-route-chiTietDatPhongId="@ct.ChiTietDatPhongId"
+                                                   asp-route-returnUrl="@Url.Action("Index", "DatPhong")"
+                                                   class="btn btn-sm dp-btn dp-btn-checkin">
+                                                    Nhận phòng
+                                                </a>
+                                            }
+                                            else if (ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.DaCheckIn)
+                                            {
+                                                <span class="dp-pill dp-pill-done">Đã nhận phòng</span>
+                                            }
+                                        </div>
+                                    }
+                                    @if (needsRoomPick)
+                                    {
+                                        <div class="d-flex align-items-center flex-wrap gap-2 @(details.Count > 0 ? "mt-1" : "")">
+                                            <span class="dp-unassigned-tag">
+                                                @(activeDetails.Count == 0 ? "Chưa xếp phòng" : $"Đã xếp {activeDetails.Count}/{dp.SoPhongDuKien} phòng")
+                                                @if (dp.SoPhongDuKien.HasValue && activeDetails.Count == 0)
                                                 {
-                                                    <a asp-controller="LuuTru"
-                                                       asp-action="NhanPhong"
-                                                       asp-route-phongId="@ct.PhongId"
-                                                       asp-route-datPhongId="@dp.DatPhongId"
-                                                       asp-route-chiTietDatPhongId="@ct.ChiTietDatPhongId"
-                                                       asp-route-returnUrl="@Url.Action("Index", "DatPhong")"
-                                                       class="btn btn-sm dp-btn dp-btn-checkin">
-                                                        Nhận phòng
-                                                    </a>
+                                                    @($" · {dp.SoPhongDuKien} phòng")
                                                 }
-                                                else if (ct.TrangThai == (int)TrangThaiChiTietDatPhongEnum.DaCheckIn)
+                                                @if (dp.SoNguoiDuKien.HasValue)
                                                 {
-                                                    <span class="dp-pill dp-pill-done">Đã nhận phòng</span>
+                                                    @($" · {dp.SoNguoiDuKien} khách")
                                                 }
-                                            </div>
-                                        }
+                                                @if (dp.HinhThucThueDuKien.HasValue)
+                                                {
+                                                    @($" · {EnumExtensions.GetHinhThucThueDescription(dp.HinhThucThueDuKien)}")
+                                                }
+                                            </span>
+                                            @if (canCheckInBooking)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm dp-btn dp-btn-checkin js-open-pick-room-checkin"
+                                                        data-datphongid="@dp.DatPhongId"
+                                                        data-ma="@dp.MaDatPhong"
+                                                        data-khach="@dp.TenKhachHang"
+                                                        data-sophong="@(dp.SoPhongDuKien?.ToString() ?? "")"
+                                                        data-songuoi="@(dp.SoNguoiDuKien?.ToString() ?? "")"
+                                                        data-hinhthuc="@(dp.HinhThucThueDuKien.HasValue ? EnumExtensions.GetHinhThucThueDescription(dp.HinhThucThueDuKien) : "")">
+                                                    Chọn phòng &amp; Nhận
+                                                </button>
+                                            }
+                                        </div>
                                     }
                                 </td>
                                 <td class="text-end dp-money">@((dp.TongTienCoc ?? 0m).ToString("#,##0")) đ</td>
@@ -327,6 +360,25 @@
                                     <input type="text" name="SoGiayToMoi" class="form-control form-control-sm" placeholder="Số CCCD / Hộ chiếu..." />
                                 </div>
                             </div>
+                            <div class="row g-2 mt-1">
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small text-muted mb-1" for="dpNgaySinhMoi">Ngày sinh</label>
+                                    <input type="date" name="NgaySinhMoi" id="dpNgaySinhMoi" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small text-muted mb-1" for="dpGioiTinhMoi">Giới tính</label>
+                                    <select name="GioiTinhMoi" id="dpGioiTinhMoi" class="form-select form-select-sm">
+                                        <option value="">-- Không chọn --</option>
+                                        <option value="1">Nam</option>
+                                        <option value="2">Nữ</option>
+                                        <option value="0">Khác</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small text-muted mb-1" for="dpDiaChiMoi">Địa chỉ</label>
+                                    <input type="text" name="DiaChiMoi" id="dpDiaChiMoi" class="form-control form-control-sm" placeholder="Địa chỉ (không bắt buộc)..." />
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -334,88 +386,120 @@
                     <div class="row g-3 align-items-stretch">
                         <div class="col-12 col-lg-7">
                             <div class="dp-section dp-picker-panel h-100 d-flex flex-column">
-                                <div class="dp-picker-head">
-                                    <div>
-                                        <label class="form-label mb-0">Chọn phòng đặt <span class="text-danger">*</span></label>
-                                        <div class="dp-picker-hint">Bấm trực tiếp vào thẻ phòng để chọn hoặc bỏ chọn (hỗ trợ nhiều phòng)</div>
-                                    </div>
-                                    <div class="dp-picker-head-actions">
-                                        <span class="dp-picked-badge d-none" id="dpPickedCountBadge">Đã chọn 0 phòng</span>
-                                        <button type="button" class="dp-clear-rooms d-none" id="dpClearRoomsBtn">Bỏ chọn</button>
-                                    </div>
+                                <div class="dp-mode-switch mb-2" role="radiogroup" aria-label="Chế độ đặt phòng">
+                                    <label class="dp-mode-pill is-active" id="dpModeSpecificLabel">
+                                        <input type="radio" name="DatChuaXepPhong" id="dpModeSpecific" value="false" checked />
+                                        <span>Chọn phòng cụ thể</span>
+                                    </label>
+                                    <label class="dp-mode-pill" id="dpModeUnassignedLabel">
+                                        <input type="radio" name="DatChuaXepPhong" id="dpModeUnassigned" value="true" />
+                                        <span>Chưa xếp phòng (ước chừng)</span>
+                                    </label>
                                 </div>
 
-                                <div class="dp-picker-toolbar">
-                                    <div class="dp-picker-search">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                                            <circle cx="11" cy="11" r="6.5" />
-                                            <path d="m16 16 4 4" />
-                                        </svg>
-                                        <input type="text" id="dpRoomSearchInput" class="form-control form-control-sm" placeholder="Tìm số phòng, loại phòng..." autocomplete="off" />
+                                <div id="dpSpecificRoomWrap" class="d-flex flex-column flex-grow-1">
+                                    <div class="dp-picker-head">
+                                        <div>
+                                            <label class="form-label mb-0">Chọn phòng đặt <span class="text-danger">*</span></label>
+                                            <div class="dp-picker-hint">Bấm trực tiếp vào thẻ phòng để chọn hoặc bỏ chọn (hỗ trợ nhiều phòng)</div>
+                                        </div>
+                                        <div class="dp-picker-head-actions">
+                                            <span class="dp-picked-badge d-none" id="dpPickedCountBadge">Đã chọn 0 phòng</span>
+                                            <button type="button" class="dp-clear-rooms d-none" id="dpClearRoomsBtn">Bỏ chọn</button>
+                                        </div>
                                     </div>
-                                    <div class="dp-floor-tabs" id="dpRoomFilterTabs" role="tablist" aria-label="Lọc phòng">
-                                        <button type="button" class="dp-floor-tab is-active" data-filter="all">Tất cả (@Model.RoomOptions.Count)</button>
-                                        <button type="button" class="dp-floor-tab" data-filter="ready">Trống / Sẵn sàng</button>
-                                        @foreach (var fl in dpFloors)
+
+                                    <div class="dp-picker-toolbar">
+                                        <div class="dp-picker-search">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <circle cx="11" cy="11" r="6.5" />
+                                                <path d="m16 16 4 4" />
+                                            </svg>
+                                            <input type="text" id="dpRoomSearchInput" class="form-control form-control-sm" placeholder="Tìm số phòng, loại phòng..." autocomplete="off" />
+                                        </div>
+                                        <div class="dp-floor-tabs" id="dpRoomFilterTabs" role="tablist" aria-label="Lọc phòng">
+                                            <button type="button" class="dp-floor-tab is-active" data-filter="all">Tất cả (@Model.RoomOptions.Count)</button>
+                                            <button type="button" class="dp-floor-tab" data-filter="ready">Trống / Sẵn sàng</button>
+                                            @foreach (var fl in dpFloors)
+                                            {
+                                                <button type="button" class="dp-floor-tab" data-filter="floor-@fl">Tầng @fl</button>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div class="dp-pick-grid" id="dpRoomGrid">
+                                        @foreach (var r in Model.RoomOptions)
                                         {
-                                            <button type="button" class="dp-floor-tab" data-filter="floor-@fl">Tầng @fl</button>
+                                            var isReady = r.TrangThaiPhong is (int)TrangThaiPhongEnum.PhongTrong or (int)TrangThaiPhongEnum.SanSangDonKhach;
+                                            var isBusy = r.TrangThaiPhong is (int)TrangThaiPhongEnum.DangCoKhach or (int)TrangThaiPhongEnum.DaDat;
+                                            var statusTone = isReady ? "is-ready" : (isBusy ? "is-busy" : "is-clean");
+                                            var roomLabel = RoomDisplayHelper.FormatRoom(r.SoPhong, r.Tang);
+                                            var searchKey = $"{roomLabel} {r.TenLoaiPhong} {r.TrangThaiText} tang {r.Tang}".ToLowerInvariant();
+
+                                            <label class="dp-pick-room"
+                                                   data-floor="@r.Tang"
+                                                   data-ready="@(isReady ? "1" : "0")"
+                                                   data-search="@searchKey">
+                                                <input type="checkbox"
+                                                       name="PhongIds"
+                                                       value="@r.PhongId"
+                                                       class="dp-pick-check"
+                                                       data-roomlabel="@roomLabel"
+                                                       data-maxguests="@r.SoKhachToiDa"
+                                                       data-giagio="@r.GiaGio.ToString("0")"
+                                                       data-giaquadem="@r.GiaQuaDem.ToString("0")"
+                                                       data-giangay="@r.GiaNgay.ToString("0")" />
+                                                <div class="dp-pick-room-top">
+                                                    <div class="dp-pick-room-id">
+                                                        <span class="dp-pick-room-num">@r.SoPhong</span>
+                                                        <span class="dp-pick-room-floor">Tầng @r.Tang</span>
+                                                    </div>
+                                                    <div class="dp-pick-room-right">
+                                                        <span class="dp-pick-status @statusTone">@r.TrangThaiText</span>
+                                                        <span class="dp-pick-indicator" aria-hidden="true">
+                                                            <svg viewBox="0 0 24 24">
+                                                                <path d="M5 12.5 10 17l9-10" />
+                                                            </svg>
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div class="dp-pick-room-bottom">
+                                                    <div class="dp-pick-meta">
+                                                        <span class="dp-pick-type">@r.TenLoaiPhong</span>
+                                                        <span class="dp-pick-cap">Tối đa @r.SoKhachToiDa khách</span>
+                                                    </div>
+                                                    <div class="dp-pick-price" data-role="room-price">@r.GiaNgay.ToString("#,##0") đ/ngày</div>
+                                                </div>
+                                            </label>
                                         }
                                     </div>
+
+                                    <div class="dp-pick-empty d-none" id="dpRoomFilterEmpty">
+                                        Không tìm thấy phòng phù hợp với từ khóa hoặc bộ lọc hiện tại.
+                                    </div>
+
+                                    <div class="dp-room-summary mt-auto" id="dpRoomSummary">
+                                        Chọn phòng để xem sức chứa tiêu chuẩn và tổng đơn giá dự kiến.
+                                    </div>
                                 </div>
 
-                                <div class="dp-pick-grid" id="dpRoomGrid">
-                                    @foreach (var r in Model.RoomOptions)
-                                    {
-                                        var isReady = r.TrangThaiPhong is (int)TrangThaiPhongEnum.PhongTrong or (int)TrangThaiPhongEnum.SanSangDonKhach;
-                                        var isBusy = r.TrangThaiPhong is (int)TrangThaiPhongEnum.DangCoKhach or (int)TrangThaiPhongEnum.DaDat;
-                                        var statusTone = isReady ? "is-ready" : (isBusy ? "is-busy" : "is-clean");
-                                        var roomLabel = RoomDisplayHelper.FormatRoom(r.SoPhong, r.Tang);
-                                        var searchKey = $"{roomLabel} {r.TenLoaiPhong} {r.TrangThaiText} tang {r.Tang}".ToLowerInvariant();
+                                <div id="dpUnassignedRoomWrap" class="dp-unassigned-box d-none flex-grow-1">
+                                    <div class="dp-unassigned-intro">
+                                        <strong>Đặt giữ chỗ chưa xác định số phòng</strong>
+                                        <p class="mb-0">Chưa khóa phòng nào trên sơ đồ phòng. Khi khách đến nhận phòng, lễ tân sẽ chọn phòng trống thực tế phù hợp.</p>
+                                    </div>
 
-                                        <label class="dp-pick-room"
-                                               data-floor="@r.Tang"
-                                               data-ready="@(isReady ? "1" : "0")"
-                                               data-search="@searchKey">
-                                            <input type="checkbox"
-                                                   name="PhongIds"
-                                                   value="@r.PhongId"
-                                                   class="dp-pick-check"
-                                                   data-roomlabel="@roomLabel"
-                                                   data-maxguests="@r.SoKhachToiDa"
-                                                   data-giagio="@r.GiaGio.ToString("0")"
-                                                   data-giaquadem="@r.GiaQuaDem.ToString("0")"
-                                                   data-giangay="@r.GiaNgay.ToString("0")" />
-                                            <div class="dp-pick-room-top">
-                                                <div class="dp-pick-room-id">
-                                                    <span class="dp-pick-room-num">@r.SoPhong</span>
-                                                    <span class="dp-pick-room-floor">Tầng @r.Tang</span>
-                                                </div>
-                                                <div class="dp-pick-room-right">
-                                                    <span class="dp-pick-status @statusTone">@r.TrangThaiText</span>
-                                                    <span class="dp-pick-indicator" aria-hidden="true">
-                                                        <svg viewBox="0 0 24 24">
-                                                            <path d="M5 12.5 10 17l9-10" />
-                                                        </svg>
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <div class="dp-pick-room-bottom">
-                                                <div class="dp-pick-meta">
-                                                    <span class="dp-pick-type">@r.TenLoaiPhong</span>
-                                                    <span class="dp-pick-cap">Tối đa @r.SoKhachToiDa khách</span>
-                                                </div>
-                                                <div class="dp-pick-price" data-role="room-price">@r.GiaNgay.ToString("#,##0") đ/ngày</div>
-                                            </div>
-                                        </label>
-                                    }
-                                </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="dpSoPhongDuKien">Số phòng dự kiến</label>
+                                        <input type="number" name="SoPhongDuKien" id="dpSoPhongDuKien" min="1" max="50" class="form-control" placeholder="VD: 2 (có thể bỏ trống)" />
+                                        <div class="dp-field-hint">
+                                            Có thể bỏ trống nếu chỉ ước chừng theo ô <strong>Số khách</strong> ở cột bên phải (và ngược lại, ô Số khách có thể bỏ trống nếu đã nhập số phòng).
+                                        </div>
+                                    </div>
 
-                                <div class="dp-pick-empty d-none" id="dpRoomFilterEmpty">
-                                    Không tìm thấy phòng phù hợp với từ khóa hoặc bộ lọc hiện tại.
-                                </div>
-
-                                <div class="dp-room-summary mt-auto" id="dpRoomSummary">
-                                    Chọn phòng để xem sức chứa tiêu chuẩn và tổng đơn giá dự kiến.
+                                    <div class="dp-room-summary is-selected mt-auto" id="dpUnassignedSummary">
+                                        Nhập số phòng dự kiến hoặc số khách dự kiến để lưu phiếu giữ chỗ.
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -437,7 +521,7 @@
 
                                 <div class="row g-2 mb-3">
                                     <div class="col-5">
-                                        <label class="form-label" for="dpSoNguoiDuKien">Số khách <span class="text-danger">*</span></label>
+                                        <label class="form-label" for="dpSoNguoiDuKien">Số khách <span class="text-danger" id="dpSoKhachReq">*</span></label>
                                         <input type="number" name="SoNguoiDuKien" id="dpSoNguoiDuKien" value="1" min="1" max="50" class="form-control" required />
                                     </div>
                                     <div class="col-7">
@@ -505,6 +589,79 @@
                     <button type="submit" class="btn btn-danger fw-semibold" id="huyDatPhongSubmitBtn">Xác nhận hủy</button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chọn Phòng Khi Nhận Phòng Từ Phiếu Chưa Xếp Phòng -->
+<div class="modal fade dp-modal" id="pickRoomCheckInModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header dp-modal-head">
+                <div>
+                    <h5 class="modal-title mb-0">Chọn phòng nhận cho phiếu <span id="pickRoomDpMa"></span></h5>
+                    <div class="dp-modal-sub">
+                        Khách: <strong id="pickRoomDpKhach"></strong>
+                        <span id="pickRoomDpEstimate"></span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                @{
+                    var readyRooms = Model.RoomOptions
+                        .Where(r => r.TrangThaiPhong is (int)TrangThaiPhongEnum.PhongTrong or (int)TrangThaiPhongEnum.SanSangDonKhach)
+                        .ToList();
+                }
+                @if (readyRooms.Count == 0)
+                {
+                    <div class="dp-pick-empty mb-0">
+                        Hiện không có phòng trống / sẵn sàng đón khách. Vui lòng kiểm tra sơ đồ phòng hoặc hoàn tất dọn phòng trước.
+                    </div>
+                }
+                else
+                {
+                    <div class="dp-picker-search mb-2">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="11" cy="11" r="6.5" />
+                            <path d="m16 16 4 4" />
+                        </svg>
+                        <input type="text" id="pickRoomSearchInput" class="form-control form-control-sm" placeholder="Tìm số phòng, loại phòng trống..." autocomplete="off" />
+                    </div>
+                    <div class="dp-pick-grid" id="pickRoomGrid" data-nhanphong-url="@Url.Action("NhanPhong", "LuuTru")" data-return-url="@Url.Action("Index", "DatPhong")">
+                        @foreach (var r in readyRooms)
+                        {
+                            var roomLabel = RoomDisplayHelper.FormatRoom(r.SoPhong, r.Tang);
+                            var searchKey = $"{roomLabel} {r.TenLoaiPhong} tang {r.Tang}".ToLowerInvariant();
+                            <button type="button"
+                                    class="dp-pick-room text-start js-pick-room-go"
+                                    data-phongid="@r.PhongId"
+                                    data-search="@searchKey">
+                                <div class="dp-pick-room-top">
+                                    <div class="dp-pick-room-id">
+                                        <span class="dp-pick-room-num">@r.SoPhong</span>
+                                        <span class="dp-pick-room-floor">Tầng @r.Tang</span>
+                                    </div>
+                                    <span class="dp-pick-status is-ready">@r.TrangThaiText</span>
+                                </div>
+                                <div class="dp-pick-room-bottom">
+                                    <div class="dp-pick-meta">
+                                        <span class="dp-pick-type">@r.TenLoaiPhong</span>
+                                        <span class="dp-pick-cap">Tối đa @r.SoKhachToiDa khách</span>
+                                    </div>
+                                    <div class="dp-pick-price">@r.GiaNgay.ToString("#,##0") đ/ngày</div>
+                                </div>
+                            </button>
+                        }
+                    </div>
+                    <div class="dp-pick-empty d-none mb-0" id="pickRoomEmpty">
+                        Không tìm thấy phòng trống phù hợp.
+                    </div>
+                }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Đóng</button>
+            </div>
         </div>
     </div>
 </div>

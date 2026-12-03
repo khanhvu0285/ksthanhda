@@ -209,32 +209,75 @@
                                             </select>
                                         </div>
 
-                                        <div class="row g-2 mb-2" id="folioDichVuGroup">
-                                            <div class="col-5">
-                                                <label class="form-label" for="folioNhomDichVuFilter">Nhóm dịch vụ</label>
-                                                <select id="folioNhomDichVuFilter" class="form-select form-select-sm">
-                                                    <option value="">Tất cả nhóm</option>
-                                                    @foreach (var nhom in Enum.GetValues<NhomDichVuEnum>())
-                                                    {
-                                                        <option value="@((int)nhom)">@nhom.GetDescription()</option>
-                                                    }
-                                                </select>
+                                        <div class="mb-2" id="folioDichVuGroup">
+                                            <input type="hidden" name="DichVuId" id="folioDichVuId" value="" />
+                                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                                <label class="form-label mb-0">Bảng dịch vụ</label>
+                                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none d-none" id="folioClearDichVuBtn">
+                                                    Bỏ chọn (Tự nhập)
+                                                </button>
                                             </div>
-                                            <div class="col-7">
-                                                <label class="form-label" for="folioDichVuId">Chọn dịch vụ</label>
-                                                <select name="DichVuId" id="folioDichVuId" class="form-select form-select-sm">
-                                                    <option value="">-- Tự nhập mô tả --</option>
-                                                    @foreach (var dv in Model.DichVuList)
-                                                    {
-                                                        <option value="@dv.DichVuId"
-                                                                data-nhom="@(dv.NhomDichVu ?? 1)"
-                                                                data-ten="@dv.TenDichVu"
-                                                                data-dongia="@((dv.DonGia ?? 0m).ToString("0"))"
-                                                                data-dvt="@(dv.DonViTinh ?? "lượt")">
-                                                            @dv.TenDichVu — @((dv.DonGia ?? 0m).ToString("#,##0"))đ/@(dv.DonViTinh ?? "lượt")
-                                                        </option>
-                                                    }
-                                                </select>
+                                            <div class="row g-1 mb-2">
+                                                <div class="col-5">
+                                                    <select id="folioNhomDichVuFilter" class="form-select form-select-sm" aria-label="Lọc nhóm dịch vụ">
+                                                        <option value="">Tất cả nhóm</option>
+                                                        @foreach (var nhom in Enum.GetValues<NhomDichVuEnum>())
+                                                        {
+                                                            <option value="@((int)nhom)">@nhom.GetDescription()</option>
+                                                        }
+                                                    </select>
+                                                </div>
+                                                <div class="col-7">
+                                                    <input type="text" id="folioDichVuSearch" class="form-control form-control-sm" placeholder="Tìm nhanh dịch vụ..." autocomplete="off" />
+                                                </div>
+                                            </div>
+                                            <div class="fo-dv-table-wrap">
+                                                <table class="table table-sm table-hover align-middle mb-0 fo-dv-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Dịch vụ</th>
+                                                            <th class="text-end">Đơn giá</th>
+                                                            <th class="text-center" style="width: 58px;">Chọn</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="folioDichVuTbody">
+                                                        @if (Model.DichVuList.Count == 0)
+                                                        {
+                                                            <tr>
+                                                                <td colspan="3" class="text-center text-muted small py-3">Chưa có dịch vụ nào. Bạn có thể tự nhập mô tả bên dưới.</td>
+                                                            </tr>
+                                                        }
+                                                        else
+                                                        {
+                                                            foreach (var dv in Model.DichVuList)
+                                                            {
+                                                                var nhomVal = dv.NhomDichVu ?? 1;
+                                                                var nhomText = EnumExtensions.GetNhomDichVuDescription(nhomVal);
+                                                                var dvt = dv.DonViTinh ?? "lượt";
+                                                                var gia = dv.DonGia ?? 0m;
+                                                                <tr class="js-folio-dv-row"
+                                                                    data-id="@dv.DichVuId"
+                                                                    data-nhom="@nhomVal"
+                                                                    data-ten="@dv.TenDichVu"
+                                                                    data-dongia="@gia.ToString("0")"
+                                                                    data-dvt="@dvt"
+                                                                    data-search="@($"{dv.TenDichVu} {nhomText} {dvt}".ToLowerInvariant())">
+                                                                    <td>
+                                                                        <div class="fo-dv-name">@dv.TenDichVu</div>
+                                                                        <div class="fo-dv-meta">@nhomText · @dvt</div>
+                                                                    </td>
+                                                                    <td class="text-end fo-dv-price">@gia.ToString("#,##0") đ</td>
+                                                                    <td class="text-center">
+                                                                        <span class="fo-dv-pick-badge">Chọn</span>
+                                                                    </td>
+                                                                </tr>
+                                                            }
+                                                            <tr id="folioDichVuEmptyRow" class="d-none">
+                                                                <td colspan="3" class="text-center text-muted small py-3">Không tìm thấy dịch vụ phù hợp.</td>
+                                                            </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
                                             </div>
                                         </div>
 

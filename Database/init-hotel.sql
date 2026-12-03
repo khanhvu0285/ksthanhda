@@ -434,6 +434,7 @@ CREATE TABLE [DP].[KhachHang](
 	[SoGiayTo] [nvarchar](30) NULL,
 	[GioiTinh] [int] NULL,
 	[QuocTich] [nvarchar](60) NULL,
+	[DiaChi] [nvarchar](max) NULL,
 	[CccdMatTruoc] [varbinary](max) NULL,
 	[CccdMatSau] [varbinary](max) NULL,
 	[GhiChu] [nvarchar](500) NULL,
@@ -549,6 +550,9 @@ CREATE TABLE [DP].[DatPhong](
 	[NgayNhanDuKien] [datetime] NOT NULL,
 	[NgayTraDuKien] [datetime] NOT NULL,
 	[TongTienCoc] [decimal](18, 0) NOT NULL,
+	[SoPhongDuKien] [int] NULL,
+	[SoNguoiDuKien] [int] NULL,
+	[HinhThucThueDuKien] [int] NULL,
 	[TrangThai] [int] NOT NULL,
 	[LyDoHuy] [nvarchar](500) NULL,
 	[GhiChu] [nvarchar](500) NULL,
@@ -979,6 +983,7 @@ RETURN
         ,[SoGiayTo]
         ,[GioiTinh]
         ,[QuocTich]
+        ,[DiaChi]
         ,[CccdMatTruoc]
         ,[CccdMatSau]
         ,CAST(CASE WHEN [CccdMatTruoc] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatTruoc]
@@ -1011,6 +1016,7 @@ RETURN
         ,[SoGiayTo]
         ,[GioiTinh]
         ,[QuocTich]
+        ,[DiaChi]
         ,CAST(CASE WHEN [CccdMatTruoc] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatTruoc]
         ,CAST(CASE WHEN [CccdMatSau] IS NOT NULL THEN 1 ELSE 0 END AS BIT) AS [CoCccdMatSau]
         ,[GhiChu]
@@ -1048,6 +1054,9 @@ RETURN
         ,dp.[NgayNhanDuKien]
         ,dp.[NgayTraDuKien]
         ,dp.[TongTienCoc]
+        ,dp.[SoPhongDuKien]
+        ,dp.[SoNguoiDuKien]
+        ,dp.[HinhThucThueDuKien]
         ,dp.[TrangThai]
         ,dp.[LyDoHuy]
         ,dp.[GhiChu]
@@ -1084,6 +1093,9 @@ RETURN
         ,dp.[NgayNhanDuKien]
         ,dp.[NgayTraDuKien]
         ,dp.[TongTienCoc]
+        ,dp.[SoPhongDuKien]
+        ,dp.[SoNguoiDuKien]
+        ,dp.[HinhThucThueDuKien]
         ,dp.[TrangThai]
         ,dp.[LyDoHuy]
         ,dp.[GhiChu]
@@ -2368,9 +2380,12 @@ CREATE OR ALTER PROCEDURE [DP].[CreateItemDatPhong]
     @KhachHangId    UNIQUEIDENTIFIER = NULL,
     @NguonDat       INT              = NULL,
     @NgayNhanDuKien DATETIME         = NULL,
-    @NgayTraDuKien  DATETIME         = NULL,
-    @TongTienCoc    DECIMAL(18,0)    = NULL,
-    @TrangThai      INT              = NULL,
+    @NgayTraDuKien       DATETIME         = NULL,
+    @TongTienCoc         DECIMAL(18,0)    = NULL,
+    @SoPhongDuKien       INT              = NULL,
+    @SoNguoiDuKien       INT              = NULL,
+    @HinhThucThueDuKien  INT              = NULL,
+    @TrangThai           INT              = NULL,
     @GhiChu         NVARCHAR(500)    = NULL,
     @CurrentUser    NVARCHAR(50)     = NULL,
     @ResultCode     INT OUTPUT,
@@ -2411,6 +2426,9 @@ BEGIN
             [NgayNhanDuKien],
             [NgayTraDuKien],
             [TongTienCoc],
+            [SoPhongDuKien],
+            [SoNguoiDuKien],
+            [HinhThucThueDuKien],
             [TrangThai],
             [GhiChu],
             [CreateBy],
@@ -2425,6 +2443,9 @@ BEGIN
             @NgayNhanDuKien,
             @NgayTraDuKien,
             ISNULL(@TongTienCoc, 0),
+            @SoPhongDuKien,
+            @SoNguoiDuKien,
+            @HinhThucThueDuKien,
             ISNULL(@TrangThai, 0),
             @GhiChu,
             ISNULL(@CurrentUser, N'system'),
@@ -2570,6 +2591,7 @@ CREATE OR ALTER PROCEDURE [DP].[CreateItemKhachHang]
     @SoGiayTo     NVARCHAR(30)   = NULL,
     @GioiTinh     INT            = NULL,
     @QuocTich     NVARCHAR(60)   = NULL,
+    @DiaChi       NVARCHAR(MAX)  = NULL,
     @CccdMatTruoc VARBINARY(MAX) = NULL,
     @CccdMatSau   VARBINARY(MAX) = NULL,
     @GhiChu       NVARCHAR(500)  = NULL,
@@ -2594,9 +2616,9 @@ BEGIN
             SET @KhachHangId = NEWID();
 
         INSERT INTO [DP].[KhachHang]
-            ([KhachHangId],[HoTen],[SoDienThoai],[SoGiayTo],[GioiTinh],[QuocTich],[CccdMatTruoc],[CccdMatSau],[GhiChu],[TrangThai],[CreateBy],[CreateDate])
+            ([KhachHangId],[HoTen],[SoDienThoai],[SoGiayTo],[GioiTinh],[QuocTich],[DiaChi],[CccdMatTruoc],[CccdMatSau],[GhiChu],[TrangThai],[CreateBy],[CreateDate])
         VALUES
-            (@KhachHangId,@HoTen,@SoDienThoai,@SoGiayTo,@GioiTinh,COALESCE(@QuocTich, N'Việt Nam'),@CccdMatTruoc,@CccdMatSau,@GhiChu,ISNULL(@TrangThai,1),@CurrentUser,GETDATE());
+            (@KhachHangId,@HoTen,@SoDienThoai,@SoGiayTo,@GioiTinh,COALESCE(@QuocTich, N'Việt Nam'),@DiaChi,@CccdMatTruoc,@CccdMatSau,@GhiChu,ISNULL(@TrangThai,1),@CurrentUser,GETDATE());
 
         SET @ResultCode = 1;
         SET @ResultMessage = N'Thêm mới khách hàng thành công';
@@ -4177,11 +4199,14 @@ GO
 
 CREATE OR ALTER PROCEDURE [DP].[UpdateItemDatPhong]
 (
-    @DatPhongId     UNIQUEIDENTIFIER,
-    @NgayNhanDuKien DATETIME      = NULL,
-    @NgayTraDuKien  DATETIME      = NULL,
-    @TongTienCoc    DECIMAL(18,0) = NULL,
-    @TrangThai      INT           = NULL,
+    @DatPhongId          UNIQUEIDENTIFIER,
+    @NgayNhanDuKien      DATETIME      = NULL,
+    @NgayTraDuKien       DATETIME      = NULL,
+    @TongTienCoc         DECIMAL(18,0) = NULL,
+    @SoPhongDuKien       INT           = NULL,
+    @SoNguoiDuKien       INT           = NULL,
+    @HinhThucThueDuKien  INT           = NULL,
+    @TrangThai           INT           = NULL,
     @LyDoHuy        NVARCHAR(500) = NULL,
     @GhiChu         NVARCHAR(500) = NULL,
     @CurrentUser    NVARCHAR(50),
@@ -4200,10 +4225,13 @@ BEGIN
         END
 
         UPDATE [DP].[DatPhong]
-        SET [NgayNhanDuKien] = COALESCE(@NgayNhanDuKien, [NgayNhanDuKien]),
-            [NgayTraDuKien]  = COALESCE(@NgayTraDuKien, [NgayTraDuKien]),
-            [TongTienCoc]    = COALESCE(@TongTienCoc, [TongTienCoc]),
-            [TrangThai]      = COALESCE(@TrangThai, [TrangThai]),
+        SET [NgayNhanDuKien]     = COALESCE(@NgayNhanDuKien, [NgayNhanDuKien]),
+            [NgayTraDuKien]      = COALESCE(@NgayTraDuKien, [NgayTraDuKien]),
+            [TongTienCoc]        = COALESCE(@TongTienCoc, [TongTienCoc]),
+            [SoPhongDuKien]      = COALESCE(@SoPhongDuKien, [SoPhongDuKien]),
+            [SoNguoiDuKien]      = COALESCE(@SoNguoiDuKien, [SoNguoiDuKien]),
+            [HinhThucThueDuKien] = COALESCE(@HinhThucThueDuKien, [HinhThucThueDuKien]),
+            [TrangThai]          = COALESCE(@TrangThai, [TrangThai]),
             [LyDoHuy]        = COALESCE(@LyDoHuy, [LyDoHuy]),
             [GhiChu]         = COALESCE(@GhiChu, [GhiChu]),
             [ModifyBy]       = @CurrentUser,
@@ -4345,6 +4373,7 @@ CREATE OR ALTER PROCEDURE [DP].[UpdateItemKhachHang]
     @SoGiayTo     NVARCHAR(30)   = NULL,
     @GioiTinh     INT            = NULL,
     @QuocTich     NVARCHAR(60)   = NULL,
+    @DiaChi       NVARCHAR(MAX)  = NULL,
     @CccdMatTruoc VARBINARY(MAX) = NULL,
     @CccdMatSau   VARBINARY(MAX) = NULL,
     @GhiChu       NVARCHAR(500)  = NULL,
@@ -4378,6 +4407,7 @@ BEGIN
             [SoGiayTo]     = COALESCE(@SoGiayTo, [SoGiayTo]),
             [GioiTinh]     = COALESCE(@GioiTinh, [GioiTinh]),
             [QuocTich]     = COALESCE(@QuocTich, [QuocTich]),
+            [DiaChi]       = COALESCE(@DiaChi, [DiaChi]),
             [CccdMatTruoc] = COALESCE(@CccdMatTruoc, [CccdMatTruoc]),
             [CccdMatSau]   = COALESCE(@CccdMatSau, [CccdMatSau]),
             [GhiChu]       = COALESCE(@GhiChu, [GhiChu]),

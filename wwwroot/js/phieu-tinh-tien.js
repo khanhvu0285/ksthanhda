@@ -4,7 +4,11 @@
     const loaiDongEl = document.getElementById('folioLoaiDong');
     const dichVuGroup = document.getElementById('folioDichVuGroup');
     const nhomDichVuSelect = document.getElementById('folioNhomDichVuFilter');
-    const dichVuSelect = document.getElementById('folioDichVuId');
+    const dichVuSearchInput = document.getElementById('folioDichVuSearch');
+    const dichVuIdInput = document.getElementById('folioDichVuId');
+    const clearDichVuBtn = document.getElementById('folioClearDichVuBtn');
+    const dichVuEmptyRow = document.getElementById('folioDichVuEmptyRow');
+    const dichVuRows = Array.from(document.querySelectorAll('.js-folio-dv-row'));
     const dienGiaiInput = document.getElementById('folioDienGiai');
     const soLuongLabel = document.getElementById('folioSoLuongLabel');
     const soLuongInput = document.getElementById('folioSoLuong');
@@ -27,45 +31,84 @@
         thanhTienPreview.value = total.toLocaleString('vi-VN') + ' đ';
     }
 
-    function filterDichVuByNhom() {
-        if (!dichVuSelect || !nhomDichVuSelect) return;
-        const nhom = nhomDichVuSelect.value || '';
-        Array.from(dichVuSelect.options).forEach(function (opt) {
-            if (!opt.value) {
-                opt.hidden = false;
-                return;
-            }
-            const optNhom = opt.dataset.nhom || '';
-            const match = !nhom || optNhom === nhom;
-            opt.hidden = !match;
-            opt.disabled = !match;
+    function normalizeSearchText(str) {
+        return String(str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .trim();
+    }
+
+    function filterDichVuRows() {
+        const nhom = nhomDichVuSelect ? (nhomDichVuSelect.value || '') : '';
+        const kw = normalizeSearchText(dichVuSearchInput ? dichVuSearchInput.value : '');
+        let visibleCount = 0;
+
+        dichVuRows.forEach(function (row) {
+            const rowNhom = row.dataset.nhom || '';
+            const matchNhom = !nhom || rowNhom === nhom;
+            const matchKw = !kw || normalizeSearchText(row.dataset.search || '').indexOf(kw) !== -1;
+            const visible = matchNhom && matchKw;
+            row.classList.toggle('d-none', !visible);
+            if (visible) visibleCount++;
         });
 
-        const currentOpt = dichVuSelect.options[dichVuSelect.selectedIndex];
-        if (currentOpt && currentOpt.value && currentOpt.hidden) {
-            dichVuSelect.value = '';
-            syncDichVuSelection();
+        if (dichVuEmptyRow) {
+            dichVuEmptyRow.classList.toggle('d-none', visibleCount > 0 || dichVuRows.length === 0);
         }
     }
 
-    function syncDichVuSelection() {
-        if (!dichVuSelect || !donGiaInput || !dienGiaiInput) return;
-        const selectedOpt = dichVuSelect.options[dichVuSelect.selectedIndex];
-        if (dichVuSelect.value && selectedOpt) {
-            const ten = selectedOpt.dataset.ten || '';
-            const gia = selectedOpt.dataset.dongia || '0';
-            dienGiaiInput.value = ten;
+    function clearDichVuSelection(focusCustom) {
+        if (dichVuIdInput) dichVuIdInput.value = '';
+        dichVuRows.forEach(function (r) {
+            r.classList.remove('is-selected');
+            const badge = r.querySelector('.fo-dv-pick-badge');
+            if (badge) badge.textContent = 'Chọn';
+        });
+        if (clearDichVuBtn) clearDichVuBtn.classList.add('d-none');
+
+        if (donGiaInput) {
+            donGiaInput.readOnly = false;
+            donGiaInput.classList.remove('bg-light');
+        }
+        if (loaiDongEl && loaiDongEl.value === '3') {
+            if (dienGiaiInput) dienGiaiInput.value = '';
+            if (donGiaInput) donGiaInput.value = '0';
+        }
+        if (focusCustom && dienGiaiInput) {
+            dienGiaiInput.focus();
+        }
+        updateTotalPreview();
+    }
+
+    function selectDichVuRow(row) {
+        if (!row) {
+            clearDichVuSelection(false);
+            return;
+        }
+        const id = row.dataset.id || '';
+        const ten = row.dataset.ten || '';
+        const gia = row.dataset.dongia || '0';
+
+        if (dichVuIdInput) dichVuIdInput.value = id;
+        dichVuRows.forEach(function (r) {
+            const active = r === row;
+            r.classList.toggle('is-selected', active);
+            const badge = r.querySelector('.fo-dv-pick-badge');
+            if (badge) badge.textContent = active ? 'Đã chọn' : 'Chọn';
+        });
+        if (clearDichVuBtn) clearDichVuBtn.classList.remove('d-none');
+
+        if (dienGiaiInput) dienGiaiInput.value = ten;
+        if (donGiaInput) {
             donGiaInput.value = gia;
             donGiaInput.readOnly = true;
             donGiaInput.classList.add('bg-light');
-            if (soLuongInput) soLuongInput.focus();
-        } else {
-            donGiaInput.readOnly = false;
-            donGiaInput.classList.remove('bg-light');
-            if (loaiDongEl && loaiDongEl.value === '3') {
-                dienGiaiInput.value = '';
-                donGiaInput.value = '0';
-            }
+        }
+        if (soLuongInput) {
+            soLuongInput.focus();
+            if (typeof soLuongInput.select === 'function') soLuongInput.select();
         }
         updateTotalPreview();
     }
@@ -82,11 +125,11 @@
         if (lyDoInput) lyDoInput.required = needsReason;
 
         if (soLuongLabel) {
-            soLuongLabel.textContent = isOvertime ? 'SỐ GIỜ PHỤ THU' : 'SỐ LƯỢNG';
+            soLuongLabel.textContent = isOvertime ? 'SỐ GIỜ PHỤ THU' : 'SL';
         }
 
         if (isOvertime) {
-            if (dichVuSelect) dichVuSelect.value = '';
+            clearDichVuSelection(false);
             if (dienGiaiInput) {
                 const label = roomNumber.startsWith('P.') ? roomNumber : ('P.' + roomNumber);
                 dienGiaiInput.value = 'Phụ thu quá giờ ' + label;
@@ -98,10 +141,17 @@
             }
             if (soLuongInput) soLuongInput.focus();
         } else if (isService) {
-            filterDichVuByNhom();
-            syncDichVuSelection();
+            filterDichVuRows();
+            const activeRow = dichVuIdInput && dichVuIdInput.value
+                ? dichVuRows.find(function (r) { return r.dataset.id === dichVuIdInput.value; })
+                : null;
+            if (activeRow) {
+                selectDichVuRow(activeRow);
+            } else {
+                clearDichVuSelection(false);
+            }
         } else {
-            if (dichVuSelect) dichVuSelect.value = '';
+            clearDichVuSelection(false);
             if (dienGiaiInput) dienGiaiInput.value = '';
             if (donGiaInput) {
                 donGiaInput.value = '0';
@@ -113,8 +163,22 @@
         updateTotalPreview();
     }
 
-    if (nhomDichVuSelect) nhomDichVuSelect.addEventListener('change', filterDichVuByNhom);
-    if (dichVuSelect) dichVuSelect.addEventListener('change', syncDichVuSelection);
+    if (nhomDichVuSelect) nhomDichVuSelect.addEventListener('change', filterDichVuRows);
+    if (dichVuSearchInput) dichVuSearchInput.addEventListener('input', filterDichVuRows);
+    if (clearDichVuBtn) {
+        clearDichVuBtn.addEventListener('click', function () {
+            clearDichVuSelection(true);
+        });
+    }
+    dichVuRows.forEach(function (row) {
+        row.addEventListener('click', function () {
+            if (row.classList.contains('is-selected')) {
+                clearDichVuSelection(true);
+                return;
+            }
+            selectDichVuRow(row);
+        });
+    });
     if (loaiDongEl) loaiDongEl.addEventListener('change', syncLoaiDongMode);
     if (soLuongInput) soLuongInput.addEventListener('input', updateTotalPreview);
     if (donGiaInput) donGiaInput.addEventListener('input', updateTotalPreview);
