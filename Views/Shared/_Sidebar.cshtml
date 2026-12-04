@@ -279,13 +279,5 @@
             </span>
             <span class="badge bg-primary-subtle text-primary-emphasis">Sổ tay</span>
         </a>
-        <a class="sidebar-link @(IsActive("Account", "ChangePassword") ? "active" : "")"
-           aria-current="@(IsActive("Account", "ChangePassword") ? "page" : null)"
-           asp-area="" asp-controller="Account" asp-action="ChangePassword">
-            <span class="sb-link-main">
-                <svg class="sb-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="@icons["lock"]" /></svg>
-                <span>Đổi mật khẩu</span>
-            </span>
-        </a>
     </nav>
 </aside>

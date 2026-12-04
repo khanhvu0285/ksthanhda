@@ -974,12 +974,25 @@ public sealed class MenuItemService : IMenuItemService
         return false;
     }
 
+    private static bool IsChangePasswordMenuItem(MenuItem item)
+    {
+        var url = NormalizeNullablePath(item.Url);
+        if (string.Equals(url, "/account/changepassword", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return string.Equals(item.ControllerName, "Account", StringComparison.OrdinalIgnoreCase)
+               && string.Equals(item.ActionName, "ChangePassword", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static IReadOnlyList<MenuItem> FilterOutDevMenusForAdmin(IReadOnlyList<MenuItem> items) =>
         items.Where(item => !IsDevOnlyMenuItem(item, items)).ToList();
 
     private static IReadOnlyList<SidebarMenuNodeViewModel> BuildMenuTree(IReadOnlyList<MenuItem> items)
     {
         var ordered = items
+            .Where(x => !IsChangePasswordMenuItem(x))
             .OrderBy(x => x.DisplaySequence ?? short.MaxValue)
             .ThenBy(x => x.MenuItemName)
             .ToList();
