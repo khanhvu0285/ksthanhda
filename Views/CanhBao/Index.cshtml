@@ -203,21 +203,23 @@
                                     <td class="text-center text-nowrap">
                                         @if (a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo)
                                         {
-                                            <button type="button"
-                                                    class="pms-act-btn pms-act-btn--success js-open-resolve-alert"
-                                                    data-bs-toggle="tooltip"
-                                                    data-bs-placement="top"
-                                                    title="Xử lý / Đóng"
-                                                    aria-label="Xử lý / Đóng"
-                                                    data-id="@a.CanhBaoId"
-                                                    data-sophong="@a.SoPhong"
-                                                    data-roomlabel="@RoomDisplayHelper.FormatRoom(a.SoPhong, a.Tang)"
-                                                    data-mota="@a.MoTa">
-                                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                                    <circle cx="12" cy="12" r="9" />
-                                                    <path d="m8.5 12.5 2.5 2.5 4.5-5" />
-                                                </svg>
-                                            </button>
+                                            <div class="pms-act-group">
+                                                <button type="button"
+                                                        class="pms-act-btn pms-act-btn--success js-open-resolve-alert"
+                                                        data-bs-toggle="tooltip"
+                                                        data-bs-placement="top"
+                                                        title="Xử lý / Đóng"
+                                                        aria-label="Xử lý / Đóng"
+                                                        data-id="@a.CanhBaoId"
+                                                        data-sophong="@a.SoPhong"
+                                                        data-roomlabel="@RoomDisplayHelper.FormatRoom(a.SoPhong, a.Tang)"
+                                                        data-mota="@a.MoTa">
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <circle cx="12" cy="12" r="9" />
+                                                        <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+                                                    </svg>
+                                                </button>
+                                            </div>
                                         }
                                         else
                                         {

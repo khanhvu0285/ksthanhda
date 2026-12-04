@@ -277,7 +277,7 @@
                                             @if (canPickOrCheckIn)
                                             {
                                                 <button type="button"
-                                                        class="btn btn-sm dp-btn dp-btn-icon dp-btn-checkin js-open-pick-room-checkin"
+                                                        class="pms-act-btn pms-act-btn--success js-open-pick-room-checkin"
                                                         data-bs-toggle="tooltip"
                                                         data-bs-placement="top"
                                                         title="Chọn phòng &amp; Nhận"
@@ -296,7 +296,7 @@
                                             @if (isPending && isOpenEstimate)
                                             {
                                                 <button type="button"
-                                                        class="btn btn-sm dp-btn dp-btn-icon dp-btn-edit js-open-update-estimate"
+                                                        class="pms-act-btn pms-act-btn--primary js-open-update-estimate"
                                                         data-bs-toggle="tooltip"
                                                         data-bs-placement="top"
                                                         title="Sửa số phòng"
@@ -332,7 +332,7 @@
                                                        asp-route-datPhongId="@dp.DatPhongId"
                                                        asp-route-chiTietDatPhongId="@ctSingle.ChiTietDatPhongId"
                                                        asp-route-returnUrl="@Url.Action("Index", "DatPhong")"
-                                                       class="btn btn-sm dp-btn dp-btn-icon dp-btn-checkin"
+                                                       class="pms-act-btn pms-act-btn--success"
                                                        data-bs-toggle="tooltip"
                                                        data-bs-placement="top"
                                                        title="Nhận phòng"
@@ -355,7 +355,7 @@
                                                            asp-route-datPhongId="@dp.DatPhongId"
                                                            asp-route-chiTietDatPhongId="@ctPending.ChiTietDatPhongId"
                                                            asp-route-returnUrl="@Url.Action("Index", "DatPhong")"
-                                                           class="btn btn-sm dp-btn dp-btn-icon dp-btn-checkin"
+                                                           class="pms-act-btn pms-act-btn--success"
                                                            data-bs-toggle="tooltip"
                                                            data-bs-placement="top"
                                                            title="Nhận @roomLabel"
@@ -373,7 +373,7 @@
                                             @if (isPending)
                                             {
                                                 <button type="button"
-                                                        class="btn btn-sm dp-btn dp-btn-icon dp-btn-cancel js-open-huy-datphong"
+                                                        class="pms-act-btn pms-act-btn--danger js-open-huy-datphong"
                                                         data-bs-toggle="tooltip"
                                                         data-bs-placement="top"
                                                         title="Hủy phiếu"

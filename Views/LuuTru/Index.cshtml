@@ -232,11 +232,11 @@
                                     <span class="@trangThaiClass">@EnumExtensions.GetTrangThaiLuuTruDescription(lt.TrangThai)</span>
                                 </td>
                                 <td class="text-center">
-                                    <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
+                                    <div class="pms-act-group">
                                         <a asp-controller="PhieuTinhTien"
                                            asp-action="ChiTiet"
                                            asp-route-id="@lt.LuuTruId"
-                                           class="btn btn-sm lt-btn lt-btn-icon lt-btn-money"
+                                           class="pms-act-btn pms-act-btn--primary"
                                            data-bs-toggle="tooltip"
                                            data-bs-placement="top"
                                            title="Phiếu tính tiền"
@@ -251,7 +251,7 @@
                                         @if (isActive)
                                         {
                                             <button type="button"
-                                                    class="btn btn-sm lt-btn lt-btn-icon lt-btn-swap js-open-doiphong"
+                                                    class="pms-act-btn pms-act-btn--violet js-open-doiphong"
                                                     data-bs-toggle="tooltip"
                                                     data-bs-placement="top"
                                                     title="Đổi phòng"
@@ -268,7 +268,7 @@
                                                 </svg>
                                             </button>
                                             <button type="button"
-                                                    class="btn btn-sm lt-btn lt-btn-icon lt-btn-checkout js-open-checkout"
+                                                    class="pms-act-btn pms-act-btn--danger js-open-checkout"
                                                     data-bs-toggle="tooltip"
                                                     data-bs-placement="top"
                                                     title="Trả phòng"

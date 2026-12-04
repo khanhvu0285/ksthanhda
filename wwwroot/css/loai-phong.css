@@ -626,61 +626,6 @@
     border: 1px solid #e8eef6;
 }
 
-/* ---------- Row actions ---------- */
-.lp-actions {
-    display: inline-flex;
-    gap: 4px;
-}
-
-.lp-act {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 3px 8px;
-    border-radius: 8px;
-    font-size: .73rem;
-    font-weight: 700;
-    border: 1px solid transparent;
-    background: transparent;
-    transition: transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
-}
-
-.lp-act svg {
-    width: 11px;
-    height: 11px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.lp-act-edit {
-    color: #2f74ee;
-    background: #f1f7ff;
-    border-color: #dbeafd;
-}
-
-.lp-act-edit:hover {
-    background: #e4f0ff;
-    border-color: #c3dcfb;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 16px -12px rgba(47, 116, 238, .8);
-}
-
-.lp-act-del {
-    color: #d4506a;
-    background: #fff3f5;
-    border-color: #fbdee4;
-}
-
-.lp-act-del:hover {
-    background: #ffe8ed;
-    border-color: #f7c6d1;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 16px -12px rgba(212, 80, 106, .8);
-}
-
 /* ---------- Empty state ---------- */
 .lp-empty {
     display: flex;
@@ -870,7 +815,6 @@
     }
 
     .lp-stat,
-    .lp-act,
     .lp-btn-primary {
         transition: none;
     }

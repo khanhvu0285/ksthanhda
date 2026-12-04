@@ -991,6 +991,7 @@ tr.pms-page-hidden {
 }
 
 .pms-act-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1097,4 +1098,10 @@ tr.pms-page-hidden {
   color: #c2544a;
   transform: translateY(-1px);
   box-shadow: 0 8px 16px -12px rgba(217, 100, 92, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pms-act-btn {
+    transition: none;
+  }
 }
