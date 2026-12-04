@@ -101,6 +101,9 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                 NgayTraDuKien = HasColumn(reader, "NgayTraDuKien") && reader["NgayTraDuKien"] != DBNull.Value
                     ? Convert.ToDateTime(reader["NgayTraDuKien"])
                     : null,
+                GioHenMoi = HasColumn(reader, "GioHenMoi") && reader["GioHenMoi"] != DBNull.Value
+                    ? Convert.ToDateTime(reader["GioHenMoi"])
+                    : null,
                 TongTienCoc = HasColumn(reader, "TongTienCoc") && reader["TongTienCoc"] != DBNull.Value
                     ? Convert.ToDecimal(reader["TongTienCoc"])
                     : null,
@@ -110,8 +113,20 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                 SoNguoiDuKien = HasColumn(reader, "SoNguoiDuKien") && reader["SoNguoiDuKien"] != DBNull.Value
                     ? Convert.ToInt32(reader["SoNguoiDuKien"])
                     : null,
+                SoPhongThucTe = HasColumn(reader, "SoPhongThucTe") && reader["SoPhongThucTe"] != DBNull.Value
+                    ? Convert.ToInt32(reader["SoPhongThucTe"])
+                    : null,
+                SoKhachThucTe = HasColumn(reader, "SoKhachThucTe") && reader["SoKhachThucTe"] != DBNull.Value
+                    ? Convert.ToInt32(reader["SoKhachThucTe"])
+                    : null,
                 HinhThucThueDuKien = HasColumn(reader, "HinhThucThueDuKien") && reader["HinhThucThueDuKien"] != DBNull.Value
                     ? Convert.ToInt32(reader["HinhThucThueDuKien"])
+                    : null,
+                LaDatUocChung = HasColumn(reader, "LaDatUocChung") && reader["LaDatUocChung"] != DBNull.Value
+                    ? Convert.ToBoolean(reader["LaDatUocChung"])
+                    : null,
+                UocChungDaChot = HasColumn(reader, "UocChungDaChot") && reader["UocChungDaChot"] != DBNull.Value
+                    ? Convert.ToBoolean(reader["UocChungDaChot"])
                     : null,
                 TrangThai = HasColumn(reader, "TrangThai") && reader["TrangThai"] != DBNull.Value
                     ? Convert.ToInt32(reader["TrangThai"])
@@ -190,6 +205,9 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                     NgayTraDuKien = HasColumn(reader, "NgayTraDuKien") && reader["NgayTraDuKien"] != DBNull.Value
                         ? Convert.ToDateTime(reader["NgayTraDuKien"])
                         : null,
+                    GioHenMoi = HasColumn(reader, "GioHenMoi") && reader["GioHenMoi"] != DBNull.Value
+                        ? Convert.ToDateTime(reader["GioHenMoi"])
+                        : null,
                     TongTienCoc = HasColumn(reader, "TongTienCoc") && reader["TongTienCoc"] != DBNull.Value
                         ? Convert.ToDecimal(reader["TongTienCoc"])
                         : null,
@@ -199,8 +217,20 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                     SoNguoiDuKien = HasColumn(reader, "SoNguoiDuKien") && reader["SoNguoiDuKien"] != DBNull.Value
                         ? Convert.ToInt32(reader["SoNguoiDuKien"])
                         : null,
+                    SoPhongThucTe = HasColumn(reader, "SoPhongThucTe") && reader["SoPhongThucTe"] != DBNull.Value
+                        ? Convert.ToInt32(reader["SoPhongThucTe"])
+                        : null,
+                    SoKhachThucTe = HasColumn(reader, "SoKhachThucTe") && reader["SoKhachThucTe"] != DBNull.Value
+                        ? Convert.ToInt32(reader["SoKhachThucTe"])
+                        : null,
                     HinhThucThueDuKien = HasColumn(reader, "HinhThucThueDuKien") && reader["HinhThucThueDuKien"] != DBNull.Value
                         ? Convert.ToInt32(reader["HinhThucThueDuKien"])
+                        : null,
+                    LaDatUocChung = HasColumn(reader, "LaDatUocChung") && reader["LaDatUocChung"] != DBNull.Value
+                        ? Convert.ToBoolean(reader["LaDatUocChung"])
+                        : null,
+                    UocChungDaChot = HasColumn(reader, "UocChungDaChot") && reader["UocChungDaChot"] != DBNull.Value
+                        ? Convert.ToBoolean(reader["UocChungDaChot"])
                         : null,
                     TrangThai = HasColumn(reader, "TrangThai") && reader["TrangThai"] != DBNull.Value
                         ? Convert.ToInt32(reader["TrangThai"])
@@ -246,10 +276,15 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                 AddParam(cmd, "@NguonDat", SqlDbType.Int, item.NguonDat);
                 AddParam(cmd, "@NgayNhanDuKien", SqlDbType.DateTime, item.NgayNhanDuKien);
                 AddParam(cmd, "@NgayTraDuKien", SqlDbType.DateTime, item.NgayTraDuKien);
+                AddParam(cmd, "@GioHenMoi", SqlDbType.DateTime, item.GioHenMoi);
                 AddParam(cmd, "@TongTienCoc", SqlDbType.Decimal, item.TongTienCoc);
                 AddParam(cmd, "@SoPhongDuKien", SqlDbType.Int, item.SoPhongDuKien);
                 AddParam(cmd, "@SoNguoiDuKien", SqlDbType.Int, item.SoNguoiDuKien);
+                AddParam(cmd, "@SoPhongThucTe", SqlDbType.Int, item.SoPhongThucTe);
+                AddParam(cmd, "@SoKhachThucTe", SqlDbType.Int, item.SoKhachThucTe);
                 AddParam(cmd, "@HinhThucThueDuKien", SqlDbType.Int, item.HinhThucThueDuKien);
+                AddParam(cmd, "@LaDatUocChung", SqlDbType.Bit, item.LaDatUocChung);
+                AddParam(cmd, "@UocChungDaChot", SqlDbType.Bit, item.UocChungDaChot);
                 AddParam(cmd, "@TrangThai", SqlDbType.Int, item.TrangThai);
                 AddParam(cmd, "@GhiChu", SqlDbType.NVarChar, item.GhiChu?.Trim(), 500);
                 AddParam(cmd, "@CurrentUser", SqlDbType.NVarChar, currentUser, 50);
@@ -281,10 +316,15 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                 AddParam(cmd, "@DatPhongId", SqlDbType.UniqueIdentifier, item.DatPhongId.Value);
                 AddParam(cmd, "@NgayNhanDuKien", SqlDbType.DateTime, item.NgayNhanDuKien);
                 AddParam(cmd, "@NgayTraDuKien", SqlDbType.DateTime, item.NgayTraDuKien);
+                AddParam(cmd, "@GioHenMoi", SqlDbType.DateTime, item.GioHenMoi);
                 AddParam(cmd, "@TongTienCoc", SqlDbType.Decimal, item.TongTienCoc);
                 AddParam(cmd, "@SoPhongDuKien", SqlDbType.Int, item.SoPhongDuKien);
                 AddParam(cmd, "@SoNguoiDuKien", SqlDbType.Int, item.SoNguoiDuKien);
+                AddParam(cmd, "@SoPhongThucTe", SqlDbType.Int, item.SoPhongThucTe);
+                AddParam(cmd, "@SoKhachThucTe", SqlDbType.Int, item.SoKhachThucTe);
                 AddParam(cmd, "@HinhThucThueDuKien", SqlDbType.Int, item.HinhThucThueDuKien);
+                AddParam(cmd, "@LaDatUocChung", SqlDbType.Bit, item.LaDatUocChung);
+                AddParam(cmd, "@UocChungDaChot", SqlDbType.Bit, item.UocChungDaChot);
                 AddParam(cmd, "@TrangThai", SqlDbType.Int, item.TrangThai);
                 AddParam(cmd, "@LyDoHuy", SqlDbType.NVarChar, item.LyDoHuy?.Trim(), 500);
                 AddParam(cmd, "@GhiChu", SqlDbType.NVarChar, item.GhiChu?.Trim(), 500);

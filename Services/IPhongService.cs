@@ -12,6 +12,7 @@ public interface IPhongService
         string? tuKhoa,
         Guid? loaiPhongIdFilter,
         int? trangThaiPhongFilter,
+        int? tangFilter = null,
         CancellationToken cancellationToken = default);
 
     Task<Result<Guid>> SaveAsync(

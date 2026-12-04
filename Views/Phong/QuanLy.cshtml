@@ -3,8 +3,13 @@
 @{
     ViewData["Title"] = "Quản lý danh mục phòng";
     var totalRooms = Model.Items.Count;
-    var totalAllRooms = Model.TotalAllCount > 0 ? Model.TotalAllCount : totalRooms;
-    var totalFloors = Model.Items.Select(x => x.Tang ?? 0).Distinct().Count();
+    var totalAllRooms = Model.FloorCounts.Values.Sum() > 0
+        ? Model.FloorCounts.Values.Sum()
+        : (Model.TotalAllCount > 0 ? Model.TotalAllCount : totalRooms);
+    var totalInCurrentFloorScope = Model.TotalAllCount > 0 ? Model.TotalAllCount : totalRooms;
+    var totalFloors = Model.FloorCounts.Count > 0
+        ? Model.FloorCounts.Count
+        : Model.Items.Select(x => x.Tang ?? 1).Distinct().Count();
     var statusCounts = Enum.GetValues<TrangThaiPhongEnum>()
         .ToDictionary(
             st => (int)st,
@@ -84,9 +89,19 @@
                 </select>
             </div>
             <div class="pms-filter-group">
+                <label class="pms-filter-label" for="phongTangFilter">Tầng</label>
+                <select id="phongTangFilter" name="tangFilter" class="form-select pms-select-sm">
+                    <option value="">Tất cả tầng (@totalAllRooms)</option>
+                    @foreach (var fl in Model.TangOptions)
+                    {
+                        <option value="@fl.Value" selected="@(Model.TangFilter?.ToString() == fl.Value)">@fl.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="pms-filter-group">
                 <label class="pms-filter-label" for="phongTrangThaiFilter">Trạng thái</label>
                 <select id="phongTrangThaiFilter" name="trangThaiPhongFilter" class="form-select pms-select-sm">
-                    <option value="">Tất cả (@totalAllRooms)</option>
+                    <option value="">Tất cả (@totalInCurrentFloorScope)</option>
                     @foreach (var st in Model.TrangThaiOptions)
                     {
                         <option value="@st.Value" selected="@(Model.TrangThaiPhongFilter?.ToString() == st.Value)">@st.Text</option>
@@ -102,12 +117,37 @@
             </div>
         </form>
 
+        @if (Model.FloorCounts.Count > 0)
+        {
+            <div class="pms-status-chips">
+                <a asp-action="QuanLy"
+                   asp-route-tuKhoa="@Model.TuKhoa"
+                   asp-route-loaiPhongIdFilter="@Model.LoaiPhongIdFilter"
+                   asp-route-trangThaiPhongFilter="@Model.TrangThaiPhongFilter"
+                   class="pms-chip @(!Model.TangFilter.HasValue ? "is-active" : "")">
+                    Tất cả tầng <span class="pms-chip-badge">@totalAllRooms</span>
+                </a>
+                @foreach (var kv in Model.FloorCounts.OrderBy(x => x.Key))
+                {
+                    <a asp-action="QuanLy"
+                       asp-route-tuKhoa="@Model.TuKhoa"
+                       asp-route-loaiPhongIdFilter="@Model.LoaiPhongIdFilter"
+                       asp-route-trangThaiPhongFilter="@Model.TrangThaiPhongFilter"
+                       asp-route-tangFilter="@kv.Key"
+                       class="pms-chip is-blue @(Model.TangFilter == kv.Key ? "is-active" : "")">
+                        Tầng @kv.Key <span class="pms-chip-badge">@kv.Value</span>
+                    </a>
+                }
+            </div>
+        }
+
         <div class="pms-status-chips">
             <a asp-action="QuanLy"
                asp-route-tuKhoa="@Model.TuKhoa"
                asp-route-loaiPhongIdFilter="@Model.LoaiPhongIdFilter"
+               asp-route-tangFilter="@Model.TangFilter"
                class="pms-chip @(!Model.TrangThaiPhongFilter.HasValue ? "is-active" : "")">
-                Tất cả <span class="pms-chip-badge">@totalAllRooms</span>
+                Tất cả <span class="pms-chip-badge">@totalInCurrentFloorScope</span>
             </a>
             @foreach (var st in Enum.GetValues<TrangThaiPhongEnum>())
             {
@@ -124,6 +164,7 @@
                 <a asp-action="QuanLy"
                    asp-route-tuKhoa="@Model.TuKhoa"
                    asp-route-loaiPhongIdFilter="@Model.LoaiPhongIdFilter"
+                   asp-route-tangFilter="@Model.TangFilter"
                    asp-route-trangThaiPhongFilter="@intVal"
                    class="pms-chip @tone @(Model.TrangThaiPhongFilter == intVal ? "is-active" : "")">
                     <span class="pms-chip-dot"></span>

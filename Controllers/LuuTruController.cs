@@ -35,6 +35,24 @@ public class LuuTruController : BaseMvcController
     }
 
     [HttpGet]
+    public async Task<IActionResult> CheckScheduleWarning(
+        Guid phongId,
+        DateTime? gioTraDuKien = null,
+        Guid? datPhongId = null,
+        int? hinhThucThue = null,
+        CancellationToken cancellationToken = default)
+    {
+        var res = await _luuTruService.GetCheckInScheduleWarningAsync(
+            CurrentUserName,
+            phongId,
+            gioTraDuKien,
+            datPhongId,
+            hinhThucThue,
+            cancellationToken);
+        return res.Success ? Json(res) : StatusCode(res.Code, res);
+    }
+
+    [HttpGet]
     public async Task<IActionResult> NhanPhong(
         Guid phongId,
         Guid? datPhongId = null,

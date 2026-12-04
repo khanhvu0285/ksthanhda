@@ -92,12 +92,27 @@
 
     <div id="nhanPhongError" class="alert alert-danger d-none np-error mb-0"></div>
 
+    @{
+        var sw = Model.ScheduleWarning;
+        var swAlertClass = sw?.HasConflict == true
+            ? "alert-danger"
+            : (sw?.HasTightScheduleNotice == true ? "alert-warning" : "d-none");
+    }
+    <div id="npScheduleWarningBox" class="alert @swAlertClass py-2 px-3 small mb-2" role="alert">
+        @(sw?.Message ?? string.Empty)
+    </div>
+
     <form asp-controller="LuuTru"
           asp-action="CheckIn"
           method="post"
           enctype="multipart/form-data"
           id="nhanPhongForm"
           data-returnurl="@Model.ReturnUrl"
+          data-phongid="@Model.Phong.PhongId"
+          data-datphongid="@(Model.Booking?.DatPhongId)"
+          data-schedulewarnurl="@Url.Action("CheckScheduleWarning", "LuuTru")"
+          data-bizstart="@Model.BusinessDayStartHour"
+          data-isbooked="@(isBooked ? "1" : "0")"
           data-giagio="@giaGio.ToString("0")"
           data-giaquadem="@giaQuaDem.ToString("0")"
           data-giangay="@giaNgay.ToString("0")"
@@ -165,6 +180,7 @@
                                        id="npGioTraDuKien"
                                        value="@(Model.GioTraDuKienMacDinh?.ToString("yyyy-MM-ddTHH:mm"))"
                                        class="form-control form-control-sm" />
+                                <span class="np-hint">Tự gợi ý theo hình thức thuê — chỉnh tay nếu cần</span>
                             </div>
                         </div>
 

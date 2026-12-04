@@ -21,6 +21,7 @@ public class PhongController : BaseMvcController
         string? tuKhoa,
         Guid? loaiPhongIdFilter,
         int? trangThaiPhongFilter,
+        int? tangFilter = null,
         CancellationToken cancellationToken = default)
     {
         var result = await _phongService.GetIndexAsync(
@@ -28,6 +29,7 @@ public class PhongController : BaseMvcController
             tuKhoa,
             loaiPhongIdFilter,
             trangThaiPhongFilter,
+            tangFilter,
             cancellationToken);
 
         if (!result.Success || result.Data is null)
@@ -44,6 +46,7 @@ public class PhongController : BaseMvcController
         string? tuKhoa,
         Guid? loaiPhongIdFilter,
         int? trangThaiPhongFilter,
+        int? tangFilter = null,
         CancellationToken cancellationToken = default)
     {
         var result = await _phongService.GetIndexAsync(
@@ -51,6 +54,7 @@ public class PhongController : BaseMvcController
             tuKhoa,
             loaiPhongIdFilter,
             trangThaiPhongFilter,
+            tangFilter,
             cancellationToken);
 
         if (!result.Success || result.Data is null)

@@ -67,14 +67,17 @@ public class PhongIndexViewModel
     public string? TuKhoa { get; set; }
     public Guid? LoaiPhongIdFilter { get; set; }
     public int? TrangThaiPhongFilter { get; set; }
+    public int? TangFilter { get; set; }
     public bool CoQuyenQuanTri { get; set; }
     public bool CoQuyenXemGia { get; set; }
     public bool CoQuyenLeTan { get; set; }
     public bool ChiBuongPhong { get; set; }
     public IReadOnlyList<SelectOptionItem> LoaiPhongOptions { get; set; } = [];
     public IReadOnlyList<SelectOptionItem> TrangThaiOptions { get; set; } = [];
+    public IReadOnlyList<SelectOptionItem> TangOptions { get; set; } = [];
     public IReadOnlyList<SelectOptionItem> KhachHangOptions { get; set; } = [];
     public PhongSaveViewModel CreateForm { get; set; } = new();
     public int TotalAllCount { get; set; }
     public Dictionary<int, int> StatusCounts { get; set; } = [];
+    public Dictionary<int, int> FloorCounts { get; set; } = [];
 }

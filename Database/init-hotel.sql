@@ -549,10 +549,15 @@ CREATE TABLE [DP].[DatPhong](
 	[NguonDat] [int] NOT NULL,
 	[NgayNhanDuKien] [datetime] NOT NULL,
 	[NgayTraDuKien] [datetime] NOT NULL,
+	[GioHenMoi] [datetime] NULL,
 	[TongTienCoc] [decimal](18, 0) NOT NULL,
 	[SoPhongDuKien] [int] NULL,
 	[SoNguoiDuKien] [int] NULL,
+	[SoPhongThucTe] [int] NULL,
+	[SoKhachThucTe] [int] NULL,
 	[HinhThucThueDuKien] [int] NULL,
+	[LaDatUocChung] [bit] NOT NULL CONSTRAINT [DF_DatPhong_LaDatUocChung] DEFAULT ((0)),
+	[UocChungDaChot] [bit] NOT NULL CONSTRAINT [DF_DatPhong_UocChungDaChot] DEFAULT ((0)),
 	[TrangThai] [int] NOT NULL,
 	[LyDoHuy] [nvarchar](500) NULL,
 	[GhiChu] [nvarchar](500) NULL,
@@ -1053,10 +1058,15 @@ RETURN
         ,dp.[NguonDat]
         ,dp.[NgayNhanDuKien]
         ,dp.[NgayTraDuKien]
+        ,dp.[GioHenMoi]
         ,dp.[TongTienCoc]
         ,dp.[SoPhongDuKien]
         ,dp.[SoNguoiDuKien]
+        ,dp.[SoPhongThucTe]
+        ,dp.[SoKhachThucTe]
         ,dp.[HinhThucThueDuKien]
+        ,dp.[LaDatUocChung]
+        ,dp.[UocChungDaChot]
         ,dp.[TrangThai]
         ,dp.[LyDoHuy]
         ,dp.[GhiChu]
@@ -1092,10 +1102,15 @@ RETURN
         ,dp.[NguonDat]
         ,dp.[NgayNhanDuKien]
         ,dp.[NgayTraDuKien]
+        ,dp.[GioHenMoi]
         ,dp.[TongTienCoc]
         ,dp.[SoPhongDuKien]
         ,dp.[SoNguoiDuKien]
+        ,dp.[SoPhongThucTe]
+        ,dp.[SoKhachThucTe]
         ,dp.[HinhThucThueDuKien]
+        ,dp.[LaDatUocChung]
+        ,dp.[UocChungDaChot]
         ,dp.[TrangThai]
         ,dp.[LyDoHuy]
         ,dp.[GhiChu]
@@ -2381,10 +2396,15 @@ CREATE OR ALTER PROCEDURE [DP].[CreateItemDatPhong]
     @NguonDat       INT              = NULL,
     @NgayNhanDuKien DATETIME         = NULL,
     @NgayTraDuKien       DATETIME         = NULL,
+    @GioHenMoi           DATETIME         = NULL,
     @TongTienCoc         DECIMAL(18,0)    = NULL,
     @SoPhongDuKien       INT              = NULL,
     @SoNguoiDuKien       INT              = NULL,
+    @SoPhongThucTe       INT              = NULL,
+    @SoKhachThucTe       INT              = NULL,
     @HinhThucThueDuKien  INT              = NULL,
+    @LaDatUocChung       BIT              = NULL,
+    @UocChungDaChot      BIT              = NULL,
     @TrangThai           INT              = NULL,
     @GhiChu         NVARCHAR(500)    = NULL,
     @CurrentUser    NVARCHAR(50)     = NULL,
@@ -2425,10 +2445,15 @@ BEGIN
             [NguonDat],
             [NgayNhanDuKien],
             [NgayTraDuKien],
+            [GioHenMoi],
             [TongTienCoc],
             [SoPhongDuKien],
             [SoNguoiDuKien],
+            [SoPhongThucTe],
+            [SoKhachThucTe],
             [HinhThucThueDuKien],
+            [LaDatUocChung],
+            [UocChungDaChot],
             [TrangThai],
             [GhiChu],
             [CreateBy],
@@ -2442,10 +2467,15 @@ BEGIN
             ISNULL(@NguonDat, 1),
             @NgayNhanDuKien,
             @NgayTraDuKien,
+            @GioHenMoi,
             ISNULL(@TongTienCoc, 0),
             @SoPhongDuKien,
             @SoNguoiDuKien,
+            @SoPhongThucTe,
+            @SoKhachThucTe,
             @HinhThucThueDuKien,
+            ISNULL(@LaDatUocChung, 0),
+            ISNULL(@UocChungDaChot, 0),
             ISNULL(@TrangThai, 0),
             @GhiChu,
             ISNULL(@CurrentUser, N'system'),
@@ -4202,10 +4232,15 @@ CREATE OR ALTER PROCEDURE [DP].[UpdateItemDatPhong]
     @DatPhongId          UNIQUEIDENTIFIER,
     @NgayNhanDuKien      DATETIME      = NULL,
     @NgayTraDuKien       DATETIME      = NULL,
+    @GioHenMoi           DATETIME      = NULL,
     @TongTienCoc         DECIMAL(18,0) = NULL,
     @SoPhongDuKien       INT           = NULL,
     @SoNguoiDuKien       INT           = NULL,
+    @SoPhongThucTe       INT           = NULL,
+    @SoKhachThucTe       INT           = NULL,
     @HinhThucThueDuKien  INT           = NULL,
+    @LaDatUocChung       BIT           = NULL,
+    @UocChungDaChot      BIT           = NULL,
     @TrangThai           INT           = NULL,
     @LyDoHuy        NVARCHAR(500) = NULL,
     @GhiChu         NVARCHAR(500) = NULL,
@@ -4227,10 +4262,15 @@ BEGIN
         UPDATE [DP].[DatPhong]
         SET [NgayNhanDuKien]     = COALESCE(@NgayNhanDuKien, [NgayNhanDuKien]),
             [NgayTraDuKien]      = COALESCE(@NgayTraDuKien, [NgayTraDuKien]),
+            [GioHenMoi]          = COALESCE(@GioHenMoi, [GioHenMoi]),
             [TongTienCoc]        = COALESCE(@TongTienCoc, [TongTienCoc]),
             [SoPhongDuKien]      = COALESCE(@SoPhongDuKien, [SoPhongDuKien]),
             [SoNguoiDuKien]      = COALESCE(@SoNguoiDuKien, [SoNguoiDuKien]),
+            [SoPhongThucTe]      = COALESCE(@SoPhongThucTe, [SoPhongThucTe]),
+            [SoKhachThucTe]      = COALESCE(@SoKhachThucTe, [SoKhachThucTe]),
             [HinhThucThueDuKien] = COALESCE(@HinhThucThueDuKien, [HinhThucThueDuKien]),
+            [LaDatUocChung]      = COALESCE(@LaDatUocChung, [LaDatUocChung]),
+            [UocChungDaChot]     = COALESCE(@UocChungDaChot, [UocChungDaChot]),
             [TrangThai]          = COALESCE(@TrangThai, [TrangThai]),
             [LyDoHuy]        = COALESCE(@LyDoHuy, [LyDoHuy]),
             [GhiChu]         = COALESCE(@GhiChu, [GhiChu]),

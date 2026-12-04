@@ -37,6 +37,7 @@ public class LoaiPhongController : BaseMvcController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
         [Bind(Prefix = "CreateForm")] LoaiPhongSaveViewModel model,
@@ -61,6 +62,7 @@ public class LoaiPhongController : BaseMvcController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         LoaiPhongSaveViewModel model,
@@ -89,6 +91,7 @@ public class LoaiPhongController : BaseMvcController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(
         Guid loaiPhongId,

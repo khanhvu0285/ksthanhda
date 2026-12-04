@@ -10,12 +10,15 @@ public sealed class BusinessDateProvider
 
     public BusinessDateProvider(IOptions<HotelOptions> options)
     {
-        var startHour = Math.Clamp(options.Value.BusinessDayStartHour, 0, 23);
+        var opt = options.Value;
+        var startHour = Math.Clamp(opt.BusinessDayStartHour, 0, 23);
         _businessDayStart = TimeSpan.FromHours(startHour);
-        _hotelTimeZone = ResolveTimeZone(options.Value.TimeZoneId);
+        _hotelTimeZone = ResolveTimeZone(opt.TimeZoneId);
     }
 
     public int BusinessDayStartHour => _businessDayStart.Hours;
+
+    public DateTime GetLocalNow() => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, _hotelTimeZone);
 
     public DateOnly GetCurrentBusinessDate() => GetBusinessDate(DateTime.UtcNow);
 

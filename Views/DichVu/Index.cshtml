@@ -1,7 +1,7 @@
 @model Hotel.Models.ViewModels.DichVus.DichVuIndexViewModel
 @using Hotel.Common
 @{
-    ViewData["Title"] = "Danh mục dịch vụ & phụ thu";
+    ViewData["Title"] = Model.CoQuyenQuanTri ? "Danh mục dịch vụ & phụ thu" : "Bảng giá dịch vụ & phụ thu";
     var colTable = Model.CoQuyenQuanTri ? "col-12 col-lg-8 dv-col-table" : "col-12 dv-col-table";
     var totalAllDv = Model.TotalAllCount > 0 ? Model.TotalAllCount : Model.Items.Count;
     var activeCount = Model.StatusCounts.Count > 0
@@ -31,7 +31,7 @@
                 </svg>
             </span>
             <div class="dv-hero-text">
-                <h1 class="dv-hero-title">Danh mục dịch vụ &amp; phụ thu</h1>
+                <h1 class="dv-hero-title">@(Model.CoQuyenQuanTri ? "Danh mục dịch vụ & phụ thu" : "Bảng giá dịch vụ & phụ thu")</h1>
                 <p class="dv-hero-sub">Đồ uống, giặt ủi, phụ thu phát sinh · Giá niêm yết theo VNĐ</p>
             </div>
         </div>

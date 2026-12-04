@@ -2,6 +2,7 @@ using Hotel.Common;
 using Hotel.Data.Repositories;
 using Hotel.Infrastructure;
 using Hotel.Models.Entities;
+using Hotel.Models.ViewModels.DatPhongs;
 using Hotel.Models.ViewModels.LuuTrus;
 
 namespace Hotel.Services;
@@ -249,6 +250,23 @@ public sealed class LuuTruService : ILuuTruService
                     k.SoGiayTo ?? string.Empty),
                 StringComparer.OrdinalIgnoreCase);
 
+        var hotelNow = _businessDateProvider.GetLocalNow();
+        var suggestedGioTra = booking?.NgayTraDuKien
+            ?? BookingRoomReconciler.ComputeSuggestedCheckout(
+                hotelNow,
+                hinhThuc,
+                _businessDateProvider.BusinessDayStartHour);
+
+        var scheduleWarning = await BuildCheckInScheduleWarningCoreAsync(
+            phongId,
+            datPhongId,
+            hotelNow,
+            suggestedGioTra,
+            hinhThuc,
+            transaction: null,
+            connection: null,
+            cancellationToken);
+
         return Result<LuuTruNhanPhongViewModel>.Ok(new LuuTruNhanPhongViewModel
         {
             Phong = phong,
@@ -257,11 +275,191 @@ public sealed class LuuTruService : ILuuTruService
             ChiTietBooking = chiTietBooking,
             HinhThucThueMacDinh = hinhThuc,
             DonGiaMacDinh = donGia,
-            GioTraDuKienMacDinh = booking?.NgayTraDuKien,
+            GioTraDuKienMacDinh = suggestedGioTra,
             KhachHangOptions = khOptions,
             KhachHangMeta = khMeta,
+            ScheduleWarning = scheduleWarning,
+            BusinessDayStartHour = _businessDateProvider.BusinessDayStartHour,
             ReturnUrl = string.IsNullOrWhiteSpace(returnUrl) ? "/Phong" : returnUrl
         });
+    }
+
+    public async Task<Result<LuuTruCheckInScheduleWarningViewModel>> GetCheckInScheduleWarningAsync(
+        string currentUser,
+        Guid phongId,
+        DateTime? gioTraDuKien,
+        Guid? datPhongId = null,
+        int? hinhThucThue = null,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result<LuuTruCheckInScheduleWarningViewModel>.Fail(403, "Không có quyền kiểm tra lịch phòng.");
+        }
+
+        var warning = await BuildCheckInScheduleWarningCoreAsync(
+            phongId,
+            datPhongId,
+            _businessDateProvider.GetLocalNow(),
+            gioTraDuKien,
+            hinhThucThue ?? (int)HinhThucThueEnum.TheoNgay,
+            transaction: null,
+            connection: null,
+            cancellationToken);
+
+        return Result<LuuTruCheckInScheduleWarningViewModel>.Ok(warning);
+    }
+
+    private async Task<LuuTruCheckInScheduleWarningViewModel> BuildCheckInScheduleWarningCoreAsync(
+        Guid phongId,
+        Guid? datPhongId,
+        DateTime checkInStart,
+        DateTime? gioTraDuKien,
+        int hinhThucThue,
+        System.Data.Common.DbTransaction? transaction,
+        System.Data.Common.DbConnection? connection,
+        CancellationToken cancellationToken)
+    {
+        var effectiveCheckout = gioTraDuKien ?? BookingRoomReconciler.ComputeSuggestedCheckout(
+            checkInStart,
+            hinhThucThue,
+            _businessDateProvider.BusinessDayStartHour);
+
+        if (effectiveCheckout <= checkInStart)
+        {
+            effectiveCheckout = checkInStart.AddHours(2);
+        }
+
+        var allBookings = (await _datPhongs.GetListDatPhongAsync(transaction: transaction, connection: connection, cancellationToken: cancellationToken))
+            .Where(b => b.DatPhongId.HasValue
+                        && b.DatPhongId != datPhongId
+                        && b.TrangThai is (int)TrangThaiDatPhongEnum.ChoNhan or (int)TrangThaiDatPhongEnum.DaNhan
+                        && b.NgayNhanDuKien.HasValue
+                        && b.NgayTraDuKien.HasValue
+                        && b.NgayTraDuKien.Value > checkInStart)
+            .OrderBy(b => b.GioHenMoi ?? b.NgayNhanDuKien)
+            .ToList();
+
+        if (allBookings.Count == 0)
+        {
+            return new LuuTruCheckInScheduleWarningViewModel();
+        }
+
+        var allDetails = await _datPhongs.GetListChiTietDatPhongAsync(transaction: transaction, connection: connection, cancellationToken: cancellationToken);
+        var heldThisRoomBookingIds = allDetails
+            .Where(d => d.PhongId == phongId
+                        && d.DatPhongId.HasValue
+                        && d.DatPhongId != datPhongId
+                        && d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong)
+            .Select(d => d.DatPhongId!.Value)
+            .ToHashSet();
+
+        var checkedPoints = new HashSet<DateTime>();
+        var upcomingList = new List<Hotel.Models.ViewModels.DatPhongs.WindowBookingConflictItem>();
+
+        foreach (var b in allBookings)
+        {
+            var start = b.GioHenMoi ?? b.NgayNhanDuKien!.Value;
+            var end = b.NgayTraDuKien!.Value;
+            var overlaps = start < effectiveCheckout && end > checkInStart;
+            var within48h = start <= checkInStart.AddHours(48);
+
+            if (!overlaps && !within48h)
+            {
+                continue;
+            }
+
+            var phoneNote = BookingRoomReconciler.FormatPhoneNote(b.SoDienThoai);
+
+            if (heldThisRoomBookingIds.Contains(b.DatPhongId!.Value) && overlaps)
+            {
+                return new LuuTruCheckInScheduleWarningViewModel
+                {
+                    HasConflict = true,
+                    HasHardRoomConflict = true,
+                    RecommendedCheckoutBefore = start,
+                    RemainingSlotsAtNextCheckIn = 0,
+                    Message = $"Cảnh báo phòng đã có lịch đặt: {b.MaDatPhong} — {b.TenKhachHang} ({phoneNote}) nhận phòng lúc {start:HH:mm dd/MM/yyyy}. Nếu khách trả lúc {effectiveCheckout:HH:mm dd/MM} sẽ trùng lịch giao phòng. Nên thông báo khách trả trước {start:HH:mm dd/MM/yyyy} hoặc chọn phòng khác.",
+                    UpcomingBookings =
+                    [
+                        new Hotel.Models.ViewModels.DatPhongs.WindowBookingConflictItem
+                        {
+                            DatPhongId = b.DatPhongId.Value,
+                            MaDatPhong = b.MaDatPhong ?? string.Empty,
+                            TenKhachHang = b.TenKhachHang ?? string.Empty,
+                            SoDienThoai = b.SoDienThoai,
+                            NgayNhanDuKien = start,
+                            NgayTraDuKien = end,
+                            SoPhongGiu = b.SoPhongDuKien ?? 1,
+                            LaDatUocChung = b.LaDatUocChung == true && b.UocChungDaChot != true
+                        }
+                    ]
+                };
+            }
+
+            if (checkedPoints.Add(start))
+            {
+                var quotaAtStart = await BookingRoomReconciler.GetWindowQuotaAsync(
+                    start,
+                    end,
+                    b.HinhThucThueDuKien ?? (int)HinhThucThueEnum.TheoNgay,
+                    datPhongId,
+                    checkInStart,
+                    _datPhongs,
+                    _phongs,
+                    _loaiPhongs,
+                    _luuTrus,
+                    transaction,
+                    connection,
+                    cancellationToken);
+
+                foreach (var hb in quotaAtStart.HoldingBookings)
+                {
+                    if (!upcomingList.Any(x => x.DatPhongId == hb.DatPhongId))
+                    {
+                        upcomingList.Add(hb);
+                    }
+                }
+
+                if (overlaps && quotaAtStart.RemainingAvailableSlots <= 0)
+                {
+                    return new LuuTruCheckInScheduleWarningViewModel
+                    {
+                        HasConflict = true,
+                        RecommendedCheckoutBefore = start,
+                        RemainingSlotsAtNextCheckIn = quotaAtStart.RemainingAvailableSlots,
+                        Message = $"Cảnh báo thiếu phòng ngày {start:dd/MM/yyyy}: Nếu khách trả lúc {effectiveCheckout:HH:mm dd/MM}, tại mốc {start:HH:mm dd/MM} sẽ thiếu 1 phòng (còn 0/{quotaAtStart.TotalOperationalRooms} phòng trống). {BookingRoomReconciler.FormatConflictReason(quotaAtStart)} Nên thông báo khách trả trước {start:HH:mm dd/MM/yyyy} hoặc gọi xác nhận lại đoàn!",
+                        UpcomingBookings = quotaAtStart.HoldingBookings
+                    };
+                }
+
+                if (within48h && quotaAtStart.HoldingBookings.Count > 0)
+                {
+                    var isZeroLeft = quotaAtStart.RemainingAvailableSlots <= 0;
+                    var isRoomLockedSoon = heldThisRoomBookingIds.Contains(b.DatPhongId!.Value);
+                    if (isZeroLeft || isRoomLockedSoon || quotaAtStart.UnassignedHeldSlots > 0)
+                    {
+                        return new LuuTruCheckInScheduleWarningViewModel
+                        {
+                            HasConflict = false,
+                            HasTightScheduleNotice = true,
+                            RecommendedCheckoutBefore = start,
+                            RemainingSlotsAtNextCheckIn = quotaAtStart.RemainingAvailableSlots,
+                            Message = isZeroLeft || isRoomLockedSoon
+                                ? $"Nhắc lịch trả phòng: Lúc {start:HH:mm dd/MM/yyyy} đã kín lịch giữ phòng ({BookingRoomReconciler.FormatConflictReason(quotaAtStart).TrimEnd('.')}). Cần thông báo khách trả trước {start:HH:mm dd/MM/yyyy}."
+                                : $"Lưu ý lịch sắp tới ({start:HH:mm dd/MM}): {BookingRoomReconciler.FormatConflictReason(quotaAtStart).TrimEnd('.')} — hiện còn {quotaAtStart.RemainingAvailableSlots}/{quotaAtStart.TotalOperationalRooms} phòng trống. Nhắc khách trả đúng hạn trước {start:HH:mm dd/MM}.",
+                            UpcomingBookings = quotaAtStart.HoldingBookings
+                        };
+                    }
+                }
+            }
+        }
+
+        return new LuuTruCheckInScheduleWarningViewModel
+        {
+            UpcomingBookings = upcomingList
+        };
     }
 
     public async Task<Result<Guid>> CheckInAsync(
@@ -300,6 +498,17 @@ public sealed class LuuTruService : ILuuTruService
 
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
 
+        var lockRes = await BookingRoomReconciler.AcquireRoomLocksAsync(
+            [model.PhongId],
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+        if (!lockRes.Success)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(lockRes.Code, lockRes.Message ?? "Phòng đang được xử lý đồng thời.");
+        }
+
         var phong = await _phongs.GetItemPhongAsync(model.PhongId.ToString(), tx.Transaction, tx.Connection, cancellationToken);
         if (phong is null || phong.LoaiPhongId is null)
         {
@@ -334,6 +543,26 @@ public sealed class LuuTruService : ILuuTruService
                 await tx.RollbackAsync(cancellationToken);
                 return Result<Guid>.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái Đã đặt cho phiếu khác, vui lòng chọn phòng trống.");
             }
+        }
+
+        var hotelNow = _businessDateProvider.GetLocalNow();
+        var scheduleConflict = await BuildCheckInScheduleWarningCoreAsync(
+            model.PhongId,
+            model.DatPhongId,
+            hotelNow,
+            model.GioTraDuKien,
+            model.HinhThucThue,
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (scheduleConflict.HasHardRoomConflict && !model.XacNhanBoQuaCanhBao)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(
+                409,
+                scheduleConflict.Message
+                    ?? $"Phòng P.{phong.SoPhong} đã có lịch đặt cho phiếu khác trong khung giờ này. Chọn phòng khác hoặc xác nhận bỏ qua cảnh báo.");
         }
 
         var khachHangId = model.KhachHangId ?? Guid.Empty;
@@ -489,7 +718,18 @@ public sealed class LuuTruService : ILuuTruService
                 ["OVER_CAPACITY"]);
         }
 
-        var nowLocal = DateTime.Now;
+        var nowLocal = hotelNow;
+        var resolvedGioTra = model.GioTraDuKien
+            ?? BookingRoomReconciler.ComputeSuggestedCheckout(
+                nowLocal,
+                hinhThuc,
+                _businessDateProvider.BusinessDayStartHour);
+        if (resolvedGioTra <= nowLocal)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(400, "Giờ trả dự kiến phải sau thời điểm nhận phòng.");
+        }
+
         var createLt = await _luuTrus.CreateItemLuuTruAsync(
             new LuuTru
             {
@@ -499,7 +739,7 @@ public sealed class LuuTruService : ILuuTruService
                 HinhThucThue = hinhThuc,
                 DonGiaApDung = donGiaApDung,
                 GioNhanPhong = nowLocal,
-                GioTraDuKien = model.GioTraDuKien,
+                GioTraDuKien = resolvedGioTra,
                 SoNguoiO = totalGuests,
                 CoXuatHoaDon = model.CoXuatHoaDon,
                 TrangThai = (int)TrangThaiLuuTruEnum.DangO,
@@ -744,11 +984,21 @@ public sealed class LuuTruService : ILuuTruService
                 }
             }
 
+            var isEstimateBooking = dp is not null && dp.LaDatUocChung == true;
+            var finalizeSingleEstimate = dp is not null && dp.LaDatUocChung == true && dp.UocChungDaChot != true;
+            var actualCheckedCount = dpDetails.Count(d =>
+                d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.DaCheckIn
+                || d.ChiTietDatPhongId == targetDetailId)
+                + (createdNewDetail ? 1 : 0);
+
             await _datPhongs.UpdateItemDatPhongAsync(
                 new DatPhong
                 {
                     DatPhongId = model.DatPhongId.Value,
                     TrangThai = (int)TrangThaiDatPhongEnum.DaNhan,
+                    SoPhongThucTe = isEstimateBooking ? actualCheckedCount : null,
+                    SoKhachThucTe = isEstimateBooking ? totalGuests : null,
+                    UocChungDaChot = finalizeSingleEstimate ? true : null,
                     CurrentUser = currentUser
                 },
                 tx.Transaction,
@@ -799,8 +1049,403 @@ public sealed class LuuTruService : ILuuTruService
             connection: tx.Connection,
             cancellationToken: cancellationToken);
 
+        if (scheduleConflict.HasConflict && !string.IsNullOrWhiteSpace(scheduleConflict.Message))
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "LuuTru",
+                createLt.Data,
+                model.XacNhanBoQuaCanhBao ? "XacNhanBoQuaCanhBao" : "CanhBaoTrungLichPhong",
+                $"[LuuTruId={createLt.Data}][Phong=P.{phong.SoPhong}] {scheduleConflict.Message}",
+                transaction: tx.Transaction,
+                connection: tx.Connection,
+                cancellationToken: cancellationToken);
+        }
+
         await tx.CommitAsync(cancellationToken);
-        return Result<Guid>.Ok(createLt.Data, $"Nhận phòng P.{phong.SoPhong} thành công.");
+        var checkInMsg = scheduleConflict.HasConflict && !string.IsNullOrWhiteSpace(scheduleConflict.Message)
+            ? $"Nhận phòng P.{phong.SoPhong} thành công. ({scheduleConflict.Message})"
+            : $"Nhận phòng P.{phong.SoPhong} thành công.";
+        return Result<Guid>.Ok(createLt.Data, checkInMsg);
+    }
+
+    public async Task<Result> BatchCheckInFromBookingAsync(
+        string currentUser,
+        DatPhongBatchCheckInViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
+        if (scope != DataScope.All)
+        {
+            return Result.Fail(403, "Chỉ Admin hoặc Lễ tân mới được phép thực hiện nhận phòng.");
+        }
+
+        if (model.DatPhongId == Guid.Empty)
+        {
+            return Result.Fail(400, "Phiếu đặt phòng không hợp lệ.");
+        }
+
+        var selectedIds = (model.PhongIds ?? []).Where(id => id != Guid.Empty).Distinct().ToList();
+        if (selectedIds.Count == 0)
+        {
+            return Result.Fail(400, "Vui lòng chọn ít nhất 1 phòng để nhận.");
+        }
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+
+        var dp = await _datPhongs.GetItemDatPhongAsync(model.DatPhongId.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+        if (dp is null || !dp.DatPhongId.HasValue || !dp.KhachHangId.HasValue)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy phiếu đặt phòng.");
+        }
+
+        if (dp.TrangThai is not ((int)TrangThaiDatPhongEnum.ChoNhan or (int)TrangThaiDatPhongEnum.DaNhan))
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Phiếu đặt phòng không còn ở trạng thái Chờ nhận hoặc Đã nhận.");
+        }
+
+        var kh = await _khachHangs.GetItemKhachHangAsync(dp.KhachHangId.Value, tx.Transaction, tx.Connection, cancellationToken);
+        if (kh is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(404, "Không tìm thấy khách hàng của phiếu đặt phòng.");
+        }
+
+        var hotelNow = _businessDateProvider.GetLocalNow();
+        var hinhThuc = Enum.IsDefined(typeof(HinhThucThueEnum), model.HinhThucThue)
+            ? model.HinhThucThue
+            : (dp.HinhThucThueDuKien is 1 or 2 or 3 ? dp.HinhThucThueDuKien.Value : (int)HinhThucThueEnum.TheoNgay);
+        var gioTraDuKien = model.GioTraDuKien ?? dp.NgayTraDuKien;
+        var nowLocal = hotelNow;
+
+        if (!gioTraDuKien.HasValue || gioTraDuKien.Value <= nowLocal)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Giờ trả dự kiến phải sau thời điểm nhận phòng.");
+        }
+
+        var batchScheduleNotices = new List<string>();
+        var batchHardConflicts = new List<string>();
+        foreach (var pid in selectedIds)
+        {
+            var warning = await BuildCheckInScheduleWarningCoreAsync(
+                pid,
+                dp.DatPhongId,
+                nowLocal,
+                gioTraDuKien,
+                hinhThuc,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (warning.HasHardRoomConflict)
+            {
+                var warnPhong = await _phongs.GetItemPhongAsync(pid.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+                var roomLabel = RoomDisplayHelper.FormatRoom(warnPhong?.SoPhong, warnPhong?.Tang);
+                if (!model.XacNhanBoQuaCanhBao)
+                {
+                    await tx.RollbackAsync(cancellationToken);
+                    return Result.Fail(409, $"Phòng {roomLabel}: {warning.Message}");
+                }
+                batchHardConflicts.Add(roomLabel);
+            }
+            else if ((warning.HasConflict || warning.HasTightScheduleNotice) && !string.IsNullOrWhiteSpace(warning.Message))
+            {
+                batchScheduleNotices.Add(warning.Message);
+            }
+        }
+
+        var recRes = await BookingRoomReconciler.ReconcileForCheckInAsync(
+            dp,
+            selectedIds,
+            model.SoKhachThucTe ?? dp.SoNguoiDuKien,
+            finalizeEstimate: true,
+            lockNewRoomsWithin24h: false,
+            hotelNow,
+            currentUser,
+            _datPhongs,
+            _phongs,
+            _loaiPhongs,
+            _luuTrus,
+            _lichSuPhongs,
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        if (!recRes.Success || recRes.Data is null)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(recRes.Code, recRes.Message ?? "Không thể đồng bộ danh sách phòng trước khi nhận.");
+        }
+
+        var heldMap = recRes.Data.SelectedHeldDetails;
+        var roomsToCheckIn = selectedIds.Where(heldMap.ContainsKey).ToList();
+        if (roomsToCheckIn.Count == 0)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Các phòng đã chọn đều đã nhận trước đó.");
+        }
+
+        var existingAllocs = await _phieuTinhTiens.GetListPhanBoCocAsync(
+            datPhongId: dp.DatPhongId,
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+        var remainingDeposit = Math.Max(0m, (dp.TongTienCoc ?? 0m) - existingAllocs.Sum(a => a.SoTien ?? 0m));
+
+        var hinhThucText = EnumExtensions.GetHinhThucThueDescription(hinhThuc);
+        var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
+        var khachTen = kh.HoTen ?? dp.TenKhachHang ?? string.Empty;
+        var checkedInLabels = new List<string>(roomsToCheckIn.Count);
+
+        for (var idx = 0; idx < roomsToCheckIn.Count; idx++)
+        {
+            var phongId = roomsToCheckIn[idx];
+            var detail = heldMap[phongId];
+
+            var phong = await _phongs.GetItemPhongAsync(phongId.ToString(), tx.Transaction, tx.Connection, cancellationToken);
+            if (phong is null || phong.LoaiPhongId is null)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(404, "Không tìm thấy phòng được chọn.");
+            }
+
+            if (phong.TrangThaiPhong is not ((int)TrangThaiPhongEnum.PhongTrong
+                or (int)TrangThaiPhongEnum.SanSangDonKhach
+                or (int)TrangThaiPhongEnum.DaDat))
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(400, $"Phòng P.{phong.SoPhong} đang ở trạng thái {EnumExtensions.GetTrangThaiPhongDescription(phong.TrangThaiPhong)}, chưa sẵn sàng để nhận phòng.");
+            }
+
+            var loaiPhong = await _loaiPhongs.GetItemLoaiPhongAsync(phong.LoaiPhongId.Value, tx.Transaction, tx.Connection, cancellationToken);
+            var donGiaApDung = hinhThuc switch
+            {
+                (int)HinhThucThueEnum.TheoGio => loaiPhong?.GiaGio ?? 0m,
+                (int)HinhThucThueEnum.QuaDem => loaiPhong?.GiaQuaDem ?? 0m,
+                _ => loaiPhong?.GiaNgay ?? 0m
+            };
+
+            var createLt = await _luuTrus.CreateItemLuuTruAsync(
+                new LuuTru
+                {
+                    DatPhongId = dp.DatPhongId,
+                    PhongId = phong.PhongId,
+                    KhachHangId = dp.KhachHangId,
+                    HinhThucThue = hinhThuc,
+                    DonGiaApDung = donGiaApDung,
+                    GioNhanPhong = nowLocal,
+                    GioTraDuKien = gioTraDuKien,
+                    SoNguoiO = 1,
+                    CoXuatHoaDon = model.CoXuatHoaDon,
+                    TrangThai = (int)TrangThaiLuuTruEnum.DangO,
+                    GhiChu = model.GhiChu?.Trim(),
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!createLt.Success || createLt.Data == Guid.Empty)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(createLt.Code, createLt.Message ?? $"Không thể tạo lưu trú cho phòng P.{phong.SoPhong}.");
+            }
+
+            var mainGuestRes = await _luuTrus.CreateItemLuuTruKhachAsync(
+                new LuuTruKhach
+                {
+                    LuuTruId = createLt.Data,
+                    KhachHangId = dp.KhachHangId,
+                    LaKhachChinh = true,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!mainGuestRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(mainGuestRes.Code, mainGuestRes.Message ?? "Không thể lưu khách đại diện vào phòng.");
+            }
+
+            var phieuRes = await _phieuTinhTiens.CreateItemPhieuTinhTienAsync(
+                new PhieuTinhTien
+                {
+                    LuuTruId = createLt.Data,
+                    NgayNghiepVu = businessDate,
+                    GhiChu = model.CoXuatHoaDon ? "Khách yêu cầu xuất hóa đơn" : "Lưu trú không xuất hóa đơn",
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!phieuRes.Success || phieuRes.Data == Guid.Empty)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(phieuRes.Code, phieuRes.Message ?? "Không thể tạo phiếu tính tiền.");
+            }
+
+            var lineRes = await _phieuTinhTiens.CreateItemChiTietPhieuTinhTienAsync(
+                new ChiTietPhieuTinhTien
+                {
+                    PhieuTinhTienId = phieuRes.Data,
+                    LoaiDong = (int)LoaiDongPhieuTinhTienEnum.TienPhong,
+                    DienGiai = $"Tiền phòng P.{phong.SoPhong} ({hinhThucText})",
+                    SoLuong = 1m,
+                    DonGia = donGiaApDung,
+                    NgayNghiepVu = businessDate,
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!lineRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(lineRes.Code, lineRes.Message ?? "Không thể ghi tiền phòng ban đầu.");
+            }
+
+            if (detail.ChiTietDatPhongId.HasValue)
+            {
+                await _datPhongs.UpdateItemChiTietDatPhongAsync(
+                    new ChiTietDatPhong
+                    {
+                        ChiTietDatPhongId = detail.ChiTietDatPhongId.Value,
+                        HinhThucThue = hinhThuc,
+                        DonGiaDuKien = donGiaApDung,
+                        TrangThai = (int)TrangThaiChiTietDatPhongEnum.DaCheckIn,
+                        CurrentUser = currentUser
+                    },
+                    tx.Transaction,
+                    tx.Connection,
+                    cancellationToken);
+            }
+
+            if (remainingDeposit > 0m)
+            {
+                var allocAmount = idx == roomsToCheckIn.Count - 1
+                    ? remainingDeposit
+                    : Math.Min(remainingDeposit, donGiaApDung > 0m ? donGiaApDung : remainingDeposit);
+
+                if (allocAmount > 0m)
+                {
+                    var allocRes = await _phieuTinhTiens.CreateItemPhanBoCocAsync(
+                        new PhanBoCoc
+                        {
+                            DatPhongId = dp.DatPhongId,
+                            PhieuTinhTienId = phieuRes.Data,
+                            SoTien = allocAmount,
+                            CurrentUser = currentUser
+                        },
+                        tx.Transaction,
+                        tx.Connection,
+                        cancellationToken);
+
+                    if (!allocRes.Success)
+                    {
+                        await tx.RollbackAsync(cancellationToken);
+                        return Result.Fail(allocRes.Code, allocRes.Message ?? "Không thể phân bổ tiền cọc.");
+                    }
+
+                    remainingDeposit -= allocAmount;
+                }
+            }
+
+            var oldStatus = phong.TrangThaiPhong;
+            phong.TrangThaiPhong = (int)TrangThaiPhongEnum.DangCoKhach;
+            phong.CurrentUser = currentUser;
+
+            var updPhong = await _phongs.UpdateItemPhongAsync(phong, tx.Transaction, tx.Connection, cancellationToken);
+            if (!updPhong.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(updPhong.Code, updPhong.Message ?? "Không thể cập nhật trạng thái phòng.");
+            }
+
+            var lichSuRes = await _lichSuPhongs.CreateItemLichSuTrangThaiPhongAsync(
+                new LichSuTrangThaiPhong
+                {
+                    PhongId = phong.PhongId,
+                    TuTrangThai = oldStatus,
+                    DenTrangThai = (int)TrangThaiPhongEnum.DangCoKhach,
+                    HanhDongNguon = "NhanPhong",
+                    LuuTruId = createLt.Data,
+                    DatPhongId = dp.DatPhongId,
+                    GhiChu = $"Nhận phòng hàng loạt ({dp.MaDatPhong}): {khachTen} ({hinhThucText})",
+                    CurrentUser = currentUser
+                },
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!lichSuRes.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(lichSuRes.Code, lichSuRes.Message ?? "Không thể ghi lịch sử trạng thái phòng.");
+            }
+
+            checkedInLabels.Add(RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang));
+        }
+
+        await _datPhongs.UpdateItemDatPhongAsync(
+            new DatPhong
+            {
+                DatPhongId = dp.DatPhongId.Value,
+                TrangThai = (int)TrangThaiDatPhongEnum.DaNhan,
+                CurrentUser = currentUser
+            },
+            tx.Transaction,
+            tx.Connection,
+            cancellationToken);
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "LuuTru",
+            dp.DatPhongId,
+            dp.LaDatUocChung == true ? "ChotGiuChoNhanPhong" : "NhanPhongHangLoat",
+            $"[DatPhongId={dp.DatPhongId}] Chốt nhận {checkedInLabels.Count} phòng (giữ chỗ ban đầu: {dp.SoPhongDuKien ?? checkedInLabels.Count}) từ phiếu {dp.MaDatPhong} cho khách {khachTen}: {string.Join(", ", checkedInLabels)} ({hinhThucText}).",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
+
+        if (batchScheduleNotices.Count > 0)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "LuuTru",
+                dp.DatPhongId,
+                "CanhBaoTrungLichPhong",
+                $"[DatPhongId={dp.DatPhongId}] Cảnh báo lịch khi nhận {checkedInLabels.Count} phòng phiếu {dp.MaDatPhong}: {string.Join(" | ", batchScheduleNotices)}",
+                transaction: tx.Transaction,
+                connection: tx.Connection,
+                cancellationToken: cancellationToken);
+        }
+
+        if (model.XacNhanBoQuaCanhBao)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "DatPhong",
+                dp.DatPhongId,
+                "XacNhanBoQuaCanhBao",
+                $"[DatPhongId={dp.DatPhongId}] Lễ tân xác nhận bỏ qua cảnh báo khi nhận {checkedInLabels.Count} phòng phiếu {dp.MaDatPhong}."
+                    + (batchHardConflicts.Count > 0 ? $" Trùng lịch đặt phòng: {string.Join(", ", batchHardConflicts)}." : string.Empty),
+                transaction: tx.Transaction,
+                connection: tx.Connection,
+                cancellationToken: cancellationToken);
+        }
+
+        await tx.CommitAsync(cancellationToken);
+        var noticeText = batchScheduleNotices.Count > 0
+            ? $" Lưu ý: {string.Join(" | ", batchScheduleNotices)}"
+            : string.Empty;
+        return Result.Ok($"Đã nhận {checkedInLabels.Count} phòng ({string.Join(", ", checkedInLabels)}) thành công.{noticeText}");
     }
 
     public async Task<Result> DoiPhongAsync(

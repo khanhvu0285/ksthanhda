@@ -39,6 +39,7 @@ public class DichVuController : BaseMvcController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(
         [Bind(Prefix = "CreateForm")] DichVuSaveViewModel model,
@@ -63,6 +64,7 @@ public class DichVuController : BaseMvcController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         DichVuSaveViewModel model,
@@ -91,6 +93,7 @@ public class DichVuController : BaseMvcController
     }
 
     [HttpPost]
+    [Authorize(Policy = Policies.SupervisorDesk)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(
         Guid dichVuId,

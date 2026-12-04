@@ -52,6 +52,7 @@ public sealed class PhongService : IPhongService
         string? tuKhoa,
         Guid? loaiPhongIdFilter,
         int? trangThaiPhongFilter,
+        int? tangFilter = null,
         CancellationToken cancellationToken = default)
     {
         var scope = await _roleScopeResolver.ResolveAsync(currentUser, cancellationToken);
@@ -72,9 +73,13 @@ public sealed class PhongService : IPhongService
             trangThaiPhongFilter,
             cancellationToken: cancellationToken);
 
+        var filteredRooms = tangFilter.HasValue
+            ? rooms.Where(r => (r.Tang ?? 1) == tangFilter.Value).ToList()
+            : rooms;
+
         IReadOnlyList<Phong> items = coQuyenXemGia
-            ? rooms
-            : rooms.Select(r => new Phong
+            ? filteredRooms
+            : filteredRooms.Select(r => new Phong
             {
                 PhongId = r.PhongId,
                 SoPhong = r.SoPhong,
@@ -173,12 +178,22 @@ public sealed class PhongService : IPhongService
             .GroupBy(l => l.PhongId!.Value)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreateDate).First());
 
-        var allRoomsForCounts = trangThaiPhongFilter.HasValue
+        var allRoomsForCounts = (trangThaiPhongFilter.HasValue || tangFilter.HasValue)
             ? await _phongs.GetListPhongAsync(tuKhoa?.Trim(), loaiPhongIdFilter, null, cancellationToken: cancellationToken)
             : rooms;
-        var statusCounts = allRoomsForCounts
+        var roomsOnSelectedFloor = tangFilter.HasValue
+            ? allRoomsForCounts.Where(r => (r.Tang ?? 1) == tangFilter.Value).ToList()
+            : allRoomsForCounts;
+        var statusCounts = roomsOnSelectedFloor
             .GroupBy(r => r.TrangThaiPhong ?? (int)TrangThaiPhongEnum.PhongTrong)
             .ToDictionary(g => g.Key, g => g.Count());
+        var floorCounts = allRoomsForCounts
+            .GroupBy(r => r.Tang ?? 1)
+            .OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key, g => g.Count());
+        var tangOptions = floorCounts
+            .Select(kv => new SelectOptionItem(kv.Key.ToString(), $"Tầng {kv.Key} ({kv.Value})"))
+            .ToList();
 
         var vm = new PhongIndexViewModel
         {
@@ -190,19 +205,22 @@ public sealed class PhongService : IPhongService
             TuKhoa = tuKhoa?.Trim(),
             LoaiPhongIdFilter = loaiPhongIdFilter,
             TrangThaiPhongFilter = trangThaiPhongFilter,
+            TangFilter = tangFilter,
             CoQuyenQuanTri = isAdmin,
             CoQuyenXemGia = coQuyenXemGia,
             CoQuyenLeTan = coQuyenLeTan,
             ChiBuongPhong = chiBuongPhong,
             LoaiPhongOptions = loaiPhongOptions,
             TrangThaiOptions = trangThaiOptions,
+            TangOptions = tangOptions,
             KhachHangOptions = khOptions,
             CreateForm = new PhongSaveViewModel
             {
                 TrangThaiPhong = (int)TrangThaiPhongEnum.PhongTrong
             },
-            TotalAllCount = allRoomsForCounts.Count,
-            StatusCounts = statusCounts
+            TotalAllCount = roomsOnSelectedFloor.Count,
+            StatusCounts = statusCounts,
+            FloorCounts = floorCounts
         };
 
         return Result<PhongIndexViewModel>.Ok(vm);

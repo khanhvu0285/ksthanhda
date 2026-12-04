@@ -826,8 +826,69 @@ public sealed class MenuItemService : IMenuItemService
             items = FilterOutDevMenusForAdmin(userItems);
         }
 
+        items = DeduplicateRoleVariantMenus(items, roles);
+
         _memoryCache.Set(cacheKey, items, TimeSpan.FromMinutes(5));
         return items;
+    }
+
+    private static IReadOnlyList<MenuItem> DeduplicateRoleVariantMenus(
+        IReadOnlyList<MenuItem> items,
+        IReadOnlyCollection<string> roles)
+    {
+        if (items.Count <= 1 || !Roles.IsSupervisorOrAdmin(roles))
+        {
+            return items;
+        }
+
+        var supervisorRoutes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in items)
+        {
+            if (IsNonSupervisorExclusiveMenuItem(item)) continue;
+            var routeKey = BuildMenuRouteKey(item);
+            if (!string.IsNullOrEmpty(routeKey))
+            {
+                supervisorRoutes.Add(routeKey);
+            }
+        }
+
+        if (supervisorRoutes.Count == 0)
+        {
+            return items;
+        }
+
+        return items
+            .Where(item =>
+            {
+                if (!IsNonSupervisorExclusiveMenuItem(item)) return true;
+                var routeKey = BuildMenuRouteKey(item);
+                return string.IsNullOrEmpty(routeKey) || !supervisorRoutes.Contains(routeKey);
+            })
+            .ToList();
+    }
+
+    private static bool IsNonSupervisorExclusiveMenuItem(MenuItem item)
+    {
+        if (string.IsNullOrWhiteSpace(item.UserRole)) return false;
+
+        var itemRoles = item.UserRole
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (itemRoles.Length == 0) return false;
+
+        return !Roles.IsSupervisorOrAdmin(itemRoles);
+    }
+
+    private static string BuildMenuRouteKey(MenuItem item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.ControllerName))
+        {
+            var ctrl = item.ControllerName.Trim();
+            var act = string.IsNullOrWhiteSpace(item.ActionName) ? "Index" : item.ActionName.Trim();
+            return $"{ctrl}/{act}";
+        }
+
+        var url = NormalizeNullablePath(item.Url);
+        return url ?? string.Empty;
     }
 
     private long GetCacheVersion() =>

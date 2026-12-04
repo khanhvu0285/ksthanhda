@@ -67,6 +67,7 @@ public class CheckInViewModel
     public string? EmailNhan { get; set; }
 
     public bool XacNhanVuotSucChua { get; set; }
+    public bool XacNhanBoQuaCanhBao { get; set; }
 
     [StringLength(500)]
     public string? GhiChu { get; set; }
@@ -117,6 +118,7 @@ public class CheckOutViewModel
     public string? EmailNhan { get; set; }
 
     public bool XacNhanVuotSucChua { get; set; }
+    public bool XacNhanBoQuaCanhBao { get; set; }
 
     [StringLength(500)]
     public string? GhiChu { get; set; }
@@ -233,7 +235,20 @@ public class LuuTruNhanPhongViewModel
     public DateTime? GioTraDuKienMacDinh { get; set; }
     public IReadOnlyList<SelectOptionItem> KhachHangOptions { get; set; } = [];
     public Dictionary<string, KhachHangOptionMeta> KhachHangMeta { get; set; } = [];
+    public LuuTruCheckInScheduleWarningViewModel? ScheduleWarning { get; set; }
+    public int BusinessDayStartHour { get; set; } = 6;
     public string ReturnUrl { get; set; } = "/Phong";
+}
+
+public class LuuTruCheckInScheduleWarningViewModel
+{
+    public bool HasConflict { get; set; }
+    public bool HasHardRoomConflict { get; set; }
+    public bool HasTightScheduleNotice { get; set; }
+    public DateTime? RecommendedCheckoutBefore { get; set; }
+    public int? RemainingSlotsAtNextCheckIn { get; set; }
+    public string? Message { get; set; }
+    public IReadOnlyList<Hotel.Models.ViewModels.DatPhongs.WindowBookingConflictItem> UpcomingBookings { get; set; } = [];
 }
 
 public sealed record KhachHangOptionMeta(

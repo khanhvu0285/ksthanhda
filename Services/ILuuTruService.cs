@@ -1,4 +1,5 @@
 using Hotel.Common;
+using Hotel.Models.ViewModels.DatPhongs;
 using Hotel.Models.ViewModels.LuuTrus;
 
 namespace Hotel.Services;
@@ -23,6 +24,19 @@ public interface ILuuTruService
     Task<Result<Guid>> CheckInAsync(
         string currentUser,
         CheckInViewModel model,
+        CancellationToken cancellationToken = default);
+
+    Task<Result> BatchCheckInFromBookingAsync(
+        string currentUser,
+        DatPhongBatchCheckInViewModel model,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<LuuTruCheckInScheduleWarningViewModel>> GetCheckInScheduleWarningAsync(
+        string currentUser,
+        Guid phongId,
+        DateTime? gioTraDuKien,
+        Guid? datPhongId = null,
+        int? hinhThucThue = null,
         CancellationToken cancellationToken = default);
 
     Task<Result> DoiPhongAsync(

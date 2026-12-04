@@ -1,6 +1,6 @@
 @model Hotel.Models.ViewModels.LoaiPhongs.LoaiPhongIndexViewModel
 @{
-    ViewData["Title"] = "Quản lý loại phòng & bảng giá";
+    ViewData["Title"] = Model.CoQuyenQuanTri ? "Quản lý loại phòng & bảng giá" : "Loại phòng & bảng giá";
     var colTable = Model.CoQuyenQuanTri ? "col-12 col-lg-8 lp-col-table" : "col-12 lp-col-table";
     var totalAllLp = Model.TotalAllCount > 0 ? Model.TotalAllCount : Model.Items.Count;
     var activeCount = Model.StatusCounts.Count > 0
@@ -29,7 +29,7 @@
                 </svg>
             </span>
             <div class="lp-hero-text">
-                <h1 class="lp-hero-title">Danh mục loại phòng</h1>
+                <h1 class="lp-hero-title">@(Model.CoQuyenQuanTri ? "Danh mục loại phòng" : "Loại phòng & bảng giá")</h1>
                 <p class="lp-hero-sub">Bảng giá niêm yết · Giá giờ, qua đêm, theo ngày &amp; phụ thu</p>
             </div>
         </div>

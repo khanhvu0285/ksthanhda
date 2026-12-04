@@ -7,6 +7,8 @@
     const submitBtn = document.getElementById('npSubmitBtn');
     const hinhThucEl = document.getElementById('npHinhThucThue');
     const donGiaEl = document.getElementById('npDonGia');
+    const gioTraEl = document.getElementById('npGioTraDuKien');
+    const scheduleWarnBox = document.getElementById('npScheduleWarningBox');
     const khSelectEl = document.getElementById('npKhachHangId');
     const quickBoxEl = document.getElementById('npQuickGuestBox');
     const bookingKhIdEl = document.getElementById('npBookingKhachId');
@@ -18,9 +20,88 @@
         '3': form.dataset.giangay || '0'
     };
 
+    const bizStartHour = Math.min(23, Math.max(0, Number(form.dataset.bizstart || 6)));
+    const isBooked = form.dataset.isbooked === '1';
+    let gioTraManuallyEdited = false;
+
+    function toLocalInputValue(dateObj) {
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+        return dateObj.getFullYear() + '-' + pad(dateObj.getMonth() + 1) + '-' + pad(dateObj.getDate())
+            + 'T' + pad(dateObj.getHours()) + ':' + pad(dateObj.getMinutes());
+    }
+
+    function computeSuggestedWalkInCheckout(ht) {
+        const now = new Date();
+        if (ht === '1') {
+            return new Date(now.getTime() + 2 * 60 * 60 * 1000);
+        }
+        if (ht === '2') {
+            const checkout = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+            if (now.getHours() >= bizStartHour) {
+                checkout.setDate(checkout.getDate() + 1);
+            }
+            return checkout;
+        }
+        return new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    }
+
+    let currentScheduleConflictMsg = (scheduleWarnBox && scheduleWarnBox.classList.contains('alert-danger'))
+        ? (scheduleWarnBox.textContent || '').trim()
+        : '';
+
+    async function refreshScheduleWarning() {
+        if (!scheduleWarnBox) return;
+        const warnUrl = form.dataset.schedulewarnurl;
+        const phongId = form.dataset.phongid;
+        if (!warnUrl || !phongId) return;
+
+        const params = new URLSearchParams();
+        params.set('phongId', phongId);
+        if (form.dataset.datphongid) params.set('datPhongId', form.dataset.datphongid);
+        if (hinhThucEl && hinhThucEl.value) params.set('hinhThucThue', hinhThucEl.value);
+        if (gioTraEl && gioTraEl.value) params.set('gioTraDuKien', gioTraEl.value);
+
+        try {
+            const res = await fetch(warnUrl + '?' + params.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const payload = await res.json().catch(function () { return null; });
+            const w = payload && payload.success ? payload.data : null;
+            if (!w || (!w.hasConflict && !w.hasTightScheduleNotice)) {
+                currentScheduleConflictMsg = '';
+                scheduleWarnBox.textContent = '';
+                scheduleWarnBox.classList.add('d-none');
+                scheduleWarnBox.classList.remove('alert-danger', 'alert-warning');
+                return;
+            }
+            currentScheduleConflictMsg = w.hasConflict ? (w.message || '') : '';
+            scheduleWarnBox.textContent = w.message || '';
+            scheduleWarnBox.classList.remove('d-none', 'alert-danger', 'alert-warning');
+            scheduleWarnBox.classList.add(w.hasConflict ? 'alert-danger' : 'alert-warning');
+        } catch {
+            // Ignore transient warning lookup errors
+        }
+    }
+
     if (hinhThucEl && donGiaEl) {
         hinhThucEl.addEventListener('change', function () {
-            donGiaEl.value = prices[hinhThucEl.value || '3'] || '0';
+            const ht = hinhThucEl.value || '3';
+            donGiaEl.value = prices[ht] || '0';
+            if (!isBooked && !gioTraManuallyEdited && gioTraEl) {
+                gioTraEl.value = toLocalInputValue(computeSuggestedWalkInCheckout(ht));
+            }
+            refreshScheduleWarning();
+        });
+    }
+
+    if (gioTraEl) {
+        gioTraEl.addEventListener('change', function () {
+            gioTraManuallyEdited = true;
+            refreshScheduleWarning();
+        });
+        gioTraEl.addEventListener('input', function () {
+            gioTraManuallyEdited = true;
+            refreshScheduleWarning();
         });
     }
 
@@ -119,6 +200,20 @@
                 showError(rosterRes.message);
                 return;
             }
+        }
+
+        if (currentScheduleConflictMsg) {
+            const msg = currentScheduleConflictMsg + ' Bạn vẫn muốn tiếp tục nhận phòng không?';
+            const ok = window.HotelConfirm
+                ? await window.HotelConfirm.ask({
+                    title: 'Cảnh báo lịch giữ phòng',
+                    message: msg,
+                    confirmText: 'Vẫn nhận phòng',
+                    cancelText: 'Quay lại chỉnh'
+                })
+                : window.confirm(msg);
+            if (!ok) return;
+            fd.set('XacNhanBoQuaCanhBao', 'true');
         }
 
         if (submitBtn) submitBtn.disabled = true;
