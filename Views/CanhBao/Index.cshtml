@@ -204,12 +204,19 @@
                                         @if (a.TrangThai == (int)TrangThaiCanhBaoEnum.DangMo)
                                         {
                                             <button type="button"
-                                                    class="btn btn-sm btn-outline-success py-0 px-2 fw-semibold js-open-resolve-alert"
+                                                    class="pms-act-btn pms-act-btn--success js-open-resolve-alert"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-placement="top"
+                                                    title="Xử lý / Đóng"
+                                                    aria-label="Xử lý / Đóng"
                                                     data-id="@a.CanhBaoId"
                                                     data-sophong="@a.SoPhong"
                                                     data-roomlabel="@RoomDisplayHelper.FormatRoom(a.SoPhong, a.Tang)"
                                                     data-mota="@a.MoTa">
-                                                Xử lý / Đóng
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <circle cx="12" cy="12" r="9" />
+                                                    <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+                                                </svg>
                                             </button>
                                         }
                                         else

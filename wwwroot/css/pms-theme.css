@@ -979,3 +979,121 @@ tr.pms-page-hidden {
 .pms-badge--rose { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
 .pms-badge--slate { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
 .pms-badge--cyan { background: #ecfeff; color: #0e7490; border-color: #cffafe; }
+
+/* ---------- Unified Table Icon Action Buttons ---------- */
+.pms-act-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pms-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pms-act-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.pms-act-btn--primary {
+  background: #eaf3ff;
+  color: #2f74ee;
+  border-color: #d5e7fb;
+}
+
+.pms-act-btn--primary:hover {
+  background: #dcecff;
+  border-color: #bcd9fb;
+  color: #1f5fd1;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -12px rgba(47, 116, 238, 0.85);
+}
+
+.pms-act-btn--success {
+  background: #e5faf2;
+  color: #179471;
+  border-color: #c9efe1;
+}
+
+.pms-act-btn--success:hover {
+  background: #d4f6ea;
+  border-color: #b0e8d5;
+  color: #0f8262;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -12px rgba(23, 148, 113, 0.85);
+}
+
+.pms-act-btn--amber {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.pms-act-btn--amber:hover {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -12px rgba(180, 83, 9, 0.75);
+}
+
+.pms-act-btn--violet {
+  background: #f1eeff;
+  color: #6d28d9;
+  border-color: #e2ddff;
+}
+
+.pms-act-btn--violet:hover {
+  background: #e7e1ff;
+  border-color: #d3cbff;
+  color: #5b21b6;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -12px rgba(109, 40, 217, 0.8);
+}
+
+.pms-act-btn--slate {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #dce5f1;
+}
+
+.pms-act-btn--slate:hover {
+  background: #e2e8f0;
+  border-color: #cbd5e1;
+  color: #1e293b;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -12px rgba(71, 85, 105, 0.7);
+}
+
+.pms-act-btn--danger {
+  background: #fff0ee;
+  color: #d9645c;
+  border-color: #fbdcd7;
+}
+
+.pms-act-btn--danger:hover {
+  background: #ffe5e1;
+  border-color: #f8c7c0;
+  color: #c2544a;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px -12px rgba(217, 100, 92, 0.85);
+}

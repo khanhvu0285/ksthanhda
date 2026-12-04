@@ -220,17 +220,30 @@
                                 <td><span class="badge bg-light text-dark border">@statusText</span></td>
                                 <td class="small text-muted">@(string.IsNullOrWhiteSpace(room.GhiChu) ? "---" : room.GhiChu)</td>
                                 <td class="text-center text-nowrap">
-                                    <div class="d-inline-flex gap-1">
+                                    <div class="pms-act-group">
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-secondary js-open-status-modal"
+                                                class="pms-act-btn pms-act-btn--slate js-open-status-modal"
+                                                data-bs-toggle="tooltip"
+                                                data-bs-placement="top"
+                                                title="Đổi trạng thái"
+                                                aria-label="Đổi trạng thái"
                                                 data-id="@room.PhongId"
                                                 data-sophong="@room.SoPhong"
                                                 data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)"
                                                 data-trangthai="@statusInt">
-                                            Trạng thái
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M4 7h10M18 7h2" />
+                                                <circle cx="16" cy="7" r="2" />
+                                                <path d="M4 17h4M12 17h8" />
+                                                <circle cx="10" cy="17" r="2" />
+                                            </svg>
                                         </button>
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-primary js-open-edit-phong"
+                                                class="pms-act-btn pms-act-btn--primary js-open-edit-phong"
+                                                data-bs-toggle="tooltip"
+                                                data-bs-placement="top"
+                                                title="Sửa phòng"
+                                                aria-label="Sửa phòng"
                                                 data-id="@room.PhongId"
                                                 data-sophong="@room.SoPhong"
                                                 data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)"
@@ -238,14 +251,24 @@
                                                 data-loaiphongid="@room.LoaiPhongId"
                                                 data-trangthai="@statusInt"
                                                 data-ghichu="@room.GhiChu">
-                                            Sửa
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+                                            </svg>
                                         </button>
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-danger js-open-delete-phong"
+                                                class="pms-act-btn pms-act-btn--danger js-open-delete-phong"
+                                                data-bs-toggle="tooltip"
+                                                data-bs-placement="top"
+                                                title="Xóa phòng"
+                                                aria-label="Xóa phòng"
                                                 data-id="@room.PhongId"
                                                 data-sophong="@room.SoPhong"
                                                 data-roomlabel="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)">
-                                            Xóa
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" />
+                                                <path d="M6.5 7l.9 12.1A1.9 1.9 0 0 0 9.3 21h5.4a1.9 1.9 0 0 0 1.9-1.9L17.5 7" />
+                                                <path d="M10 11v6M14 11v6" />
+                                            </svg>
                                         </button>
                                     </div>
                                 </td>

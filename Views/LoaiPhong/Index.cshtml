@@ -213,7 +213,7 @@
                                 <th>Trạng thái</th>
                                 @if (Model.CoQuyenQuanTri)
                                 {
-                                    <th class="text-center" style="width: 150px;">Thao tác</th>
+                                    <th class="text-center" style="width: 96px;">Thao tác</th>
                                 }
                             </tr>
                         </thead>
@@ -279,9 +279,13 @@
                                         @if (Model.CoQuyenQuanTri)
                                         {
                                             <td class="text-center">
-                                                <div class="lp-actions">
+                                                <div class="pms-act-group">
                                                     <button type="button"
-                                                            class="lp-act lp-act-edit js-open-edit-loaiphong"
+                                                            class="pms-act-btn pms-act-btn--primary js-open-edit-loaiphong"
+                                                            data-bs-toggle="tooltip"
+                                                            data-bs-placement="top"
+                                                            title="Sửa loại phòng"
+                                                            aria-label="Sửa loại phòng"
                                                             data-id="@item.LoaiPhongId"
                                                             data-ten="@item.TenLoaiPhong"
                                                             data-giagio="@(item.GiaGio ?? 0)"
@@ -294,10 +298,13 @@
                                                         <svg viewBox="0 0 24 24" aria-hidden="true">
                                                             <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" />
                                                         </svg>
-                                                        Sửa
                                                     </button>
                                                     <button type="button"
-                                                            class="lp-act lp-act-del js-open-delete-loaiphong"
+                                                            class="pms-act-btn pms-act-btn--danger js-open-delete-loaiphong"
+                                                            data-bs-toggle="tooltip"
+                                                            data-bs-placement="top"
+                                                            title="Xóa loại phòng"
+                                                            aria-label="Xóa loại phòng"
                                                             data-id="@item.LoaiPhongId"
                                                             data-ten="@item.TenLoaiPhong">
                                                         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -305,7 +312,6 @@
                                                             <path d="M6.5 7l.9 12.1A1.9 1.9 0 0 0 9.3 21h5.4a1.9 1.9 0 0 0 1.9-1.9L17.5 7" />
                                                             <path d="M10 11v6M14 11v6" />
                                                         </svg>
-                                                        Xóa
                                                     </button>
                                                 </div>
                                             </td>

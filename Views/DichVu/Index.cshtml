@@ -222,7 +222,7 @@
                                 <th>Trạng thái</th>
                                 @if (Model.CoQuyenQuanTri)
                                 {
-                                    <th class="text-center" style="width: 150px;">Thao tác</th>
+                                    <th class="text-center" style="width: 96px;">Thao tác</th>
                                 }
                             </tr>
                         </thead>
@@ -312,9 +312,13 @@
                                         @if (Model.CoQuyenQuanTri)
                                         {
                                             <td class="text-center">
-                                                <div class="dv-actions">
+                                                <div class="pms-act-group">
                                                     <button type="button"
-                                                            class="btn btn-sm dv-act dv-act-edit js-open-edit-dichvu"
+                                                            class="pms-act-btn pms-act-btn--primary js-open-edit-dichvu"
+                                                            data-bs-toggle="tooltip"
+                                                            data-bs-placement="top"
+                                                            title="Sửa dịch vụ"
+                                                            aria-label="Sửa dịch vụ"
                                                             data-id="@item.DichVuId"
                                                             data-ten="@item.TenDichVu"
                                                             data-nhom="@(item.NhomDichVu ?? 1)"
@@ -324,10 +328,13 @@
                                                         <svg viewBox="0 0 24 24" aria-hidden="true">
                                                             <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" />
                                                         </svg>
-                                                        Sửa
                                                     </button>
                                                     <button type="button"
-                                                            class="btn btn-sm dv-act dv-act-del js-open-delete-dichvu"
+                                                            class="pms-act-btn pms-act-btn--danger js-open-delete-dichvu"
+                                                            data-bs-toggle="tooltip"
+                                                            data-bs-placement="top"
+                                                            title="Xóa dịch vụ"
+                                                            aria-label="Xóa dịch vụ"
                                                             data-id="@item.DichVuId"
                                                             data-ten="@item.TenDichVu">
                                                         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -335,7 +342,6 @@
                                                             <path d="M6.5 7l.9 12.1A1.9 1.9 0 0 0 9.3 21h5.4a1.9 1.9 0 0 0 1.9-1.9L17.5 7" />
                                                             <path d="M10 11v6M14 11v6" />
                                                         </svg>
-                                                        Xóa
                                                     </button>
                                                 </div>
                                             </td>

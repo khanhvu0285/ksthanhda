@@ -277,17 +277,30 @@
                                             @if (canPickOrCheckIn)
                                             {
                                                 <button type="button"
-                                                        class="btn btn-sm dp-btn dp-btn-checkin js-open-pick-room-checkin"
+                                                        class="btn btn-sm dp-btn dp-btn-icon dp-btn-checkin js-open-pick-room-checkin"
+                                                        data-bs-toggle="tooltip"
+                                                        data-bs-placement="top"
+                                                        title="Chọn phòng &amp; Nhận"
+                                                        aria-label="Chọn phòng &amp; Nhận"
                                                         data-datphongid="@dp.DatPhongId"
                                                         data-ma="@dp.MaDatPhong"
                                                         data-khach="@dp.TenKhachHang">
-                                                    Chọn phòng &amp; Nhận
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <rect x="3.5" y="4" width="7" height="7" rx="1.5" />
+                                                        <rect x="13.5" y="4" width="7" height="7" rx="1.5" />
+                                                        <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+                                                        <path d="m13.5 17 2.2 2.2L20.5 14" />
+                                                    </svg>
                                                 </button>
                                             }
                                             @if (isPending && isOpenEstimate)
                                             {
                                                 <button type="button"
-                                                        class="btn btn-sm btn-outline-primary dp-btn js-open-update-estimate"
+                                                        class="btn btn-sm dp-btn dp-btn-icon dp-btn-edit js-open-update-estimate"
+                                                        data-bs-toggle="tooltip"
+                                                        data-bs-placement="top"
+                                                        title="Sửa số phòng"
+                                                        aria-label="Sửa số phòng"
                                                         data-id="@dp.DatPhongId"
                                                         data-ma="@dp.MaDatPhong"
                                                         data-khach="@dp.TenKhachHang"
@@ -302,7 +315,10 @@
                                                         data-sophong="@(dp.SoPhongDuKien ?? 1)"
                                                         data-songuoi="@(dp.SoNguoiDuKien?.ToString() ?? "")"
                                                         data-ghichu="@(dp.GhiChu ?? "")">
-                                                    Sửa số phòng
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M4 20h4l10-10-4-4L4 16v4z" />
+                                                        <path d="m13.5 6.5 4 4" />
+                                                    </svg>
                                                 </button>
                                             }
                                             @if (canCheckInBooking && heldDetails.Count > 0 && !isOpenEstimate)
@@ -316,22 +332,40 @@
                                                        asp-route-datPhongId="@dp.DatPhongId"
                                                        asp-route-chiTietDatPhongId="@ctSingle.ChiTietDatPhongId"
                                                        asp-route-returnUrl="@Url.Action("Index", "DatPhong")"
-                                                       class="btn btn-sm dp-btn dp-btn-checkin">
-                                                        Nhận phòng
+                                                       class="btn btn-sm dp-btn dp-btn-icon dp-btn-checkin"
+                                                       data-bs-toggle="tooltip"
+                                                       data-bs-placement="top"
+                                                       title="Nhận phòng"
+                                                       aria-label="Nhận phòng">
+                                                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                                                            <path d="M10 17l5-5-5-5" />
+                                                            <path d="M15 12H3" />
+                                                        </svg>
                                                     </a>
                                                 }
                                                 else
                                                 {
                                                     foreach (var ctPending in heldDetails)
                                                     {
+                                                        var roomLabel = RoomDisplayHelper.FormatRoom(ctPending.SoPhong, ctPending.Tang);
                                                         <a asp-controller="LuuTru"
                                                            asp-action="NhanPhong"
                                                            asp-route-phongId="@ctPending.PhongId"
                                                            asp-route-datPhongId="@dp.DatPhongId"
                                                            asp-route-chiTietDatPhongId="@ctPending.ChiTietDatPhongId"
                                                            asp-route-returnUrl="@Url.Action("Index", "DatPhong")"
-                                                           class="btn btn-sm dp-btn dp-btn-checkin">
-                                                            Nhận @RoomDisplayHelper.FormatRoom(ctPending.SoPhong, ctPending.Tang)
+                                                           class="btn btn-sm dp-btn dp-btn-icon dp-btn-checkin"
+                                                           data-bs-toggle="tooltip"
+                                                           data-bs-placement="top"
+                                                           title="Nhận @roomLabel"
+                                                           aria-label="Nhận @roomLabel">
+                                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                                                                <path d="M10 17l5-5-5-5" />
+                                                                <path d="M15 12H3" />
+                                                            </svg>
+                                                            <span class="dp-btn-room-tag">@ctPending.SoPhong</span>
                                                         </a>
                                                     }
                                                 }
@@ -339,10 +373,18 @@
                                             @if (isPending)
                                             {
                                                 <button type="button"
-                                                        class="btn btn-sm dp-btn dp-btn-cancel js-open-huy-datphong"
+                                                        class="btn btn-sm dp-btn dp-btn-icon dp-btn-cancel js-open-huy-datphong"
+                                                        data-bs-toggle="tooltip"
+                                                        data-bs-placement="top"
+                                                        title="Hủy phiếu"
+                                                        aria-label="Hủy phiếu"
                                                         data-id="@dp.DatPhongId"
                                                         data-ma="@dp.MaDatPhong">
-                                                    Hủy phiếu
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <circle cx="12" cy="12" r="9" />
+                                                        <path d="m15 9-6 6" />
+                                                        <path d="m9 9 6 6" />
+                                                    </svg>
                                                 </button>
                                             }
                                         </div>

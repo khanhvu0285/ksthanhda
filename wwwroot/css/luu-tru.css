@@ -535,6 +535,24 @@
     box-shadow: 0 8px 16px -12px rgba(232, 119, 111, .85);
 }
 
+.lt-btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9px;
+}
+
+.lt-btn-icon svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
 /* ---------- Bảng ---------- */
 .lt-table {
     --bs-table-bg: transparent;

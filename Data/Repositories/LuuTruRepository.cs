@@ -126,8 +126,7 @@ public sealed class LuuTruRepository : SharedFunctions, ILuuTruRepository
     {
         const string sql = """
             SELECT *
-            FROM [LT].[GetListLuuTru](@TuKhoa, @PhongId, @TrangThai, @CoXuatHoaDon)
-            ORDER BY [GioNhanPhong] DESC;
+            FROM [LT].[GetListLuuTru](@TuKhoa, @PhongId, @TrangThai, @CoXuatHoaDon);
             """;
 
         var conn = (SqlConnection?)(connection ?? _dbHelper.GetConnection());
@@ -210,7 +209,9 @@ public sealed class LuuTruRepository : SharedFunctions, ILuuTruRepository
                 });
             }
 
-            return list;
+            return list
+                .OrderByDescending(x => x.GioNhanPhong)
+                .ToList();
         }
         finally
         {

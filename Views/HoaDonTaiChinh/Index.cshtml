@@ -187,9 +187,21 @@
                                             }
                                         </td>
                                         <td class="text-center text-nowrap">
-                                            <a asp-action="ChiTiet" asp-route-id="@hd.HoaDonTaiChinhId" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold">
-                                                Xem / In 80×40
-                                            </a>
+                                            <div class="pms-act-group">
+                                                <a asp-action="ChiTiet"
+                                                   asp-route-id="@hd.HoaDonTaiChinhId"
+                                                   class="pms-act-btn pms-act-btn--primary"
+                                                   data-bs-toggle="tooltip"
+                                                   data-bs-placement="top"
+                                                   title="Xem / In 80×40"
+                                                   aria-label="Xem / In 80×40">
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M6 9V4h12v5" />
+                                                        <rect x="4" y="9" width="16" height="8" rx="2" />
+                                                        <path d="M7 14h10v6H7z" />
+                                                    </svg>
+                                                </a>
+                                            </div>
                                         </td>
                                     </tr>
                                 }
@@ -235,9 +247,21 @@
                                         <td class="text-end fo-money">@p.TongChiPhi.ToString("#,##0") đ</td>
                                         <td class="text-end @(p.ConNo > 0 ? "fo-due" : "fo-paid")">@p.ConNo.ToString("#,##0") đ</td>
                                         <td class="text-center">
-                                            <a asp-action="ChiTiet" asp-route-id="@p.PhieuTinhTienId" class="btn btn-sm btn-warning py-0 px-2 fw-semibold">
-                                                Nhập thông tin &amp; Xuất biên lai
-                                            </a>
+                                            <div class="pms-act-group">
+                                                <a asp-action="ChiTiet"
+                                                   asp-route-id="@p.PhieuTinhTienId"
+                                                   class="pms-act-btn pms-act-btn--amber"
+                                                   data-bs-toggle="tooltip"
+                                                   data-bs-placement="top"
+                                                   title="Nhập thông tin &amp; Xuất biên lai"
+                                                   aria-label="Nhập thông tin &amp; Xuất biên lai">
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                                                        <path d="M14 3v6h6" />
+                                                        <path d="M12 12v6M9 15h6" />
+                                                    </svg>
+                                                </a>
+                                            </div>
                                         </td>
                                     </tr>
                                 }

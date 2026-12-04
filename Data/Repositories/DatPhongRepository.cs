@@ -156,8 +156,7 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
     {
         const string sql = """
             SELECT *
-            FROM [DP].[GetListDatPhong](@TuKhoa, @TrangThai, @TuNgay, @DenNgay)
-            ORDER BY [NgayNhanDuKien] DESC;
+            FROM [DP].[GetListDatPhong](@TuKhoa, @TrangThai, @TuNgay, @DenNgay);
             """;
 
         var conn = (SqlConnection?)(connection ?? _dbHelper.GetConnection());
@@ -244,7 +243,9 @@ public sealed class DatPhongRepository : SharedFunctions, IDatPhongRepository
                 });
             }
 
-            return list;
+            return list
+                .OrderByDescending(x => x.NgayNhanDuKien)
+                .ToList();
         }
         finally
         {

@@ -156,15 +156,39 @@
                                     </span>
                                 </td>
                                 <td class="text-center text-nowrap">
-                                    <a asp-action="ChiTiet" asp-route-id="@f.PhieuTinhTienId" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold">
-                                        Mở chi tiết
-                                    </a>
-                                    @if (f.CoXuatHoaDon)
-                                    {
-                                        <a asp-controller="HoaDonTaiChinh" asp-action="ChiTiet" asp-route-id="@f.PhieuTinhTienId" class="btn btn-sm btn-outline-success py-0 px-2 fw-semibold">
-                                            Biên lai
+                                    <div class="pms-act-group">
+                                        <a asp-action="ChiTiet"
+                                           asp-route-id="@f.PhieuTinhTienId"
+                                           class="pms-act-btn pms-act-btn--primary"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="top"
+                                           title="Mở chi tiết"
+                                           aria-label="Mở chi tiết">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M6 3h9l4 4v14H6z" />
+                                                <path d="M15 3v4h4" />
+                                                <path d="M9.5 12h5" />
+                                                <path d="M9.5 16h3.5" />
+                                            </svg>
                                         </a>
-                                    }
+                                        @if (f.CoXuatHoaDon)
+                                        {
+                                            <a asp-controller="HoaDonTaiChinh"
+                                               asp-action="ChiTiet"
+                                               asp-route-id="@f.PhieuTinhTienId"
+                                               class="pms-act-btn pms-act-btn--success"
+                                               data-bs-toggle="tooltip"
+                                               data-bs-placement="top"
+                                               title="Biên lai"
+                                               aria-label="Biên lai">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M5 3.5h14v17l-2.5-1.7-2.5 1.7-2-1.7-2 1.7-2.5-1.7L5 20.5z" />
+                                                    <path d="M8.5 8.5h7" />
+                                                    <path d="M8.5 12.5h5" />
+                                                </svg>
+                                            </a>
+                                        }
+                                    </div>
                                 </td>
                             </tr>
                         }

@@ -73,7 +73,7 @@
                         <th>Tên menu</th>
                         <th>Đường dẫn</th>
                         <th>Vai trò được cấp quyền</th>
-                        <th class="text-end" style="width: @(isDevMode ? "215px" : "96px");">Thao tác</th>
+                        <th class="text-end" style="width: @(isDevMode ? "132px" : "68px");">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -150,57 +150,86 @@
                                     </div>
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    @if (isDevMode)
-                                    {
-                                        <button type="button"
-                                                class="btn ops-btn-xs btn-action-role js-open-roles-modal"
-                                                data-id="@item.MenuId"
-                                                data-name="@item.MenuItemName"
-                                                data-roles="@item.UserRole"
-                                                data-locked-role="@lockedRole">
-                                            Phân quyền
-                                        </button>
-                                        <button type="button"
-                                                class="btn ops-btn-xs btn-action-reset js-open-edit-menu"
-                                                data-id="@item.MenuId"
-                                                data-name="@item.MenuItemName"
-                                                data-desc="@item.Description"
-                                                data-url="@item.Url"
-                                                data-controller="@item.ControllerName"
-                                                data-action="@item.ActionName"
-                                                data-seq="@(item.DisplaySequence ?? 0)"
-                                                data-parent="@item.ParentMenuItemId"
-                                                data-servicetype="@item.ServiceType"
-                                                data-icon="@item.Icon"
-                                                data-svg="@item.SvgPath"
-                                                data-roles="@item.UserRole"
-                                                data-locked-role="@lockedRole">
-                                            Sửa
-                                        </button>
-                                        @if (!isProtected)
+                                    <div class="pms-act-group">
+                                        @if (isDevMode)
                                         {
                                             <button type="button"
-                                                    class="btn ops-btn-xs btn-action-lock js-open-delete-menu"
+                                                    class="pms-act-btn pms-act-btn--violet js-open-roles-modal"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-placement="top"
+                                                    title="Phân quyền"
+                                                    aria-label="Phân quyền"
                                                     data-id="@item.MenuId"
-                                                    data-name="@item.MenuItemName">
-                                                Xóa
+                                                    data-name="@item.MenuItemName"
+                                                    data-roles="@item.UserRole"
+                                                    data-locked-role="@lockedRole">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M12 3l7 3.5v5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5v-5z" />
+                                                    <path d="m9.5 12 1.8 1.8 3.4-3.6" />
+                                                </svg>
+                                            </button>
+                                            <button type="button"
+                                                    class="pms-act-btn pms-act-btn--amber js-open-edit-menu"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-placement="top"
+                                                    title="Sửa menu"
+                                                    aria-label="Sửa menu"
+                                                    data-id="@item.MenuId"
+                                                    data-name="@item.MenuItemName"
+                                                    data-desc="@item.Description"
+                                                    data-url="@item.Url"
+                                                    data-controller="@item.ControllerName"
+                                                    data-action="@item.ActionName"
+                                                    data-seq="@(item.DisplaySequence ?? 0)"
+                                                    data-parent="@item.ParentMenuItemId"
+                                                    data-servicetype="@item.ServiceType"
+                                                    data-icon="@item.Icon"
+                                                    data-svg="@item.SvgPath"
+                                                    data-roles="@item.UserRole"
+                                                    data-locked-role="@lockedRole">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+                                                </svg>
+                                            </button>
+                                            @if (!isProtected)
+                                            {
+                                                <button type="button"
+                                                        class="pms-act-btn pms-act-btn--danger js-open-delete-menu"
+                                                        data-bs-toggle="tooltip"
+                                                        data-bs-placement="top"
+                                                        title="Xóa menu"
+                                                        aria-label="Xóa menu"
+                                                        data-id="@item.MenuId"
+                                                        data-name="@item.MenuItemName">
+                                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                        <path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" />
+                                                        <path d="M6.5 7l.9 12.1A1.9 1.9 0 0 0 9.3 21h5.4a1.9 1.9 0 0 0 1.9-1.9L17.5 7" />
+                                                        <path d="M10 11v6M14 11v6" />
+                                                    </svg>
+                                                </button>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <button type="button"
+                                                    class="pms-act-btn pms-act-btn--amber js-open-basic-edit-menu"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-placement="top"
+                                                    title="Sửa menu"
+                                                    aria-label="Sửa menu"
+                                                    data-id="@item.MenuId"
+                                                    data-name="@item.MenuItemName"
+                                                    data-seq="@(item.DisplaySequence ?? 0)"
+                                                    data-parent="@item.ParentMenuItemId"
+                                                    data-servicetype="@item.ServiceType"
+                                                    data-icon="@item.Icon"
+                                                    data-svg="@item.SvgPath">
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+                                                </svg>
                                             </button>
                                         }
-                                    }
-                                    else
-                                    {
-                                        <button type="button"
-                                                class="btn ops-btn-xs btn-action-reset js-open-basic-edit-menu"
-                                                data-id="@item.MenuId"
-                                                data-name="@item.MenuItemName"
-                                                data-seq="@(item.DisplaySequence ?? 0)"
-                                                data-parent="@item.ParentMenuItemId"
-                                                data-servicetype="@item.ServiceType"
-                                                data-icon="@item.Icon"
-                                                data-svg="@item.SvgPath">
-                                            Sửa
-                                        </button>
-                                    }
+                                    </div>
                                 </td>
                             </tr>
                         }

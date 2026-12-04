@@ -238,4 +238,28 @@
             };
         }
     };
+
+    function bindTooltipEl(el) {
+        if (!el || el.dataset.bsTipInit === '1' || !window.bootstrap || !window.bootstrap.Tooltip) return null;
+        el.dataset.bsTipInit = '1';
+        const tip = window.bootstrap.Tooltip.getOrCreateInstance(el, {
+            container: 'body',
+            trigger: 'hover',
+            delay: { show: 60, hide: 0 }
+        });
+        el.addEventListener('click', function () {
+            tip.hide();
+        });
+        return tip;
+    }
+
+    if (window.bootstrap && window.bootstrap.Tooltip) {
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(bindTooltipEl);
+        document.addEventListener('mouseover', function (e) {
+            const target = e.target && e.target.closest ? e.target.closest('[data-bs-toggle="tooltip"]') : null;
+            if (!target || target.dataset.bsTipInit === '1') return;
+            const tip = bindTooltipEl(target);
+            if (tip) tip.show();
+        });
+    }
 })();

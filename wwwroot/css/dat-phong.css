@@ -525,6 +525,57 @@
     box-shadow: 0 8px 16px -12px rgba(232, 119, 111, .85);
 }
 
+.dp-btn-edit {
+    background-color: #eaf3ff;
+    color: #2f74ee;
+    border-color: #d5e7fb;
+}
+
+.dp-btn-edit:hover {
+    background-color: #dcecff;
+    border-color: #bcd9fb;
+    color: #1f5fd1;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px -12px rgba(74, 140, 247, .9);
+}
+
+.dp-btn-icon {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 9px;
+}
+
+.dp-btn-icon svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.dp-btn-room-tag {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    min-width: 18px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: #179471;
+    color: #fff;
+    font-size: .56rem;
+    font-weight: 800;
+    line-height: 14px;
+    text-align: center;
+    border: 1.5px solid #fff;
+    pointer-events: none;
+}
+
 /* ---------- Bảng ---------- */
 .dp-table {
     --bs-table-bg: transparent;
@@ -1496,7 +1547,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 5px;
+    gap: 7px;
 }
 
 .dp-qty-control {

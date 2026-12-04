@@ -233,28 +233,57 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="d-inline-flex flex-wrap gap-1 justify-content-center">
-                                        <a asp-controller="PhieuTinhTien" asp-action="ChiTiet" asp-route-id="@lt.LuuTruId" class="btn btn-sm lt-btn lt-btn-money">
-                                            Phiếu tính tiền
+                                        <a asp-controller="PhieuTinhTien"
+                                           asp-action="ChiTiet"
+                                           asp-route-id="@lt.LuuTruId"
+                                           class="btn btn-sm lt-btn lt-btn-icon lt-btn-money"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="top"
+                                           title="Phiếu tính tiền"
+                                           aria-label="Phiếu tính tiền">
+                                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                <path d="M5 3.5h14v17l-2.5-1.7-2.5 1.7-2-1.7-2 1.7-2.5-1.7L5 20.5z" />
+                                                <path d="M8.5 8.5h7" />
+                                                <path d="M8.5 12h7" />
+                                                <path d="M8.5 15.5h4.5" />
+                                            </svg>
                                         </a>
                                         @if (isActive)
                                         {
                                             <button type="button"
-                                                    class="btn btn-sm lt-btn lt-btn-swap js-open-doiphong"
+                                                    class="btn btn-sm lt-btn lt-btn-icon lt-btn-swap js-open-doiphong"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-placement="top"
+                                                    title="Đổi phòng"
+                                                    aria-label="Đổi phòng"
                                                     data-id="@lt.LuuTruId"
                                                     data-sophong="@lt.SoPhong"
                                                     data-roomlabel="@RoomDisplayHelper.FormatRoom(lt.SoPhong, lt.Tang)"
                                                     data-tenkhach="@lt.TenKhachHang">
-                                                Đổi phòng
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="m16 3 4 4-4 4" />
+                                                    <path d="M20 7H4" />
+                                                    <path d="m8 21-4-4 4-4" />
+                                                    <path d="M4 17h16" />
+                                                </svg>
                                             </button>
                                             <button type="button"
-                                                    class="btn btn-sm lt-btn lt-btn-checkout js-open-checkout"
+                                                    class="btn btn-sm lt-btn lt-btn-icon lt-btn-checkout js-open-checkout"
+                                                    data-bs-toggle="tooltip"
+                                                    data-bs-placement="top"
+                                                    title="Trả phòng"
+                                                    aria-label="Trả phòng"
                                                     data-id="@lt.LuuTruId"
                                                     data-sophong="@lt.SoPhong"
                                                     data-roomlabel="@RoomDisplayHelper.FormatRoom(lt.SoPhong, lt.Tang)"
                                                     data-tenkhach="@lt.TenKhachHang"
                                                     data-conno="@(phieu?.ConNo ?? 0m)"
                                                     data-xuathd="@lt.CoXuatHoaDon.ToString().ToLowerInvariant()">
-                                                Trả phòng
+                                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                                    <path d="m16 17 5-5-5-5" />
+                                                    <path d="M21 12H9" />
+                                                </svg>
                                             </button>
                                         }
                                     </div>
