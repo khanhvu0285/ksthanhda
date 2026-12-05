@@ -133,14 +133,14 @@ public sealed class RoomChargeService : IRoomChargeService
 
         if (roomLines.Count == 0) return 0;
 
-        var now = endOverride ?? DateTime.Now;
+        var now = endOverride ?? _businessDateProvider.GetLocalNow();
         var stayEnd = ResolveStayEnd(luuTru, now, giaPhuThuQuaGio);
         var updates = new List<(ChiTietPhieuTinhTien Line, decimal Quantity)>();
 
         for (var i = 0; i < roomLines.Count; i++)
         {
             var line = roomLines[i];
-            var start = ResolveSegmentStart(line, luuTru);
+            var start = ResolveSegmentStart(line, luuTru, now);
             var end = i + 1 < roomLines.Count
                 ? (roomLines[i + 1].CreateDate ?? now)
                 : stayEnd;
@@ -220,8 +220,8 @@ public sealed class RoomChargeService : IRoomChargeService
             return Result<Guid>.Ok(last.ChiTietPhieuTinhTienId!.Value, "Đơn giá không thay đổi, không cần tách dòng.");
         }
 
-        var now = DateTime.Now;
-        var start = ResolveSegmentStart(last, luuTru);
+        var now = _businessDateProvider.GetLocalNow();
+        var start = ResolveSegmentStart(last, luuTru, now);
         var oldQuantity = ComputeQuantity(luuTru.HinhThucThue, start, now, _businessDateProvider.BusinessDayStartHour);
 
         var closeRes = await _phieuTinhTiens.UpdateItemChiTietPhieuTinhTienAsync(
@@ -323,7 +323,7 @@ public sealed class RoomChargeService : IRoomChargeService
                 p => rateByLoaiPhong.TryGetValue(p.LoaiPhongId!.Value, out var r) ? r : 0m);
 
         var anyUpdated = false;
-        var now = DateTime.Now;
+        var now = _businessDateProvider.GetLocalNow();
 
         foreach (var stay in activeStays)
         {
@@ -375,7 +375,7 @@ public sealed class RoomChargeService : IRoomChargeService
         DateTime? nowOverride = null,
         IReadOnlyList<ChiTietPhieuTinhTien>? chiTiet = null)
     {
-        var now = nowOverride ?? DateTime.Now;
+        var now = nowOverride ?? _businessDateProvider.GetLocalNow();
         var start = luuTru.GioNhanPhong ?? now;
         var actualEnd = luuTru.GioTraThucTe ?? (now < start ? start : now);
         var elapsed = actualEnd > start ? actualEnd - start : TimeSpan.Zero;
@@ -454,9 +454,9 @@ public sealed class RoomChargeService : IRoomChargeService
         return overtimeHours > 0d && overtimeHours <= OvertimeCapHours;
     }
 
-    private static DateTime ResolveSegmentStart(ChiTietPhieuTinhTien line, LuuTru luuTru)
+    private static DateTime ResolveSegmentStart(ChiTietPhieuTinhTien line, LuuTru luuTru, DateTime fallbackNow)
     {
-        var start = line.CreateDate ?? luuTru.GioNhanPhong ?? DateTime.Now;
+        var start = line.CreateDate ?? luuTru.GioNhanPhong ?? fallbackNow;
         if (luuTru.GioNhanPhong.HasValue && start < luuTru.GioNhanPhong.Value)
         {
             start = luuTru.GioNhanPhong.Value;

@@ -243,7 +243,11 @@
                 var isActiveChip = Model.TrangThaiPhongFilter == intVal;
                 var targetStatus = isActiveChip ? (int?)null : intVal;
                 var chipActiveClass = isActiveChip ? "is-active" : string.Empty;
-                var chipTitle = isActiveChip ? "Bỏ lọc trạng thái này" : "Lọc theo trạng thái " + st.GetDescription();
+                var chipTitle = isActiveChip
+                    ? "Bỏ lọc trạng thái này"
+                    : (st == TrangThaiPhongEnum.DaDat
+                        ? "Đã đặt: giữ phòng cho khách sắp nhận trong 24h tới (lịch đặt > 24h xem ở mục Đặt phòng)"
+                        : "Lọc theo trạng thái " + st.GetDescription());
                 var chipCurrent = isActiveChip ? "page" : "false";
                 <a asp-action="Index"
                    asp-route-tuKhoa="@Model.TuKhoa"

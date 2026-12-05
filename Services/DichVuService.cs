@@ -11,17 +11,20 @@ public sealed class DichVuService : IDichVuService
     private readonly IUserAccountRepository _userAccounts;
     private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
+    private readonly INhatKyService _nhatKy;
 
     public DichVuService(
         IDichVuRepository dichVus,
         IUserAccountRepository userAccounts,
         CurrentUserRoleCache roleCache,
-        RoleScopeResolver roleScopeResolver)
+        RoleScopeResolver roleScopeResolver,
+        INhatKyService nhatKy)
     {
         _dichVus = dichVus;
         _userAccounts = userAccounts;
         _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
+        _nhatKy = nhatKy;
     }
 
     public async Task<Result<DichVuIndexViewModel>> GetIndexAsync(
@@ -113,7 +116,19 @@ public sealed class DichVuService : IDichVuService
 
         if (model.DichVuId is null || model.DichVuId == Guid.Empty)
         {
-            return await _dichVus.CreateItemDichVuAsync(entity, cancellationToken: cancellationToken);
+            var createRes = await _dichVus.CreateItemDichVuAsync(entity, cancellationToken: cancellationToken);
+            if (createRes.Success)
+            {
+                await _nhatKy.GhiAsync(
+                    currentUser,
+                    "DichVu",
+                    createRes.Data,
+                    "ThemDichVu",
+                    $"Thêm dịch vụ {ten}: đơn giá {model.DonGia:#,##0}đ/{model.DonViTinh ?? "lần"}.",
+                    duLieuMoi: $"TenDichVu={ten}; DonViTinh={model.DonViTinh}; DonGia={model.DonGia:0}; NhomDichVu={nhom}; TrangThai={trangThai}",
+                    cancellationToken: cancellationToken);
+            }
+            return createRes;
         }
 
         var existing = await _dichVus.GetItemDichVuAsync(model.DichVuId.Value, cancellationToken: cancellationToken);
@@ -123,6 +138,18 @@ public sealed class DichVuService : IDichVuService
         }
 
         var updateRes = await _dichVus.UpdateItemDichVuAsync(entity, cancellationToken: cancellationToken);
+        if (updateRes.Success)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "DichVu",
+                model.DichVuId.Value,
+                "SuaDichVu",
+                $"Cập nhật dịch vụ {ten}: đơn giá {model.DonGia:#,##0}đ/{model.DonViTinh ?? "lần"}.",
+                duLieuCu: $"TenDichVu={existing.TenDichVu}; DonViTinh={existing.DonViTinh}; DonGia={existing.DonGia ?? 0m:0}; NhomDichVu={existing.NhomDichVu}; TrangThai={existing.TrangThai}",
+                duLieuMoi: $"TenDichVu={ten}; DonViTinh={model.DonViTinh}; DonGia={model.DonGia:0}; NhomDichVu={nhom}; TrangThai={trangThai}",
+                cancellationToken: cancellationToken);
+        }
         return updateRes.Success
             ? Result<Guid>.Ok(model.DichVuId.Value, updateRes.Message)
             : Result<Guid>.Fail(updateRes.Code, updateRes.Message ?? "Không thể cập nhật dịch vụ.", updateRes.Errors);
@@ -149,7 +176,19 @@ public sealed class DichVuService : IDichVuService
             return Result.Fail(404, "Không tìm thấy dịch vụ cần xóa.");
         }
 
-        return await _dichVus.DeleteItemDichVuAsync(dichVuId, cancellationToken: cancellationToken);
+        var deleteRes = await _dichVus.DeleteItemDichVuAsync(dichVuId, cancellationToken: cancellationToken);
+        if (deleteRes.Success)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "DichVu",
+                dichVuId,
+                "XoaDichVu",
+                $"Xóa dịch vụ {existing.TenDichVu}.",
+                duLieuCu: $"TenDichVu={existing.TenDichVu}; DonViTinh={existing.DonViTinh}; DonGia={existing.DonGia ?? 0m:0}; NhomDichVu={existing.NhomDichVu}; TrangThai={existing.TrangThai}",
+                cancellationToken: cancellationToken);
+        }
+        return deleteRes;
     }
 
     private async Task<bool> IsAdminAsync(string currentUser, CancellationToken cancellationToken)

@@ -11,17 +11,20 @@ public sealed class LoaiPhongService : ILoaiPhongService
     private readonly IUserAccountRepository _userAccounts;
     private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
+    private readonly INhatKyService _nhatKy;
 
     public LoaiPhongService(
         ILoaiPhongRepository loaiPhongs,
         IUserAccountRepository userAccounts,
         CurrentUserRoleCache roleCache,
-        RoleScopeResolver roleScopeResolver)
+        RoleScopeResolver roleScopeResolver,
+        INhatKyService nhatKy)
     {
         _loaiPhongs = loaiPhongs;
         _userAccounts = userAccounts;
         _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
+        _nhatKy = nhatKy;
     }
 
     public async Task<Result<LoaiPhongIndexViewModel>> GetIndexAsync(
@@ -101,7 +104,19 @@ public sealed class LoaiPhongService : ILoaiPhongService
 
         if (model.LoaiPhongId is null || model.LoaiPhongId == Guid.Empty)
         {
-            return await _loaiPhongs.CreateItemLoaiPhongAsync(entity, cancellationToken: cancellationToken);
+            var createRes = await _loaiPhongs.CreateItemLoaiPhongAsync(entity, cancellationToken: cancellationToken);
+            if (createRes.Success)
+            {
+                await _nhatKy.GhiAsync(
+                    currentUser,
+                    "LoaiPhong",
+                    createRes.Data,
+                    "ThemLoaiPhong",
+                    $"Thêm loại phòng {ten}: Giờ {model.GiaGio:#,##0}đ, Qua đêm {model.GiaQuaDem:#,##0}đ, Ngày {model.GiaNgay:#,##0}đ, Phụ thu quá giờ {model.GiaPhuThuQuaGio:#,##0}đ.",
+                    duLieuMoi: $"TenLoaiPhong={ten}; GiaGio={model.GiaGio:0}; GiaQuaDem={model.GiaQuaDem:0}; GiaNgay={model.GiaNgay:0}; GiaPhuThuQuaGio={model.GiaPhuThuQuaGio:0}; SoKhachToiDa={model.SoKhachToiDa}; TrangThai={trangThai}",
+                    cancellationToken: cancellationToken);
+            }
+            return createRes;
         }
 
         var existing = await _loaiPhongs.GetItemLoaiPhongAsync(model.LoaiPhongId.Value, cancellationToken: cancellationToken);
@@ -111,6 +126,18 @@ public sealed class LoaiPhongService : ILoaiPhongService
         }
 
         var updateRes = await _loaiPhongs.UpdateItemLoaiPhongAsync(entity, cancellationToken: cancellationToken);
+        if (updateRes.Success)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "LoaiPhong",
+                model.LoaiPhongId.Value,
+                "SuaLoaiPhong",
+                $"Cập nhật loại phòng {ten}: Giờ {model.GiaGio:#,##0}đ, Qua đêm {model.GiaQuaDem:#,##0}đ, Ngày {model.GiaNgay:#,##0}đ, Phụ thu quá giờ {model.GiaPhuThuQuaGio:#,##0}đ.",
+                duLieuCu: $"TenLoaiPhong={existing.TenLoaiPhong}; GiaGio={existing.GiaGio ?? 0m:0}; GiaQuaDem={existing.GiaQuaDem ?? 0m:0}; GiaNgay={existing.GiaNgay ?? 0m:0}; GiaPhuThuQuaGio={existing.GiaPhuThuQuaGio ?? 0m:0}; SoKhachToiDa={existing.SoKhachToiDa}; TrangThai={existing.TrangThai}",
+                duLieuMoi: $"TenLoaiPhong={ten}; GiaGio={model.GiaGio:0}; GiaQuaDem={model.GiaQuaDem:0}; GiaNgay={model.GiaNgay:0}; GiaPhuThuQuaGio={model.GiaPhuThuQuaGio:0}; SoKhachToiDa={model.SoKhachToiDa}; TrangThai={trangThai}",
+                cancellationToken: cancellationToken);
+        }
         return updateRes.Success
             ? Result<Guid>.Ok(model.LoaiPhongId.Value, updateRes.Message)
             : Result<Guid>.Fail(updateRes.Code, updateRes.Message ?? "Không thể cập nhật loại phòng.", updateRes.Errors);
@@ -137,7 +164,19 @@ public sealed class LoaiPhongService : ILoaiPhongService
             return Result.Fail(404, "Không tìm thấy loại phòng cần xóa.");
         }
 
-        return await _loaiPhongs.DeleteItemLoaiPhongAsync(loaiPhongId, cancellationToken: cancellationToken);
+        var deleteRes = await _loaiPhongs.DeleteItemLoaiPhongAsync(loaiPhongId, cancellationToken: cancellationToken);
+        if (deleteRes.Success)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "LoaiPhong",
+                loaiPhongId,
+                "XoaLoaiPhong",
+                $"Xóa loại phòng {existing.TenLoaiPhong}.",
+                duLieuCu: $"TenLoaiPhong={existing.TenLoaiPhong}; GiaGio={existing.GiaGio ?? 0m:0}; GiaQuaDem={existing.GiaQuaDem ?? 0m:0}; GiaNgay={existing.GiaNgay ?? 0m:0}; GiaPhuThuQuaGio={existing.GiaPhuThuQuaGio ?? 0m:0}; TrangThai={existing.TrangThai}",
+                cancellationToken: cancellationToken);
+        }
+        return deleteRes;
     }
 
     private async Task<bool> IsAdminAsync(string currentUser, CancellationToken cancellationToken)

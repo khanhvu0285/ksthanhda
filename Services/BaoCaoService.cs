@@ -94,7 +94,7 @@ public sealed class BaoCaoService : IBaoCaoService
             .ToDictionary(g => g.Key, g => g.Count());
 
         // Tab 1: Kiem tra dot xuat tat ca cac phong hoat dong
-        var nowLocal = DateTime.Now;
+        var nowLocal = _businessDateProvider.GetLocalNow();
         var spotCheckRooms = new List<KiemTraDotXuatPhongItem>();
         foreach (var room in rooms
                      .Where(r => r.PhongId.HasValue && r.TrangThaiPhong != (int)TrangThaiPhongEnum.NgungSuDung)

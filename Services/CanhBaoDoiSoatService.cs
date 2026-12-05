@@ -374,7 +374,7 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         }
 
         // 2 & 3. ActiveStayRoomNotOccupied + OverdueCheckout
-        var nowLocal = DateTime.Now;
+        var nowLocal = _businessDateProvider.GetLocalNow();
         foreach (var stay in activeStays.Where(s => s.PhongId.HasValue))
         {
             var pid = stay.PhongId!.Value;
@@ -401,7 +401,16 @@ public sealed class CanhBaoDoiSoatService : ICanhBaoDoiSoatService
         foreach (var f in phieuTinhTiens.Where(x => x.PhongId.HasValue))
         {
             var expectedConNo = f.TongChiPhi - f.TongDaThu;
-            if (Math.Abs(expectedConNo - f.ConNo) > 1m || f.ConNo < 0m)
+            var lechSoDu = Math.Abs(expectedConNo - f.ConNo) > 1m;
+            if (f.ConNo < 0m && !lechSoDu)
+            {
+                await RaiseAsync(
+                    f.PhongId!.Value,
+                    (int)LoaiCanhBaoDoiSoatEnum.PhieuTinhTienBalanceMismatch,
+                    (int)MucDoCanhBaoEnum.Cao,
+                    $"Phiếu tính tiền {RoomDisplayHelper.FormatRoom(f.SoPhong, f.Tang)} khách trả thừa {Math.Abs(f.ConNo):#,##0}đ, chưa hoàn tiền.");
+            }
+            else if (lechSoDu)
             {
                 await RaiseAsync(
                     f.PhongId!.Value,

@@ -152,7 +152,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
                         Danh sách buồng phòng
                     </span>
-                    <span class="vs-panel-sub">@Model.Rooms.Count phòng · Chọn trạng thái để cập nhật ngay</span>
+                    <span class="vs-panel-sub">@Model.Rooms.Count phòng · Chọn trạng thái ngay · Phòng Có khách / Đã đặt (nhận ≤ 24h) được khóa; lịch &gt; 24h vẫn dọn bình thường</span>
                 </div>
                 <div class="vs-scroll vs-scroll--rooms">
                     <table class="vs-table vs-table--rooms">
@@ -179,7 +179,20 @@
                                     var isWait = st == (int)TrangThaiPhongEnum.ChoDonPhong;
                                     var isDoing = st == (int)TrangThaiPhongEnum.DangVeSinh;
                                     var isDone = st == (int)TrangThaiPhongEnum.SanSangDonKhach;
-                                    var lockedForHk = !Model.CoQuyenQuanTri && st is (int)TrangThaiPhongEnum.DangCoKhach or (int)TrangThaiPhongEnum.NgungSuDung;
+                                    var isBookedHold = st == (int)TrangThaiPhongEnum.DaDat;
+                                    var lockedForHk = isBookedHold || (!Model.CoQuyenQuanTri && st is (int)TrangThaiPhongEnum.DangCoKhach or (int)TrangThaiPhongEnum.NgungSuDung);
+                                    var lockBadgeText = st switch
+                                    {
+                                        (int)TrangThaiPhongEnum.DaDat => "Khóa · Đã đặt",
+                                        (int)TrangThaiPhongEnum.NgungSuDung => "Khóa · Ngưng",
+                                        _ => "Khóa · Chỉ Admin"
+                                    };
+                                    var lockBadgeTitle = st switch
+                                    {
+                                        (int)TrangThaiPhongEnum.DaDat => "Phòng đang giữ cho khách sắp nhận (≤ 24h) — xử lý qua Đặt phòng/Nhận phòng",
+                                        (int)TrangThaiPhongEnum.NgungSuDung => "Phòng đã ngưng sử dụng — chỉ Quản trị viên được mở lại",
+                                        _ => "Phòng đang có khách — chỉ Quản trị viên được đổi trạng thái vệ sinh"
+                                    };
                                     var coLuuTru = r.PhongId.HasValue && Model.PhongCoLuuTru.Contains(r.PhongId.Value);
 
                                     var occText = st switch
@@ -209,8 +222,8 @@
                                             @if (lockedForHk)
                                             {
                                                 <div class="vs-status-cell">
-                                                    <span class="vs-badge vs-badge--muted" title="Phòng đang có khách — chỉ Quản trị viên được đổi trạng thái vệ sinh">
-                                                        Khóa · Chỉ Admin
+                                                    <span class="vs-badge vs-badge--muted" title="@lockBadgeTitle">
+                                                        @lockBadgeText
                                                     </span>
                                                 </div>
                                             }

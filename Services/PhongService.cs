@@ -20,6 +20,8 @@ public sealed class PhongService : IPhongService
     private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
     private readonly TransactionHelper _transactionHelper;
+    private readonly BusinessDateProvider _businessDateProvider;
+    private readonly INhatKyService _nhatKy;
 
     public PhongService(
         IPhongRepository phongs,
@@ -32,7 +34,9 @@ public sealed class PhongService : IPhongService
         IUserAccountRepository userAccounts,
         CurrentUserRoleCache roleCache,
         RoleScopeResolver roleScopeResolver,
-        TransactionHelper transactionHelper)
+        TransactionHelper transactionHelper,
+        BusinessDateProvider businessDateProvider,
+        INhatKyService nhatKy)
     {
         _phongs = phongs;
         _loaiPhongs = loaiPhongs;
@@ -45,6 +49,8 @@ public sealed class PhongService : IPhongService
         _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
         _transactionHelper = transactionHelper;
+        _businessDateProvider = businessDateProvider;
+        _nhatKy = nhatKy;
     }
 
     public async Task<Result<PhongIndexViewModel>> GetIndexAsync(
@@ -135,6 +141,7 @@ public sealed class PhongService : IPhongService
                 .OrderBy(b => b.NgayNhanDuKien ?? DateTime.MaxValue)
                 .ToDictionary(b => b.DatPhongId!.Value, b => b);
 
+            var hotelNow = _businessDateProvider.GetLocalNow();
             var bookingDetails = await _datPhongs.GetListChiTietDatPhongAsync(cancellationToken: cancellationToken);
             foreach (var bd in bookingDetails.Where(d =>
                          d.PhongId.HasValue
@@ -154,8 +161,8 @@ public sealed class PhongService : IPhongService
                     dp.SoDienThoai,
                     bd.HinhThucThue ?? (int)HinhThucThueEnum.TheoNgay,
                     bd.DonGiaDuKien ?? 0m,
-                    dp.NgayNhanDuKien ?? DateTime.Now,
-                    dp.NgayTraDuKien ?? DateTime.Now.AddDays(1),
+                    dp.NgayNhanDuKien ?? hotelNow,
+                    dp.NgayTraDuKien ?? hotelNow.AddDays(1),
                     dp.TongTienCoc ?? 0m);
             }
 
@@ -300,6 +307,17 @@ public sealed class PhongService : IPhongService
                 return Result<Guid>.Fail(historyRes.Code, historyRes.Message ?? "Không thể ghi lịch sử khởi tạo phòng.");
             }
 
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "Phong",
+                createRes.Data,
+                "ThemPhong",
+                $"Thêm phòng {RoomDisplayHelper.FormatRoom(soPhong, model.Tang)}.",
+                duLieuMoi: $"SoPhong={soPhong}; Tang={model.Tang}; LoaiPhongId={model.LoaiPhongId}; TrangThaiPhong={trangThai}; GhiChu={model.GhiChu}",
+                transaction: tx.Transaction,
+                connection: tx.Connection,
+                cancellationToken: cancellationToken);
+
             await tx.CommitAsync(cancellationToken);
             return Result<Guid>.Ok(createRes.Data, createRes.Message);
         }
@@ -356,6 +374,18 @@ public sealed class PhongService : IPhongService
                 return Result<Guid>.Fail(historyRes.Code, historyRes.Message ?? "Không thể ghi lịch sử thay đổi trạng thái phòng.");
             }
         }
+
+        await _nhatKy.GhiAsync(
+            currentUser,
+            "Phong",
+            model.PhongId.Value,
+            "SuaPhong",
+            $"Cập nhật phòng {RoomDisplayHelper.FormatRoom(soPhong, model.Tang)}.",
+            duLieuCu: $"SoPhong={existing.SoPhong}; Tang={existing.Tang}; LoaiPhongId={existing.LoaiPhongId}; TrangThaiPhong={existing.TrangThaiPhong}; GhiChu={existing.GhiChu}",
+            duLieuMoi: $"SoPhong={soPhong}; Tang={model.Tang}; LoaiPhongId={model.LoaiPhongId}; TrangThaiPhong={trangThai}; GhiChu={model.GhiChu}",
+            transaction: tx.Transaction,
+            connection: tx.Connection,
+            cancellationToken: cancellationToken);
 
         await tx.CommitAsync(cancellationToken);
         return Result<Guid>.Ok(model.PhongId.Value, updateRes.Message);
@@ -417,10 +447,17 @@ public sealed class PhongService : IPhongService
             return Result.Fail(404, "Không tìm thấy phòng.");
         }
 
-        if (chiBuongPhong && existing.TrangThaiPhong is (int)TrangThaiPhongEnum.DangCoKhach or (int)TrangThaiPhongEnum.NgungSuDung)
+        if (chiBuongPhong && existing.TrangThaiPhong is (int)TrangThaiPhongEnum.DangCoKhach or (int)TrangThaiPhongEnum.DaDat or (int)TrangThaiPhongEnum.NgungSuDung)
         {
             await tx.RollbackAsync(cancellationToken);
-            return Result.Fail(403, "Buồng phòng không được phép tự đổi trạng thái phòng đang có khách hoặc đã ngưng sử dụng.");
+            return Result.Fail(403, "Buồng phòng không được phép tự đổi trạng thái phòng đang có khách, đang giữ chỗ hoặc đã ngưng sử dụng.");
+        }
+
+        if (existing.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat
+            && model.TrangThaiMoi != (int)TrangThaiPhongEnum.DaDat)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(existing.SoPhong, existing.Tang)} đang được giữ cho đặt phòng. Vui lòng xử lý qua luồng Đặt phòng/Nhận phòng.");
         }
 
         if (model.TrangThaiMoi != (int)TrangThaiPhongEnum.DangCoKhach)
@@ -504,7 +541,19 @@ public sealed class PhongService : IPhongService
             return Result.Fail(404, "Không tìm thấy phòng cần xóa.");
         }
 
-        return await _phongs.DeleteItemPhongAsync(phongId, cancellationToken: cancellationToken);
+        var deleteRes = await _phongs.DeleteItemPhongAsync(phongId, cancellationToken: cancellationToken);
+        if (deleteRes.Success)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "Phong",
+                phongId,
+                "XoaPhong",
+                $"Xóa phòng {RoomDisplayHelper.FormatRoom(existing.SoPhong, existing.Tang)}.",
+                duLieuCu: $"SoPhong={existing.SoPhong}; Tang={existing.Tang}; LoaiPhongId={existing.LoaiPhongId}; TrangThaiPhong={existing.TrangThaiPhong}; GhiChu={existing.GhiChu}",
+                cancellationToken: cancellationToken);
+        }
+        return deleteRes;
     }
 
     public async Task<Result<IReadOnlyList<LichSuTrangThaiPhong>>> GetLichSuAsync(

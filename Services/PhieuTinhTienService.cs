@@ -154,7 +154,7 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
         }
 
         // Tự động tính lại SL (giờ/đêm/ngày) cho các dòng Tiền phòng khi mở Phiếu tính tiền.
-        var now = DateTime.Now;
+        var now = _businessDateProvider.GetLocalNow();
         var syncedLines = await _roomCharges.SyncAsync(
             phieu,
             luuTru,
@@ -312,16 +312,10 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             donGia = -donGia;
         }
 
-        var thanhTienCheck = Math.Round(model.SoLuong * donGia, 0, MidpointRounding.AwayFromZero);
-        if (model.LoaiDong is (int)LoaiDongPhieuTinhTienEnum.GiamGia or (int)LoaiDongPhieuTinhTienEnum.DieuChinh
-            && Math.Abs(thanhTienCheck) > 200_000m)
+        if (donGia < 0m && model.LoaiDong is not ((int)LoaiDongPhieuTinhTienEnum.GiamGia or (int)LoaiDongPhieuTinhTienEnum.DieuChinh))
         {
-            var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-            if (!Roles.IsSupervisorOrAdmin(roles))
-            {
-                await tx.RollbackAsync(cancellationToken);
-                return Result<Guid>.Fail(403, "Giảm giá hoặc điều chỉnh doanh thu vượt ngưỡng 200.000đ cần Admin hoặc Trưởng bộ phận duyệt.");
-            }
+            await tx.RollbackAsync(cancellationToken);
+            return Result<Guid>.Fail(400, "Đơn giá không được âm. Vui lòng dùng loại dòng Giảm giá/Điều chỉnh và nhập lý do.");
         }
 
         var businessDate = _businessDateProvider.GetCurrentBusinessDate().ToDateTime(TimeOnly.MinValue);
@@ -391,6 +385,12 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             return Result.Fail(404, "Không tìm thấy dòng chi tiết phiếu tính tiền cần sửa.");
         }
 
+        if (existing.LoaiDong == (int)LoaiDongPhieuTinhTienEnum.TienPhong)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Không thể sửa dòng tiền phòng. Vui lòng dùng chức năng đổi phòng hoặc điều chỉnh phù hợp.");
+        }
+
         var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(model.PhieuTinhTienId, tx.Transaction, tx.Connection, cancellationToken);
         if (phieu is null || phieu.PhieuTinhTienId is null || phieu.LuuTruId is null)
         {
@@ -436,16 +436,10 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             donGia = -donGia;
         }
 
-        var newTotalCheck = Math.Round(model.SoLuong * donGia, 0, MidpointRounding.AwayFromZero);
-        if (loaiDong is (int)LoaiDongPhieuTinhTienEnum.GiamGia or (int)LoaiDongPhieuTinhTienEnum.DieuChinh
-            && Math.Abs(newTotalCheck) > 200_000m)
+        if (donGia < 0m && loaiDong is not ((int)LoaiDongPhieuTinhTienEnum.GiamGia or (int)LoaiDongPhieuTinhTienEnum.DieuChinh))
         {
-            var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-            if (!Roles.IsSupervisorOrAdmin(roles))
-            {
-                await tx.RollbackAsync(cancellationToken);
-                return Result.Fail(403, "Sửa giảm giá hoặc điều chỉnh doanh thu vượt ngưỡng 200.000đ cần Admin hoặc Trưởng bộ phận duyệt.");
-            }
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Đơn giá không được âm. Vui lòng dùng loại dòng Giảm giá/Điều chỉnh và nhập lý do.");
         }
 
         var dienGiai = !string.IsNullOrWhiteSpace(model.DienGiai)
@@ -484,7 +478,8 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             "ChiTietPhieuTinhTien",
             model.ChiTietPhieuTinhTienId,
             "SuaChiTietPhieuTinhTien",
-            $"Sửa dòng phiếu tính tiền {RoomDisplayHelper.FormatRoom(phieu.SoPhong, phieu.Tang)} ({phieu.TenKhachHang}): {dienGiai} | SL {(existing.SoLuong ?? 0m):0.##} -> {model.SoLuong:0.##}, Thành tiền {(existing.ThanhTien ?? 0m):#,##0}đ -> {newTotal:#,##0}đ",
+            $"Sửa dòng phiếu tính tiền {RoomDisplayHelper.FormatRoom(phieu.SoPhong, phieu.Tang)} ({phieu.TenKhachHang}): {dienGiai} | SL {(existing.SoLuong ?? 0m):0.##} -> {model.SoLuong:0.##}, Thành tiền {(existing.ThanhTien ?? 0m):#,##0}đ -> {newTotal:#,##0}đ"
+            + (string.IsNullOrWhiteSpace(model.LyDoDieuChinh) ? "" : $" | Lý do: {model.LyDoDieuChinh.Trim()}"),
             duLieuCu: duLieuCu,
             duLieuMoi: duLieuMoi,
             transaction: tx.Transaction,
@@ -513,6 +508,12 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
         {
             await tx.RollbackAsync(cancellationToken);
             return Result.Fail(404, "Không tìm thấy dòng chi tiết phiếu tính tiền cần xóa.");
+        }
+
+        if (existing.LoaiDong == (int)LoaiDongPhieuTinhTienEnum.TienPhong)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, "Không thể xóa dòng tiền phòng. Vui lòng dùng chức năng đổi phòng hoặc điều chỉnh phù hợp.");
         }
 
         var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(model.PhieuTinhTienId, tx.Transaction, tx.Connection, cancellationToken);
@@ -640,6 +641,16 @@ public sealed class PhieuTinhTienService : IPhieuTinhTienService
             {
                 await tx.RollbackAsync(cancellationToken);
                 return Result<Guid>.Fail(400, $"Số tiền hoàn ({model.SoTien:#,##0}đ) không được vượt quá tổng đã thu ({phieu.TongDaThu:#,##0}đ).");
+            }
+        }
+
+        if (model.LoaiGiaoDich == (int)LoaiGiaoDichEnum.ThuTien)
+        {
+            var conNoHienTai = Math.Max(0m, phieu.ConNo);
+            if (model.SoTien > conNoHienTai)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<Guid>.Fail(400, $"Số tiền thu ({model.SoTien:#,##0}đ) vượt quá công nợ hiện tại ({conNoHienTai:#,##0}đ). Vui lòng điều chỉnh số tiền hoặc dùng chức năng Hoàn tiền.");
             }
         }
 

@@ -3517,6 +3517,7 @@ BEGIN
 
         IF EXISTS (SELECT 1 FROM [DP].[DatPhong] WHERE [KhachHangId] = @KhachHangId)
            OR EXISTS (SELECT 1 FROM [LT].[LuuTru] WHERE [KhachHangId] = @KhachHangId)
+           OR EXISTS (SELECT 1 FROM [LT].[LuuTruKhach] WHERE [KhachHangId] = @KhachHangId)
         BEGIN
             SET @ResultCode = -3;
             SET @ResultMessage = N'Khách hàng đã có lịch sử đặt phòng hoặc lưu trú, không thể xóa.';
@@ -3529,11 +3530,8 @@ BEGIN
         SET @ResultMessage = N'Xóa khách hàng thành công';
     END TRY
     BEGIN CATCH
-        DECLARE @ErrMsg NVARCHAR(4000) = ERROR_MESSAGE();
-        DECLARE @ErrLine INT = ERROR_LINE();
-        DECLARE @ErrProc NVARCHAR(200) = ERROR_PROCEDURE();
         SET @ResultCode = -99;
-        SET @ResultMessage = LEFT(N'Thất bại | ' + ISNULL(@ErrProc, N'') + N' dòng ' + CAST(@ErrLine AS NVARCHAR) + N': ' + @ErrMsg, 200);
+        SET @ResultMessage = N'Không thể xóa khách hàng do ràng buộc dữ liệu. Vui lòng thử lại hoặc liên hệ quản trị.';
         SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage;
     END CATCH
 END
@@ -3659,9 +3657,13 @@ BEGIN
         END
 
         IF EXISTS (SELECT 1 FROM [LT].[LichSuTrangThaiPhong] WHERE [PhongId] = @PhongId)
+           OR EXISTS (SELECT 1 FROM [DP].[ChiTietDatPhong] WHERE [PhongId] = @PhongId)
+           OR EXISTS (SELECT 1 FROM [LT].[LuuTru] WHERE [PhongId] = @PhongId)
+           OR EXISTS (SELECT 1 FROM [LT].[LichSuDoiPhong] WHERE [TuPhongId] = @PhongId OR [DenPhongId] = @PhongId)
+           OR EXISTS (SELECT 1 FROM [GS].[CanhBaoDoiSoat] WHERE [PhongId] = @PhongId)
         BEGIN
             SET @ResultCode = -3;
-            SET @ResultMessage = N'Phòng đã phát sinh lịch sử trạng thái, không thể xóa.';
+            SET @ResultMessage = N'Phòng đã phát sinh lịch sử đặt phòng, lưu trú hoặc cảnh báo, không thể xóa.';
             RETURN;
         END
 
@@ -3673,13 +3675,8 @@ BEGIN
         SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage;
     END TRY
     BEGIN CATCH
-        DECLARE @ErrMsg NVARCHAR(4000) = ERROR_MESSAGE();
-        DECLARE @ErrLine INT = ERROR_LINE();
-        DECLARE @ErrProc NVARCHAR(200) = ERROR_PROCEDURE();
         SET @ResultCode = -99;
-        SET @ResultMessage = LEFT(N'Thất bại | ' + ISNULL(@ErrProc, N'')
-            + N' dòng ' + CAST(@ErrLine AS NVARCHAR)
-            + N': ' + @ErrMsg, 200);
+        SET @ResultMessage = N'Không thể xóa phòng do ràng buộc dữ liệu. Vui lòng ngưng sử dụng thay vì xóa.';
         SELECT @ResultCode AS ResultCode, @ResultMessage AS ResultMessage;
     END CATCH
 END

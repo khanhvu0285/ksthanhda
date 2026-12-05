@@ -17,10 +17,8 @@ public sealed class LuuTruService : ILuuTruService
     private readonly IPhieuTinhTienRepository _phieuTinhTiens;
     private readonly ICaThuNganRepository _caThuNgans;
     private readonly ILichSuTrangThaiPhongRepository _lichSuPhongs;
-    private readonly IUserAccountRepository _userAccounts;
     private readonly INhatKyService _nhatKy;
     private readonly BusinessDateProvider _businessDateProvider;
-    private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
     private readonly TransactionHelper _transactionHelper;
     private readonly IRoomChargeService _roomCharges;
@@ -36,10 +34,8 @@ public sealed class LuuTruService : ILuuTruService
         IPhieuTinhTienRepository phieuTinhTiens,
         ICaThuNganRepository caThuNgans,
         ILichSuTrangThaiPhongRepository lichSuPhongs,
-        IUserAccountRepository userAccounts,
         INhatKyService nhatKy,
         BusinessDateProvider businessDateProvider,
-        CurrentUserRoleCache roleCache,
         RoleScopeResolver roleScopeResolver,
         TransactionHelper transactionHelper,
         IRoomChargeService roomCharges,
@@ -54,10 +50,8 @@ public sealed class LuuTruService : ILuuTruService
         _phieuTinhTiens = phieuTinhTiens;
         _caThuNgans = caThuNgans;
         _lichSuPhongs = lichSuPhongs;
-        _userAccounts = userAccounts;
         _nhatKy = nhatKy;
         _businessDateProvider = businessDateProvider;
-        _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
         _transactionHelper = transactionHelper;
         _roomCharges = roomCharges;
@@ -104,7 +98,7 @@ public sealed class LuuTruService : ILuuTruService
                 .ToDictionary(f => f.LuuTruId!.Value, f => f);
         }
 
-        var now = DateTime.Now;
+        var now = _businessDateProvider.GetLocalNow();
         var durationByLuuTru = new Dictionary<Guid, StayDurationSummary>();
         foreach (var item in items)
         {
@@ -1665,7 +1659,7 @@ public sealed class LuuTruService : ILuuTruService
         var phieuId = phieu.PhieuTinhTienId.Value;
         var giaPhuThuQuaGio = await _roomCharges.ResolveOvertimeRateAsync(luuTru.PhongId, cancellationToken: cancellationToken);
         var chiTiet = await _phieuTinhTiens.GetListChiTietPhieuTinhTienAsync(phieuId, cancellationToken: cancellationToken);
-        var now = DateTime.Now;
+        var now = _businessDateProvider.GetLocalNow();
 
         if (luuTru.TrangThai == (int)TrangThaiLuuTruEnum.DangO)
         {
@@ -1748,6 +1742,13 @@ public sealed class LuuTruService : ILuuTruService
             return Result.Fail(400, "Hồ sơ lưu trú này đã trả phòng hoặc đã hủy.");
         }
 
+        // Dùng thống nhất giờ khách sạn (tránh lệch timezone server) và không cho giờ trả < giờ nhận.
+        var nowLocal = _businessDateProvider.GetLocalNow();
+        if (luuTru.GioNhanPhong.HasValue && nowLocal < luuTru.GioNhanPhong.Value)
+        {
+            nowLocal = luuTru.GioNhanPhong.Value;
+        }
+
         var phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(luuTruId, tx.Transaction, tx.Connection, cancellationToken);
         if (phieu is null || phieu.PhieuTinhTienId is null)
         {
@@ -1767,7 +1768,7 @@ public sealed class LuuTruService : ILuuTruService
             tx.Transaction,
             tx.Connection,
             cancellationToken,
-            endOverride: DateTime.Now,
+            endOverride: nowLocal,
             giaPhuThuQuaGio: giaPhuThuQuaGio);
 
         phieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieuId, tx.Transaction, tx.Connection, cancellationToken) ?? phieu;
@@ -1800,6 +1801,14 @@ public sealed class LuuTruService : ILuuTruService
 
         if (model.ThuThemTien > 0)
         {
+            var phieuTruocThu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieuId, tx.Transaction, tx.Connection, cancellationToken);
+            var conNoTruocThu = Math.Max(0m, phieuTruocThu?.ConNo ?? 0m);
+            if (model.ThuThemTien > conNoTruocThu)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result.Fail(400, $"Số tiền thu thêm ({model.ThuThemTien:#,##0}đ) vượt quá công nợ hiện tại ({conNoTruocThu:#,##0}đ). Vui lòng hoàn tiền phần dư trên phiếu tính tiền trước.");
+            }
+
             Guid? openCaId = null;
             var openShifts = await _caThuNgans.GetListCaThuNganAsync(
                 currentUser,
@@ -1842,14 +1851,16 @@ public sealed class LuuTruService : ILuuTruService
         }
 
         var refreshedPhieu = await _phieuTinhTiens.GetItemPhieuTinhTienAsync(phieuId, tx.Transaction, tx.Connection, cancellationToken);
+        if (refreshedPhieu is not null && refreshedPhieu.ConNo < 0m)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, $"Phiếu đang thu thừa {-refreshedPhieu.ConNo:#,##0}đ. Vui lòng thực hiện Hoàn tiền phần dư trước khi trả phòng.");
+        }
+
         if (refreshedPhieu is not null && refreshedPhieu.ConNo > 0m)
         {
-            var roles = await _roleCache.GetAsync(currentUser, _userAccounts, cancellationToken);
-            if (!Roles.IsSupervisorOrAdmin(roles))
-            {
-                await tx.RollbackAsync(cancellationToken);
-                return Result.Fail(403, $"Phòng vẫn còn công nợ {refreshedPhieu.ConNo:#,##0}đ chưa thanh toán đủ. Chỉ Admin hoặc Trưởng bộ phận mới được phép trả phòng ghi nợ.");
-            }
+            await tx.RollbackAsync(cancellationToken);
+            return Result.Fail(400, $"Phòng vẫn còn công nợ {refreshedPhieu.ConNo:#,##0}đ chưa thanh toán đủ. Vui lòng thu đủ tiền trước khi trả phòng.");
         }
 
         var isSettled = refreshedPhieu is not null && refreshedPhieu.ConNo <= 0m;
@@ -1899,7 +1910,7 @@ public sealed class LuuTruService : ILuuTruService
             new LuuTru
             {
                 LuuTruId = luuTru.LuuTruId.Value,
-                GioTraThucTe = DateTime.Now,
+                GioTraThucTe = nowLocal,
                 CoXuatHoaDon = model.CoXuatHoaDon,
                 TrangThai = (int)TrangThaiLuuTruEnum.DaTraPhong,
                 GhiChu = model.GhiChu?.Trim(),
@@ -1942,11 +1953,29 @@ public sealed class LuuTruService : ILuuTruService
 
         if (luuTru.DatPhongId.HasValue && luuTru.DatPhongId.Value != Guid.Empty)
         {
+            var datPhongId = luuTru.DatPhongId.Value;
+            var bookingDetails = await _datPhongs.GetListChiTietDatPhongAsync(
+                datPhongId,
+                transaction: tx.Transaction,
+                connection: tx.Connection,
+                cancellationToken: cancellationToken);
+            var activeStays = await _luuTrus.GetListLuuTruAsync(
+                trangThai: (int)TrangThaiLuuTruEnum.DangO,
+                transaction: tx.Transaction,
+                connection: tx.Connection,
+                cancellationToken: cancellationToken);
+
+            var conPhongDangO = activeStays.Any(s => s.DatPhongId == datPhongId && s.LuuTruId != luuTru.LuuTruId);
+            var conPhongGiuCho = bookingDetails.Any(d => d.TrangThai == (int)TrangThaiChiTietDatPhongEnum.GiuPhong);
+            var conPhongChuaTra = conPhongDangO || conPhongGiuCho;
+
             await _datPhongs.UpdateItemDatPhongAsync(
                 new DatPhong
                 {
-                    DatPhongId = luuTru.DatPhongId.Value,
-                    TrangThai = (int)TrangThaiDatPhongEnum.HoanTat,
+                    DatPhongId = datPhongId,
+                    TrangThai = conPhongChuaTra
+                        ? (int)TrangThaiDatPhongEnum.DaNhan
+                        : (int)TrangThaiDatPhongEnum.HoanTat,
                     CurrentUser = currentUser
                 },
                 tx.Transaction,

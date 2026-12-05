@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Net.Mail;
+using System.Text.RegularExpressions;
 using Hotel.Common;
 using Hotel.Data.Repositories;
 using Hotel.Infrastructure;
@@ -397,6 +398,12 @@ public sealed class HoaDonTaiChinhService : IHoaDonTaiChinhService
         if (string.IsNullOrWhiteSpace(maSoThue)) return "Vui lòng nhập Mã số thuế công ty.";
         if (string.IsNullOrWhiteSpace(diaChi)) return "Vui lòng nhập Địa chỉ công ty.";
         if (string.IsNullOrWhiteSpace(emailNhan)) return "Vui lòng nhập Email công ty để gửi hóa đơn.";
+
+        var mst = maSoThue.Trim();
+        if (!Regex.IsMatch(mst, @"^\d{10}(\d{3}|-\d{3})?$"))
+        {
+            return "Mã số thuế không hợp lệ. Vui lòng nhập 10 hoặc 13 chữ số (có thể có dấu '-' trước 3 số chi nhánh).";
+        }
 
         var email = emailNhan.Trim();
         if (!MailAddress.TryCreate(email, out var addr) || !string.Equals(addr.Address, email, StringComparison.OrdinalIgnoreCase) || !email.Contains('.'))

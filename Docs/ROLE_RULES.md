@@ -22,7 +22,7 @@
 | Role | Mô tả | Claim |
 |---|---|---|
 | `Admin` | Chủ khách sạn. Toàn quyền, báo cáo, duyệt điều chỉnh, xem PII đầy đủ, đóng alert. | `role=Admin` |
-| `Receptionist` | Lễ tân. Booking, check-in/out, thu chi, cash session. Không xem báo cáo kiểm soát, không duyệt vượt ngưỡng. | `role=Receptionist` |
+| `Receptionist` | Lễ tân. Booking, check-in/out, thu chi, cash session, giảm giá/điều chỉnh (bắt buộc lý do & ghi log). Không xem báo cáo kiểm soát. | `role=Receptionist` |
 | `Housekeeping` | Buồng phòng. Chỉ trạng thái vệ sinh + báo bất thường. Không thấy tiền, không thấy PII. | `role=Housekeeping` |
 
 Claim bắt buộc trong cookie:
@@ -104,8 +104,7 @@ Một action phục vụ cả 2 nhóm → đặt cả 2 policy qua `[Authorize(P
 | Check-out với `CloseWithDebt` | W | – | – |
 | Đổi phòng, gia hạn, trả sớm | W | W | – |
 | `FolioLine` thêm dòng thường | W | W | – |
-| Điều chỉnh doanh thu ≤ 200.000đ | W | W (có `Reason`) | – |
-| Điều chỉnh doanh thu > 200.000đ | W | – | – |
+| Điều chỉnh doanh thu / Giảm giá | W (có `Reason` + log) | W (có `Reason` + log) | – |
 | `Payment` thu tiền | W | W | – |
 | `Payment` hoàn tiền | W | W | – |
 | `DepositAllocation` áp cọc | W | W (lúc check-in) | – |
@@ -130,7 +129,7 @@ public enum DataScope { None, HousekeepingOnly, All }
 | Role | Scope | Ghi chú |
 |---|---|---|
 | `Admin` | `All` | Kèm quyền duyệt và xem PII đầy đủ |
-| `Receptionist` | `All` | Không có quyền duyệt vượt ngưỡng, không xem báo cáo kiểm soát |
+| `Receptionist` | `All` | Không xem báo cáo kiểm soát; được giảm giá/điều chỉnh kèm lý do & ghi log |
 | `Housekeeping` | `HousekeepingOnly` | Chỉ `Room`, `RoomStatusHistory`, alert do mình báo |
 | Không role / `Status <> 1` | `None` | `403` |
 
@@ -205,19 +204,9 @@ public sealed record GuestView(
 
 ## 7. Tài chính
 
-### 7.1. Ngưỡng duyệt điều chỉnh
+### 7.1. Quy tắc điều chỉnh doanh thu / giảm giá
 
-- `Revenue:AdjustmentApprovalThreshold = 200000`.
-- `ABS(Amount) > 200000` → chỉ `Admin`, bắt buộc `ApprovedBy`.
-- `ABS(Amount) <= 200000` → `Receptionist` được, bắt buộc `Reason`.
-
-```csharp
-if (Math.Abs(amount) > _revenueOptions.AdjustmentApprovalThreshold
-    && !roles.Contains(Roles.Admin))
-{
-    return Result.Fail(403, "Điều chỉnh vượt ngưỡng cần Admin duyệt.");
-}
-```
+- Mọi thao tác `GiamGia` hoặc `DieuChinh` đều bắt buộc nhập `LyDoDieuChinh` (`Reason`) và được ghi vào `NhatKyHoatDong` (không chặn theo ngưỡng 200.000đ để tránh ách tắc khi vắng Admin/Trưởng bộ phận).
 
 ### 7.2. CashSession
 
@@ -336,7 +325,7 @@ public async Task<Result> CancelBookingAsync(CancelBookingRequest request, strin
 - Trả `List.Empty` thay `403` cho dữ liệu nhạy cảm.
 - Trả `Guest` entity hoặc số CCCD gốc ra View/JSON/log.
 - Cho `Housekeeping` gọi API `Folio`/`Payment`/`Guest`.
-- Cho `Receptionist` duyệt điều chỉnh > 200.000đ.
+- Cho `Receptionist` tạo giảm giá/điều chỉnh không nhập `Reason`.
 - Hardcode `"Admin"`/`"Receptionist"` thay `Roles.*`.
 - Nới quyền bằng cách xóa policy thay vì thêm role đúng.
 - Sửa `Role`/`UserRole` bằng tay trên DB production mà không bump `SecurityStamp`.
@@ -348,8 +337,8 @@ public async Task<Result> CancelBookingAsync(CancelBookingRequest request, strin
 1. Chưa đăng nhập → mọi route (trừ `Login`) redirect `Login`.
 2. `Housekeeping` gọi `/Booking`, `/Folio`, `/Report` → `403`.
 3. `Receptionist` gọi `/Report` → `403`.
-4. `Receptionist` tạo điều chỉnh `> 200.000` → `403`.
-5. `Admin` cùng thao tác → OK, có `ApprovedBy`.
+4. `Receptionist` tạo giảm giá/điều chỉnh không có lý do → `400`.
+5. `Receptionist` tạo giảm giá/điều chỉnh có lý do → OK + ghi `NhatKyHoatDong`.
 6. `Housekeeping` đóng alert `UnexpectedOccupancy` → `403`.
 7. `Receptionist` xem PII sau check-out → chỉ mask, không có `IdentityFull`.
 8. Mỗi lần xem PII đầy đủ → có đúng 1 dòng `ViewSensitivePII`.

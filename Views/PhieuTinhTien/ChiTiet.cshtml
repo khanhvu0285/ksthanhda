@@ -477,33 +477,40 @@
                                             {
                                                 <td class="text-center text-nowrap">
                                                     <div class="d-inline-flex gap-1">
-                                                        <button type="button"
-                                                                class="btn btn-sm btn-action-edit js-open-edit-ct"
-                                                                data-id="@ct.ChiTietPhieuTinhTienId"
-                                                                data-phieutinhtienid="@ct.PhieuTinhTienId"
-                                                                data-loaidong="@loaiInt"
-                                                                data-loaitext="@loaiText"
-                                                                data-tendichvu="@(ct.TenDichVu ?? "")"
-                                                                data-dvt="@(ct.DonViTinh ?? "")"
-                                                                data-diengiai="@(ct.DienGiai ?? "")"
-                                                                data-soluong="@((ct.SoLuong ?? 1m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
-                                                                data-dongia="@((ct.DonGia ?? 0m).ToString("0", System.Globalization.CultureInfo.InvariantCulture))"
-                                                                data-lydo="@(ct.LyDoDieuChinh ?? "")"
-                                                                data-nguoighi="@(ct.CreateBy ?? "")"
-                                                                data-thoigian="@(ct.CreateDate?.ToString("HH:mm dd/MM/yyyy") ?? "")"
-                                                                data-lockprice="@(hasCatalogPrice ? "true" : "false")">
-                                                            Sửa
-                                                        </button>
-                                                        <button type="button"
-                                                                class="btn btn-sm btn-action-lock js-open-delete-ct"
-                                                                data-id="@ct.ChiTietPhieuTinhTienId"
-                                                                data-phieutinhtienid="@ct.PhieuTinhTienId"
-                                                                data-diengiai="@(ct.DienGiai ?? "")"
-                                                                data-soluong="@((ct.SoLuong ?? 1m).ToString("0.##"))"
-                                                                data-dongia="@((ct.DonGia ?? 0m).ToString("#,##0"))"
-                                                                data-thanhtien="@amt.ToString("#,##0") đ">
-                                                            Xóa
-                                                        </button>
+                                                        @if (loaiInt != (int)LoaiDongPhieuTinhTienEnum.TienPhong)
+                                                        {
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-action-edit js-open-edit-ct"
+                                                                    data-id="@ct.ChiTietPhieuTinhTienId"
+                                                                    data-phieutinhtienid="@ct.PhieuTinhTienId"
+                                                                    data-loaidong="@loaiInt"
+                                                                    data-loaitext="@loaiText"
+                                                                    data-tendichvu="@(ct.TenDichVu ?? "")"
+                                                                    data-dvt="@(ct.DonViTinh ?? "")"
+                                                                    data-diengiai="@(ct.DienGiai ?? "")"
+                                                                    data-soluong="@((ct.SoLuong ?? 1m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))"
+                                                                    data-dongia="@((ct.DonGia ?? 0m).ToString("0", System.Globalization.CultureInfo.InvariantCulture))"
+                                                                    data-lydo="@(ct.LyDoDieuChinh ?? "")"
+                                                                    data-nguoighi="@(ct.CreateBy ?? "")"
+                                                                    data-thoigian="@(ct.CreateDate?.ToString("HH:mm dd/MM/yyyy") ?? "")"
+                                                                    data-lockprice="@(hasCatalogPrice ? "true" : "false")">
+                                                                Sửa
+                                                            </button>
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-action-lock js-open-delete-ct"
+                                                                    data-id="@ct.ChiTietPhieuTinhTienId"
+                                                                    data-phieutinhtienid="@ct.PhieuTinhTienId"
+                                                                    data-diengiai="@(ct.DienGiai ?? "")"
+                                                                    data-soluong="@((ct.SoLuong ?? 1m).ToString("0.##"))"
+                                                                    data-dongia="@((ct.DonGia ?? 0m).ToString("#,##0"))"
+                                                                    data-thanhtien="@amt.ToString("#,##0") đ">
+                                                                Xóa
+                                                            </button>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="text-muted small">Tự động</span>
+                                                        }
                                                     </div>
                                                 </td>
                                             }

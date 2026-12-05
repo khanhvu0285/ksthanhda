@@ -132,7 +132,7 @@
             summary: 'Xem thời gian đã ở & số giờ/đêm/ngày đang tính, thêm dịch vụ/phụ thu, thu tiền (kèm lưu 4 thông tin công ty nếu xuất hóa đơn), quản lý khách ở cùng và Trả phòng.',
             steps: [
                 'Phần đầu hiển thị rõ Thời gian đã ở, Đơn vị đang tính và cảnh báo quá giờ (với gói Đêm/Ngày trễ ≤ 6h sẽ gợi ý Phụ thu quá giờ thay vì cộng trùng thêm 1 đêm/ngày).',
-                'Khung trái trên: thêm Dịch vụ (Nước uống, Giặt ủi...), Phụ thu quá giờ hoặc Giảm giá/Điều chỉnh (nhập lý do; > 200.000đ cần Admin / Trưởng bộ phận).',
+                'Khung trái trên: thêm Dịch vụ (Nước uống, Giặt ủi...), Phụ thu quá giờ hoặc Giảm giá/Điều chỉnh (bắt buộc nhập lý do và hệ thống ghi nhật ký).',
                 'Khung trái dưới: ghi nhận Thu tiền / Hoàn tiền. Nếu tích "Khách yêu cầu xuất hóa đơn", bắt buộc nhập Tên công ty, MST, Địa chỉ và Email để lưu vào Biên lai.',
                 'Khi khách rời đi: bấm "Trả phòng" ở góc phải trên để xem lại tạm tính thời gian thực, gợi ý phụ thu và hoàn tất.'
             ],

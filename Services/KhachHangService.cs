@@ -12,17 +12,20 @@ public sealed class KhachHangService : IKhachHangService
     private readonly IUserAccountRepository _userAccounts;
     private readonly CurrentUserRoleCache _roleCache;
     private readonly RoleScopeResolver _roleScopeResolver;
+    private readonly INhatKyService _nhatKy;
 
     public KhachHangService(
         IKhachHangRepository khachHangs,
         IUserAccountRepository userAccounts,
         CurrentUserRoleCache roleCache,
-        RoleScopeResolver roleScopeResolver)
+        RoleScopeResolver roleScopeResolver,
+        INhatKyService nhatKy)
     {
         _khachHangs = khachHangs;
         _userAccounts = userAccounts;
         _roleCache = roleCache;
         _roleScopeResolver = roleScopeResolver;
+        _nhatKy = nhatKy;
     }
 
     public async Task<Result<KhachHangIndexViewModel>> GetIndexAsync(
@@ -130,7 +133,19 @@ public sealed class KhachHangService : IKhachHangService
 
         if (model.KhachHangId is null || model.KhachHangId == Guid.Empty)
         {
-            return await _khachHangs.CreateItemKhachHangAsync(entity, cancellationToken: cancellationToken);
+            var createRes = await _khachHangs.CreateItemKhachHangAsync(entity, cancellationToken: cancellationToken);
+            if (createRes.Success)
+            {
+                await _nhatKy.GhiAsync(
+                    currentUser,
+                    "KhachHang",
+                    createRes.Data,
+                    "ThemKhachHang",
+                    $"Thêm khách hàng {hoTen}.",
+                    duLieuMoi: $"HoTen={hoTen}; SoDienThoai={entity.SoDienThoai}; SoGiayTo={entity.SoGiayTo}; GioiTinh={entity.GioiTinh}; QuocTich={entity.QuocTich}; DiaChi={entity.DiaChi}; TrangThai={entity.TrangThai}",
+                    cancellationToken: cancellationToken);
+            }
+            return createRes;
         }
 
         var existing = await _khachHangs.GetItemKhachHangAsync(model.KhachHangId.Value, cancellationToken: cancellationToken);
@@ -140,6 +155,18 @@ public sealed class KhachHangService : IKhachHangService
         }
 
         var updateRes = await _khachHangs.UpdateItemKhachHangAsync(entity, cancellationToken: cancellationToken);
+        if (updateRes.Success)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "KhachHang",
+                model.KhachHangId.Value,
+                "SuaKhachHang",
+                $"Cập nhật khách hàng {hoTen}.",
+                duLieuCu: $"HoTen={existing.HoTen}; SoDienThoai={existing.SoDienThoai}; SoGiayTo={existing.SoGiayTo}; GioiTinh={existing.GioiTinh}; QuocTich={existing.QuocTich}; DiaChi={existing.DiaChi}; TrangThai={existing.TrangThai}",
+                duLieuMoi: $"HoTen={hoTen}; SoDienThoai={entity.SoDienThoai}; SoGiayTo={entity.SoGiayTo}; GioiTinh={entity.GioiTinh}; QuocTich={entity.QuocTich}; DiaChi={entity.DiaChi}; TrangThai={entity.TrangThai}",
+                cancellationToken: cancellationToken);
+        }
         return updateRes.Success
             ? Result<Guid>.Ok(model.KhachHangId.Value, updateRes.Message)
             : Result<Guid>.Fail(updateRes.Code, updateRes.Message ?? "Không thể cập nhật thông tin khách hàng.", updateRes.Errors);
@@ -173,7 +200,19 @@ public sealed class KhachHangService : IKhachHangService
             return Result.Fail(404, "Không tìm thấy khách hàng cần xóa.");
         }
 
-        return await _khachHangs.DeleteItemKhachHangAsync(khachHangId, cancellationToken: cancellationToken);
+        var deleteRes = await _khachHangs.DeleteItemKhachHangAsync(khachHangId, cancellationToken: cancellationToken);
+        if (deleteRes.Success)
+        {
+            await _nhatKy.GhiAsync(
+                currentUser,
+                "KhachHang",
+                khachHangId,
+                "XoaKhachHang",
+                $"Xóa khách hàng {existing.HoTen}.",
+                duLieuCu: $"HoTen={existing.HoTen}; SoDienThoai={existing.SoDienThoai}; SoGiayTo={existing.SoGiayTo}; GioiTinh={existing.GioiTinh}; QuocTich={existing.QuocTich}; DiaChi={existing.DiaChi}; TrangThai={existing.TrangThai}",
+                cancellationToken: cancellationToken);
+        }
+        return deleteRes;
     }
 
     public async Task<Result<CccdImageResult>> GetAnhCccdAsync(

@@ -383,14 +383,14 @@ public sealed class DatPhongService : IDatPhongService
                 var activeStay = activeStays.FirstOrDefault(s => s.PhongId == phongId);
                 if (activeStay is not null)
                 {
-                    var busyUntil = activeStay.GioTraDuKien ?? (activeStay.GioNhanPhong ?? DateTime.Now).AddDays(1);
-                    if (model.NgayNhanDuKien < busyUntil || model.NgayNhanDuKien <= DateTime.Now.AddHours(2))
+                    var busyUntil = activeStay.GioTraDuKien ?? (activeStay.GioNhanPhong ?? hotelNow).AddDays(1);
+                    if (model.NgayNhanDuKien < busyUntil || model.NgayNhanDuKien <= hotelNow.AddHours(2))
                     {
                         await tx.RollbackAsync(cancellationToken);
                         return Result<Guid>.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} hiện đang có khách lưu trú (dự kiến đến {busyUntil:HH:mm dd/MM}).");
                     }
                 }
-                else if (phong.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat && model.NgayNhanDuKien <= DateTime.Now.AddDays(1))
+                else if (phong.TrangThaiPhong == (int)TrangThaiPhongEnum.DaDat && model.NgayNhanDuKien <= hotelNow.AddDays(1))
                 {
                     await tx.RollbackAsync(cancellationToken);
                     return Result<Guid>.Fail(409, $"Phòng {RoomDisplayHelper.FormatRoom(phong.SoPhong, phong.Tang)} đang ở trạng thái Đã đặt, không thể đặt trùng thời gian.");
@@ -427,7 +427,7 @@ public sealed class DatPhongService : IDatPhongService
 
                 // Neu phong dang Trong/San sang va lich nhan trong vong 24h -> danh dau DaDat tren So do phong
                 if (phong.TrangThaiPhong is (int)TrangThaiPhongEnum.PhongTrong or (int)TrangThaiPhongEnum.SanSangDonKhach
-                    && model.NgayNhanDuKien <= DateTime.Now.AddHours(24))
+                    && model.NgayNhanDuKien <= hotelNow.AddHours(24))
                 {
                     var oldStatus = phong.TrangThaiPhong;
                     phong.TrangThaiPhong = (int)TrangThaiPhongEnum.DaDat;
