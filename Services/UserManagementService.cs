@@ -342,33 +342,26 @@ public sealed class UserManagementService : IUserManagementService
             }
         }
 
-        var newHoTen = NullIfBlank(model.HoTen);
-        var newSdt = NullIfBlank(model.SoDienThoai);
-        var newEmail = NullIfBlank(model.Email);
-        var newSoGiayTo = NullIfBlank(model.SoGiayTo);
-        var newNgaySinh = model.NgaySinh?.Date;
-        int? newGioiTinh = model.GioiTinh is 0 or 1 or 2 ? model.GioiTinh : null;
-        var newDiaChi = NullIfBlank(model.DiaChi);
-        var newGhiChu = NullIfBlank(model.GhiChu);
+        var updatedAccount = new UserAccount
+        {
+            UserName = existing.UserName,
+            Status = model.Status,
+            HoTen = UserAccountProfileHelper.NullIfBlank(model.HoTen),
+            SoDienThoai = UserAccountProfileHelper.NullIfBlank(model.SoDienThoai),
+            Email = UserAccountProfileHelper.NullIfBlank(model.Email),
+            SoGiayTo = UserAccountProfileHelper.NullIfBlank(model.SoGiayTo),
+            NgaySinh = model.NgaySinh?.Date,
+            GioiTinh = UserAccountProfileHelper.NormalizeGender(model.GioiTinh),
+            DiaChi = UserAccountProfileHelper.NullIfBlank(model.DiaChi),
+            GhiChu = UserAccountProfileHelper.NullIfBlank(model.GhiChu),
+            CurrentUser = currentUser
+        };
 
         await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
         try
         {
             var updAccountResult = await _userAccounts.UpdateItemUserAccountAsync(
-                new UserAccount
-                {
-                    UserName = existing.UserName,
-                    Status = model.Status,
-                    HoTen = newHoTen,
-                    SoDienThoai = newSdt,
-                    Email = newEmail,
-                    SoGiayTo = newSoGiayTo,
-                    NgaySinh = newNgaySinh,
-                    GioiTinh = newGioiTinh,
-                    DiaChi = newDiaChi,
-                    GhiChu = newGhiChu,
-                    CurrentUser = currentUser
-                },
+                updatedAccount,
                 tx.Transaction,
                 tx.Connection,
                 cancellationToken);
@@ -379,37 +372,19 @@ public sealed class UserManagementService : IUserManagementService
                 return updAccountResult;
             }
 
-            // UpdateItemUserAccount dùng COALESCE nên các trường bị xóa trắng cần Patch về NULL.
-            var fieldsToClear = new (string Column, bool ShouldClear)[]
+            var clearRes = await UserAccountProfileHelper.ClearBlankPersonalFieldsAsync(
+                _userAccounts,
+                existing,
+                updatedAccount,
+                currentUser,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!clearRes.Success)
             {
-                ("HoTen", newHoTen is null && !string.IsNullOrEmpty(existing.HoTen)),
-                ("SoDienThoai", newSdt is null && !string.IsNullOrEmpty(existing.SoDienThoai)),
-                ("Email", newEmail is null && !string.IsNullOrEmpty(existing.Email)),
-                ("SoGiayTo", newSoGiayTo is null && !string.IsNullOrEmpty(existing.SoGiayTo)),
-                ("NgaySinh", !newNgaySinh.HasValue && existing.NgaySinh.HasValue),
-                ("GioiTinh", !newGioiTinh.HasValue && existing.GioiTinh.HasValue),
-                ("DiaChi", newDiaChi is null && !string.IsNullOrEmpty(existing.DiaChi)),
-                ("GhiChu", newGhiChu is null && !string.IsNullOrEmpty(existing.GhiChu))
-            };
-
-            foreach (var (column, shouldClear) in fieldsToClear)
-            {
-                if (!shouldClear) continue;
-
-                var clearRes = await _userAccounts.PatchItemUserAccountAsync(
-                    existing.UserName,
-                    column,
-                    string.Empty,
-                    currentUser,
-                    tx.Transaction,
-                    tx.Connection,
-                    cancellationToken);
-
-                if (!clearRes.Success)
-                {
-                    await tx.RollbackAsync(cancellationToken);
-                    return clearRes;
-                }
+                await tx.RollbackAsync(cancellationToken);
+                return clearRes;
             }
 
             if (model.Status != existing.Status)

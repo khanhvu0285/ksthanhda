@@ -1,0 +1,180 @@
+@model Hotel.Models.ViewModels.Auth.UserProfileViewModel
+@{
+    ViewData["Title"] = "Thông tin cá nhân";
+    var displayName = !string.IsNullOrWhiteSpace(Model.HoTen)
+        ? Model.HoTen.Trim()
+        : (string.IsNullOrWhiteSpace(Model.UserName) ? "Tài khoản" : Model.UserName);
+    var initial = string.IsNullOrWhiteSpace(displayName)
+        ? "?"
+        : char.ToUpperInvariant(displayName[0]).ToString();
+    var roleList = Model.RoleNames.Count > 0 ? Model.RoleNames : new[] { "Nhân viên" };
+    var maxBirthDate = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/ops.css" asp-append-version="true" />
+}
+
+<div class="ops-page">
+    <div class="pms-head">
+        <div class="pms-head-main">
+            <span class="pms-head-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20a8 8 0 0 1 16 0" />
+                </svg>
+            </span>
+            <div>
+                <h1 class="pms-head-title">Thông tin cá nhân</h1>
+                <p class="pms-head-sub">Xem thông tin tài khoản, vai trò được phân quyền và cập nhật hồ sơ cá nhân của bạn</p>
+            </div>
+        </div>
+        <div class="pms-head-right">
+            @if (Model.Status == UserAccountStatuses.Active)
+            {
+                <span class="ops-badge ops-badge--green">Đang hoạt động</span>
+            }
+            else
+            {
+                <span class="ops-badge ops-badge--slate">Đã khóa</span>
+            }
+            <a asp-controller="Account" asp-action="ChangePassword" class="btn btn-sm ops-btn-soft fw-semibold">
+                Đổi mật khẩu
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Tóm tắt tài khoản hệ thống -->
+        <div class="col-12 col-lg-4">
+            <div class="ops-panel" style="--d: 40ms">
+                <div class="ops-panel-head">
+                    <span class="ops-panel-title">Tài khoản hệ thống</span>
+                    <span class="ops-badge ops-badge--blue">Chỉ đọc</span>
+                </div>
+                <div class="ops-panel-body d-flex flex-column gap-3">
+                    <div class="d-flex align-items-center gap-3 pb-2 border-bottom">
+                        <span class="account-avatar account-avatar-lg" aria-hidden="true">@initial</span>
+                        <div class="min-w-0">
+                            <div class="fw-bold text-dark text-truncate">@displayName</div>
+                            <div class="small text-muted text-truncate">@($"@{Model.UserName}")</div>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                @foreach (var role in roleList)
+                                {
+                                    <span class="ops-role">@Roles.GetDisplayName(role)</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="ops-kv">
+                            <span>Tên đăng nhập</span>
+                            <strong>@Model.UserName</strong>
+                        </div>
+                        <div class="ops-kv">
+                            <span>Giới tính</span>
+                            <strong>@EnumExtensions.GetGioiTinhDescription(Model.GioiTinh)</strong>
+                        </div>
+                        <div class="ops-kv">
+                            <span>Đăng nhập cuối</span>
+                            <strong>@TimeHelper.FormatVietnamDateTime(Model.LastLogin, "HH:mm dd/MM/yyyy")</strong>
+                        </div>
+                        <div class="ops-kv">
+                            <span>Đổi mật khẩu cuối</span>
+                            <strong>@TimeHelper.FormatVietnamDateTime(Model.PasswordChangedAt, "HH:mm dd/MM/yyyy")</strong>
+                        </div>
+                    </div>
+
+                    <div class="ops-hint mb-0">
+                        Tên đăng nhập, vai trò và trạng thái hoạt động do quản trị viên (Admin / IT) quản lý.
+                        Bạn có thể tự cập nhật thông tin liên hệ bên cạnh và đổi mật khẩu bất cứ lúc nào.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Biểu mẫu thông tin cá nhân -->
+        <div class="col-12 col-lg-8">
+            <div class="ops-panel" style="--d: 80ms">
+                <div class="ops-panel-head">
+                    <span class="ops-panel-title">Hồ sơ cá nhân</span>
+                    <span class="ops-badge ops-badge--violet">Tự cập nhật</span>
+                </div>
+                <div class="ops-panel-body">
+                    <form asp-action="Profile" method="post" novalidate>
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label asp-for="HoTen" class="ops-label"></label>
+                                <input asp-for="HoTen" class="form-control" maxlength="120" placeholder="Nhập họ và tên..." />
+                                <span asp-validation-for="HoTen" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-6 col-md-3">
+                                <label asp-for="NgaySinh" class="ops-label"></label>
+                                <input asp-for="NgaySinh" type="date" max="@maxBirthDate" class="form-control" />
+                                <span asp-validation-for="NgaySinh" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-6 col-md-3">
+                                <label asp-for="GioiTinh" class="ops-label"></label>
+                                <select asp-for="GioiTinh" class="form-select">
+                                    <option value="">-- Chưa chọn --</option>
+                                    <option value="1">Nam</option>
+                                    <option value="2">Nữ</option>
+                                    <option value="0">Khác</option>
+                                </select>
+                                <span asp-validation-for="GioiTinh" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label asp-for="SoDienThoai" class="ops-label"></label>
+                                <input asp-for="SoDienThoai" class="form-control" maxlength="20" placeholder="09xx..." />
+                                <span asp-validation-for="SoDienThoai" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label asp-for="SoGiayTo" class="ops-label"></label>
+                                <input asp-for="SoGiayTo" class="form-control" maxlength="30" placeholder="Số CCCD / Giấy tờ..." />
+                                <span asp-validation-for="SoGiayTo" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12 col-md-4">
+                                <label asp-for="Email" class="ops-label"></label>
+                                <input asp-for="Email" type="email" class="form-control" maxlength="150" placeholder="nhanvien@domain.com..." />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="DiaChi" class="ops-label"></label>
+                                <input asp-for="DiaChi" class="form-control" placeholder="Địa chỉ liên hệ..." />
+                                <span asp-validation-for="DiaChi" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="GhiChu" class="ops-label"></label>
+                                <input asp-for="GhiChu" class="form-control" maxlength="500" placeholder="Chức vụ / Ca làm / Ghi chú..." />
+                                <span asp-validation-for="GhiChu" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-4 pt-3 border-top">
+                            <a asp-controller="Home" asp-action="Index" class="btn ops-btn-soft">
+                                Về trang chủ
+                            </a>
+                            <button type="submit" class="btn btn-primary fw-semibold px-4">
+                                Lưu thông tin cá nhân
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

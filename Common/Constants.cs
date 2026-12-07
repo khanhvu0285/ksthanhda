@@ -78,3 +78,8 @@ public static class ClaimTypesCustom
 {
     public const string SecurityStamp = "security_stamp";
 }
+
+public static class HttpContextItemsKeys
+{
+    public const string CurrentUserAccount = "Hotel.CurrentUserAccount";
+}

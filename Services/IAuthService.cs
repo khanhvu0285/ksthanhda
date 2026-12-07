@@ -14,4 +14,13 @@ public interface IAuthService
         string userName,
         ChangePasswordViewModel request,
         CancellationToken cancellationToken = default);
+
+    Task<Result<UserProfileViewModel>> GetProfileAsync(
+        string userName,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<UserProfileViewModel>> UpdateProfileAsync(
+        string userName,
+        UserProfileViewModel request,
+        CancellationToken cancellationToken = default);
 }

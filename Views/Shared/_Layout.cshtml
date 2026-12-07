@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Quản lý Khách sạn</title>
+    <title>Khách sạn Thanh Đa</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -30,6 +30,7 @@
         </div>
         <partial name="_HelpDrawer" />
         <partial name="_CccdQrModal" />
+        <partial name="_UserSettingsModal" />
     }
     else
     {
@@ -46,6 +47,7 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
     @if (User.Identity?.IsAuthenticated == true)
     {
+        <script src="~/js/user-settings.js" asp-append-version="true"></script>
         <script src="~/js/sidebar.js" asp-append-version="true"></script>
         <script src="~/lib/jsqr/jsQR.js" asp-append-version="true"></script>
         <script src="~/js/cccd-qr.js" asp-append-version="true"></script>

@@ -1,0 +1,94 @@
+<div class="modal fade" id="userSettingsModal" tabindex="-1" aria-labelledby="userSettingsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="us-modal-icon" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M2.5 4.5h7M12 4.5h1.5M2.5 8h2M7 8h6.5M2.5 11.5h6M11 11.5h2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                            <circle cx="10.7" cy="4.5" r="1.3" stroke="currentColor" stroke-width="1.3" />
+                            <circle cx="5.7" cy="8" r="1.3" stroke="currentColor" stroke-width="1.3" />
+                            <circle cx="9.7" cy="11.5" r="1.3" stroke="currentColor" stroke-width="1.3" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h5 class="modal-title mb-0" id="userSettingsModalLabel">Setting</h5>
+                        <div class="text-muted" style="font-size: 0.75rem;">Tùy chỉnh cách mở chức năng trên thanh menu bên trái</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+
+            <div class="modal-body d-flex flex-column gap-3">
+                <div>
+                    <div class="us-section-label">Cách mở chức năng khi bấm vào menu</div>
+                    <div class="d-flex flex-column gap-2" role="radiogroup" aria-label="Cách mở chức năng trên menu">
+                        <label class="us-option-card">
+                            <input type="radio" name="usMenuOpenMode" value="same-tab" class="form-check-input us-option-radio" />
+                            <span class="us-option-body">
+                                <span class="us-option-title">
+                                    Mở trên tab hiện tại
+                                    <span class="badge bg-light text-secondary border">Mặc định</span>
+                                </span>
+                                <span class="us-option-desc">Chuyển trang trực tiếp trong tab trình duyệt đang xem.</span>
+                            </span>
+                        </label>
+
+                        <label class="us-option-card">
+                            <input type="radio" name="usMenuOpenMode" value="new-tab-per-click" class="form-check-input us-option-radio" />
+                            <span class="us-option-body">
+                                <span class="us-option-title">
+                                    Mỗi lần bấm mở 1 tab mới riêng biệt
+                                    <span class="badge bg-primary-subtle text-primary-emphasis">Đa nhiệm</span>
+                                </span>
+                                <span class="us-option-desc">Mỗi lần bấm chức năng (VD: Khách hàng, Sơ đồ phòng...) sẽ mở hẳn 1 tab trình duyệt mới với đường dẫn riêng.</span>
+                            </span>
+                        </label>
+
+                        <label class="us-option-card">
+                            <input type="radio" name="usMenuOpenMode" value="new-tab-per-menu" class="form-check-input us-option-radio" />
+                            <span class="us-option-body">
+                                <span class="us-option-title">Mỗi chức năng 1 tab riêng (không mở trùng)</span>
+                                <span class="us-option-desc">Bấm lần đầu mở tab riêng cho chức năng đó; bấm lại cùng menu sẽ chuyển sang tab đang mở.</span>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="border-top pt-3 d-flex flex-column gap-2">
+                    <div class="us-section-label mb-1">Hiển thị giao diện</div>
+
+                    <div class="form-check form-switch us-switch-row">
+                        <input class="form-check-input" type="checkbox" role="switch" id="usShowNewTabIcon" />
+                        <label class="form-check-label" for="usShowNewTabIcon">
+                            <span class="fw-semibold d-block" style="font-size: 0.84rem;">Hiện biểu tượng ↗ trên menu khi bật mở tab mới</span>
+                            <span class="text-muted d-block" style="font-size: 0.74rem;">Giúp nhận biết nhanh các liên kết sẽ mở sang tab trình duyệt mới.</span>
+                        </label>
+                    </div>
+
+                    <div class="form-check form-switch us-switch-row">
+                        <input class="form-check-input" type="checkbox" role="switch" id="usDefaultSidebarCollapsed" />
+                        <label class="form-check-label" for="usDefaultSidebarCollapsed">
+                            <span class="fw-semibold d-block" style="font-size: 0.84rem;">Mặc định thu gọn thanh menu trái (màn hình lớn)</span>
+                            <span class="text-muted d-block" style="font-size: 0.74rem;">Tăng không gian hiển thị bảng dữ liệu khi mở các tab mới.</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="info-callout mb-0" style="font-size: 0.78rem;">
+                    Cài đặt được lưu riêng cho tài khoản của bạn trên trình duyệt này và tự động đồng bộ ngay tới các tab đang mở.
+                </div>
+            </div>
+
+            <div class="modal-footer d-flex align-items-center justify-content-between">
+                <button type="button" class="btn btn-sm btn-light border" id="usResetDefaultsBtn">
+                    Khôi phục mặc định
+                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-light border" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-sm btn-primary fw-semibold px-3" id="usSaveBtn">Lưu cài đặt</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

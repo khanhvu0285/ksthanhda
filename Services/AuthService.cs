@@ -268,6 +268,177 @@ public sealed class AuthService : IAuthService
         }
     }
 
+    public async Task<Result<UserProfileViewModel>> GetProfileAsync(
+        string userName,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(userName))
+        {
+            return Result<UserProfileViewModel>.Fail(401, "Phiên đăng nhập không hợp lệ.");
+        }
+
+        var account = await _userAccounts.GetItemUserAccountAsync(userName, cancellationToken: cancellationToken);
+        if (account is null || string.IsNullOrWhiteSpace(account.UserName))
+        {
+            return Result<UserProfileViewModel>.Fail(404, "Không tìm thấy tài khoản.");
+        }
+
+        if (account.Status != UserAccountStatuses.Active)
+        {
+            return Result<UserProfileViewModel>.Fail(403, "Tài khoản đã bị vô hiệu hóa.");
+        }
+
+        var userRoles = await _userAccounts.GetListUserRoleAsync(account.UserName, cancellationToken: cancellationToken);
+        return Result<UserProfileViewModel>.Ok(MapProfileViewModel(account, userRoles));
+    }
+
+    public async Task<Result<UserProfileViewModel>> UpdateProfileAsync(
+        string userName,
+        UserProfileViewModel request,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(userName) || request is null)
+        {
+            return Result<UserProfileViewModel>.Fail(400, "Dữ liệu thông tin cá nhân không hợp lệ.");
+        }
+
+        if (request.NgaySinh.HasValue)
+        {
+            var birthDate = request.NgaySinh.Value.Date;
+            if (birthDate > DateTime.Today)
+            {
+                return Result<UserProfileViewModel>.Fail(400, "Ngày sinh không được lớn hơn ngày hiện tại.");
+            }
+
+            if (birthDate.Year < 1900)
+            {
+                return Result<UserProfileViewModel>.Fail(400, "Ngày sinh không hợp lệ.");
+            }
+        }
+
+        var existing = await _userAccounts.GetItemUserAccountAsync(userName, cancellationToken: cancellationToken);
+        if (existing is null || string.IsNullOrWhiteSpace(existing.UserName))
+        {
+            return Result<UserProfileViewModel>.Fail(404, "Không tìm thấy tài khoản.");
+        }
+
+        if (existing.Status != UserAccountStatuses.Active)
+        {
+            return Result<UserProfileViewModel>.Fail(403, "Tài khoản đã bị vô hiệu hóa.");
+        }
+
+        var updatedAccount = new UserAccount
+        {
+            UserName = existing.UserName,
+            HoTen = UserAccountProfileHelper.NullIfBlank(request.HoTen),
+            SoDienThoai = UserAccountProfileHelper.NullIfBlank(request.SoDienThoai),
+            Email = UserAccountProfileHelper.NullIfBlank(request.Email),
+            SoGiayTo = UserAccountProfileHelper.NullIfBlank(request.SoGiayTo),
+            NgaySinh = request.NgaySinh?.Date,
+            GioiTinh = UserAccountProfileHelper.NormalizeGender(request.GioiTinh),
+            DiaChi = UserAccountProfileHelper.NullIfBlank(request.DiaChi),
+            GhiChu = UserAccountProfileHelper.NullIfBlank(request.GhiChu),
+            CurrentUser = existing.UserName
+        };
+
+        await using var tx = await _transactionHelper.BeginAsync(cancellationToken: cancellationToken);
+        try
+        {
+            var updResult = await _userAccounts.UpdateItemUserAccountAsync(
+                updatedAccount,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!updResult.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<UserProfileViewModel>.Fail(updResult.Code, updResult.Message ?? "Không thể cập nhật thông tin cá nhân.");
+            }
+
+            var clearResult = await UserAccountProfileHelper.ClearBlankPersonalFieldsAsync(
+                _userAccounts,
+                existing,
+                updatedAccount,
+                existing.UserName,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            if (!clearResult.Success)
+            {
+                await tx.RollbackAsync(cancellationToken);
+                return Result<UserProfileViewModel>.Fail(clearResult.Code, clearResult.Message ?? "Không thể xóa trường thông tin trống.");
+            }
+
+            var refreshed = await _userAccounts.GetItemUserAccountAsync(
+                existing.UserName,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            var userRoles = await _userAccounts.GetListUserRoleAsync(
+                existing.UserName,
+                tx.Transaction,
+                tx.Connection,
+                cancellationToken);
+
+            await tx.CommitAsync(cancellationToken);
+
+            var finalAccount = refreshed ?? new UserAccount
+            {
+                UserName = existing.UserName,
+                Status = existing.Status,
+                LastLogin = existing.LastLogin,
+                PasswordChangedAt = existing.PasswordChangedAt,
+                HoTen = updatedAccount.HoTen,
+                SoDienThoai = updatedAccount.SoDienThoai,
+                Email = updatedAccount.Email,
+                SoGiayTo = updatedAccount.SoGiayTo,
+                NgaySinh = updatedAccount.NgaySinh,
+                GioiTinh = updatedAccount.GioiTinh,
+                DiaChi = updatedAccount.DiaChi,
+                GhiChu = updatedAccount.GhiChu
+            };
+
+            return Result<UserProfileViewModel>.Ok(
+                MapProfileViewModel(finalAccount, userRoles),
+                "Đã cập nhật thông tin cá nhân thành công.");
+        }
+        catch (Exception ex)
+        {
+            await tx.RollbackAsync(cancellationToken);
+            _logger.LogError(ex, "Error updating profile for user {UserName}.", userName);
+            return Result<UserProfileViewModel>.Fail(500, "Lỗi hệ thống khi cập nhật thông tin cá nhân.");
+        }
+    }
+
+    private static UserProfileViewModel MapProfileViewModel(UserAccount account, IReadOnlyList<UserRole> userRoles)
+    {
+        var roles = userRoles
+            .Where(r => !string.IsNullOrWhiteSpace(r.RoleName))
+            .Select(r => r.RoleName!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        return new UserProfileViewModel
+        {
+            UserName = account.UserName ?? string.Empty,
+            RoleNames = roles,
+            Status = account.Status ?? UserAccountStatuses.Disabled,
+            LastLogin = account.LastLogin,
+            PasswordChangedAt = account.PasswordChangedAt,
+            HoTen = account.HoTen,
+            SoDienThoai = account.SoDienThoai,
+            Email = account.Email,
+            SoGiayTo = account.SoGiayTo,
+            NgaySinh = account.NgaySinh,
+            GioiTinh = account.GioiTinh,
+            DiaChi = account.DiaChi,
+            GhiChu = account.GhiChu
+        };
+    }
+
     public static bool IsPasswordStrong(string password, out string error)
     {
         if (string.IsNullOrEmpty(password) || password.Length < 8)

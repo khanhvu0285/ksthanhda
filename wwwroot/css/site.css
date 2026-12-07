@@ -218,7 +218,7 @@ body {
 }
 
 .account-dropdown {
-  min-width: 260px;
+  min-width: 276px;
   margin-top: 8px !important;
   padding: 6px;
   border: 1px solid #e2e8f0;
@@ -233,8 +233,25 @@ body {
   padding: 10px 10px 12px;
 }
 
+.account-dropdown-profile {
+  padding: 10px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: inherit;
+  white-space: normal;
+  transition: background-color 0.15s ease;
+}
+
+.account-dropdown-profile:hover,
+.account-dropdown-profile:focus,
+.account-dropdown-profile.active {
+  background: #eef4ff;
+  color: inherit;
+}
+
 .account-header-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
@@ -242,10 +259,41 @@ body {
 
 .account-header-text .account-name {
   font-size: 0.95rem;
+  max-width: 185px;
 }
 
 .account-header-text .account-role {
   font-size: 0.78rem;
+  max-width: 185px;
+}
+
+.account-contact {
+  font-size: 0.72rem;
+  color: #64748b;
+  max-width: 185px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-profile-hint {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #2563eb;
+}
+
+.account-header-arrow {
+  display: inline-flex;
+  color: #94a3b8;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.account-dropdown-profile:hover .account-header-arrow,
+.account-dropdown-profile:focus .account-header-arrow,
+.account-dropdown-profile.active .account-header-arrow {
+  color: #1d4ed8;
+  transform: translateX(2px);
 }
 
 .account-dropdown-item {
@@ -259,10 +307,15 @@ body {
   color: #334155;
 }
 
+.account-dropdown-item.active,
 .account-dropdown-item:hover,
 .account-dropdown-item:focus {
   background: #eef4ff;
   color: #1d4ed8;
+}
+
+.account-dropdown-item.active {
+  font-weight: 600;
 }
 
 .account-item-icon {
@@ -278,10 +331,104 @@ body {
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
+.account-dropdown-item.active .account-item-icon,
 .account-dropdown-item:hover .account-item-icon,
 .account-dropdown-item:focus .account-item-icon {
   background: #dbeafe;
   color: #1d4ed8;
+}
+
+/* User settings modal */
+.us-modal-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  color: #1d4ed8;
+  flex-shrink: 0;
+}
+
+.us-section-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+
+.us-option-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.us-option-card:hover {
+  border-color: #93c5fd;
+  background: #f8fbff;
+}
+
+.us-option-card:has(.us-option-radio:checked) {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.us-option-radio {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.us-option-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.us-option-title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.us-option-desc {
+  font-size: 0.76rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.us-switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-left: 0;
+  margin-bottom: 0;
+}
+
+.us-switch-row .form-check-input {
+  margin-left: 0;
+  margin-top: 2px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.us-switch-row .form-check-label {
+  cursor: pointer;
 }
 
 .account-dropdown-logout {

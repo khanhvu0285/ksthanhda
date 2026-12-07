@@ -1,6 +1,13 @@
 @using System.Security.Claims
+@inject Hotel.Data.Repositories.IUserAccountRepository UserAccountRepository
 @{
     var userName = User.Identity?.Name ?? string.Empty;
+    var currentAccount = Context.Items[HttpContextItemsKeys.CurrentUserAccount] as Hotel.Models.Entities.UserAccount;
+    if (currentAccount is null && !string.IsNullOrWhiteSpace(userName))
+    {
+        currentAccount = await UserAccountRepository.GetItemUserAccountAsync(userName, cancellationToken: Context.RequestAborted);
+    }
+
     var userRoles = User.Claims
         .Where(c => c.Type == ClaimTypes.Role)
         .Select(c => c.Value)
@@ -12,8 +19,29 @@
         : new List<string> { "Nhân viên" };
 
     var roleText = string.Join(" · ", roleLabels);
-    var displayName = string.IsNullOrWhiteSpace(userName) ? "Tài khoản" : userName;
-    var initial = string.IsNullOrWhiteSpace(userName) ? "?" : userName.Trim()[0].ToString().ToUpperInvariant();
+    var fullName = currentAccount?.HoTen?.Trim();
+    var hasFullName = !string.IsNullOrWhiteSpace(fullName);
+    var displayName = hasFullName
+        ? fullName!
+        : (string.IsNullOrWhiteSpace(userName) ? "Tài khoản" : userName);
+
+    var initialSource = hasFullName ? fullName! : userName;
+    var initial = string.IsNullOrWhiteSpace(initialSource) ? "?" : initialSource.Trim()[0].ToString().ToUpperInvariant();
+
+    var contactParts = new List<string>();
+    if (!string.IsNullOrWhiteSpace(currentAccount?.SoDienThoai))
+        contactParts.Add(currentAccount.SoDienThoai.Trim());
+    if (!string.IsNullOrWhiteSpace(currentAccount?.Email))
+        contactParts.Add(currentAccount.Email.Trim());
+    var contactSummary = string.Join(" · ", contactParts);
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    var isProfileActive = string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(currentAction, "Profile", StringComparison.OrdinalIgnoreCase);
+    var isChangePasswordActive = string.Equals(currentController, "Account", StringComparison.OrdinalIgnoreCase)
+        && string.Equals(currentAction, "ChangePassword", StringComparison.OrdinalIgnoreCase);
+    var isGuideActive = string.Equals(currentController, "HuongDan", StringComparison.OrdinalIgnoreCase);
 }
 
 <header class="app-navbar">
@@ -27,6 +55,20 @@
     </div>
 
     <div class="d-flex align-items-center gap-2 gap-sm-3">
+        <button type="button"
+                id="openUserSettingsNavBtn"
+                class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                data-open-user-settings="true"
+                title="Setting">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M2.5 4.5h7M12 4.5h1.5M2.5 8h2M7 8h6.5M2.5 11.5h6M11 11.5h2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                <circle cx="10.7" cy="4.5" r="1.3" stroke="currentColor" stroke-width="1.3" />
+                <circle cx="5.7" cy="8" r="1.3" stroke="currentColor" stroke-width="1.3" />
+                <circle cx="9.7" cy="11.5" r="1.3" stroke="currentColor" stroke-width="1.3" />
+            </svg>
+            <span class="d-none d-sm-inline">Setting</span>
+        </button>
+
         <button type="button"
                 id="openContextualHelpBtn"
                 class="btn btn-sm btn-action-role"
@@ -45,7 +87,7 @@
                     data-bs-auto-close="true"
                     aria-expanded="false"
                     aria-haspopup="true"
-                    title="Menu tài khoản">
+                    title="Tài khoản @(string.IsNullOrWhiteSpace(userName) ? "" : userName)">
                 <span class="account-avatar" aria-hidden="true">@initial</span>
                 <span class="account-meta d-none d-md-flex">
                     <span class="account-name">@displayName</span>
@@ -59,16 +101,70 @@
             </button>
 
             <ul class="dropdown-menu dropdown-menu-end account-dropdown" aria-labelledby="accountMenuToggle">
-                <li class="account-dropdown-header">
-                    <span class="account-avatar account-avatar-lg" aria-hidden="true">@initial</span>
-                    <span class="account-header-text">
-                        <span class="account-name">@displayName</span>
-                        <span class="account-role">@roleText</span>
-                    </span>
+                <li>
+                    <a class="dropdown-item account-dropdown-header account-dropdown-profile @(isProfileActive ? "active" : "")"
+                       asp-area=""
+                       asp-controller="Account"
+                       asp-action="Profile"
+                       title="Xem và cập nhật thông tin cá nhân">
+                        <span class="account-avatar account-avatar-lg" aria-hidden="true">@initial</span>
+                        <span class="account-header-text">
+                            <span class="account-name">@displayName</span>
+                            <span class="account-role">
+                                @if (hasFullName && !string.IsNullOrWhiteSpace(userName))
+                                {
+                                    @($"{userName} · {roleText}")
+                                }
+                                else
+                                {
+                                    @roleText
+                                }
+                            </span>
+                            @if (!string.IsNullOrWhiteSpace(contactSummary))
+                            {
+                                <span class="account-contact">@contactSummary</span>
+                            }
+                            else
+                            {
+                                <span class="account-profile-hint">Xem thông tin cá nhân</span>
+                            }
+                        </span>
+                        <span class="account-header-arrow" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                    </a>
                 </li>
                 <li><hr class="dropdown-divider" /></li>
                 <li>
-                    <a class="dropdown-item account-dropdown-item" asp-area="" asp-controller="HuongDan" asp-action="Index">
+                    <a class="dropdown-item account-dropdown-item @(isProfileActive ? "active" : "")" asp-area="" asp-controller="Account" asp-action="Profile">
+                        <span class="account-item-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="8" cy="5.4" r="2.6" stroke="currentColor" stroke-width="1.3" />
+                                <path d="M3.2 13.4a4.8 4.8 0 0 1 9.6 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <span>Thông tin cá nhân</span>
+                    </a>
+                </li>
+                <li>
+                    <button type="button"
+                            class="dropdown-item account-dropdown-item"
+                            data-open-user-settings="true">
+                        <span class="account-item-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M2.5 4.5h7M12 4.5h1.5M2.5 8h2M7 8h6.5M2.5 11.5h6M11 11.5h2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                                <circle cx="10.7" cy="4.5" r="1.3" stroke="currentColor" stroke-width="1.3" />
+                                <circle cx="5.7" cy="8" r="1.3" stroke="currentColor" stroke-width="1.3" />
+                                <circle cx="9.7" cy="11.5" r="1.3" stroke="currentColor" stroke-width="1.3" />
+                            </svg>
+                        </span>
+                        <span>Setting</span>
+                    </button>
+                </li>
+                <li>
+                    <a class="dropdown-item account-dropdown-item @(isGuideActive ? "active" : "")" asp-area="" asp-controller="HuongDan" asp-action="Index">
                         <span class="account-item-icon" aria-hidden="true">
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <circle cx="8" cy="8" r="6.4" stroke="currentColor" stroke-width="1.3" />
@@ -80,7 +176,7 @@
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item account-dropdown-item" asp-area="" asp-controller="Account" asp-action="ChangePassword">
+                    <a class="dropdown-item account-dropdown-item @(isChangePasswordActive ? "active" : "")" asp-area="" asp-controller="Account" asp-action="ChangePassword">
                         <span class="account-item-icon" aria-hidden="true">
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <rect x="3.2" y="7" width="9.6" height="6.4" rx="1.4" stroke="currentColor" stroke-width="1.3" />

@@ -384,6 +384,22 @@
                 { selector: '.pms-head', title: 'Kho biểu mẫu in', text: 'Quản lý các mẫu biểu in và phím tắt sang cấu hình máy in.' }
             ]
         },
+        'account:profile': {
+            title: 'Thông Tin Cá Nhân',
+            role: 'Tất cả nhân viên',
+            summary: 'Xem thông tin tài khoản hệ thống, vai trò được cấp và tự cập nhật hồ sơ cá nhân (họ tên, SĐT, email, CCCD, địa chỉ).',
+            steps: [
+                'Bấm vào tên tài khoản ở góc trên bên phải hoặc mục "Thông tin cá nhân" trong menu thả xuống để mở trang hồ sơ.',
+                'Kiểm tra tên đăng nhập, vai trò và thời điểm đăng nhập / đổi mật khẩu gần nhất ở thẻ bên trái.',
+                'Cập nhật họ tên, ngày sinh, giới tính, số điện thoại, CCCD, email hoặc địa chỉ ở khung bên phải rồi bấm "Lưu thông tin cá nhân".'
+            ],
+            tip: 'Tên đăng nhập và vai trò do Admin / IT phân quyền; bạn có thể nhấn nút "Đổi mật khẩu" ngay trên màn hình này để bảo mật tài khoản.',
+            sectionUrl: '/HuongDan#sec-phan-quyen-bao-mat',
+            tour: [
+                { selector: '.pms-head', title: 'Hồ sơ tài khoản của bạn', text: 'Theo dõi trạng thái tài khoản và truy cập nhanh chức năng đổi mật khẩu.' },
+                { selector: '.ops-panel', title: 'Thông tin hệ thống & Biểu mẫu hồ sơ', text: 'Xem lịch sử đăng nhập/vai trò và cập nhật thông tin liên hệ cá nhân.' }
+            ]
+        },
         'account:changepassword': {
             title: 'Đổi Mật Khẩu Cá Nhân',
             role: 'Tất cả nhân viên',

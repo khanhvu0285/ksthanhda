@@ -41,11 +41,13 @@ public sealed class MenuItemService : IMenuItemService
         "/home/index",
         "/home/checkmenuurlpermission",
         "/home/privacy",
+        "/home/terms",
         "/home/error",
         "/huongdan",
         "/account/login",
         "/account/logout",
         "/account/accessdenied",
+        "/account/profile",
         "/account/changepassword",
         "/error"
     };

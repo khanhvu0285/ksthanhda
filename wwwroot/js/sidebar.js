@@ -184,8 +184,15 @@
     // Show / gom lại từng nhóm menu
     nav.addEventListener('click', function (e) {
         const link = e.target.closest('.sb-group-link, .sb-child-link');
-        if (link && isReordering) {
-            e.preventDefault();
+        if (link) {
+            if (isReordering) {
+                e.preventDefault();
+                return;
+            }
+
+            if (link.hasAttribute('target') && window.innerWidth < 992) {
+                document.body.classList.remove('sidebar-mobile-open');
+            }
             return;
         }
 

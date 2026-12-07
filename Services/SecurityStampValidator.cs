@@ -35,7 +35,10 @@ public static class SecurityStampValidator
             || account.SecurityStamp != claimStamp)
         {
             await RejectAsync(context);
+            return;
         }
+
+        context.HttpContext.Items[HttpContextItemsKeys.CurrentUserAccount] = account;
     }
 
     private static async Task RejectAsync(CookieValidatePrincipalContext context)
