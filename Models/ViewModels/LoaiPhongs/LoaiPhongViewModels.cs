@@ -28,6 +28,14 @@ public class LoaiPhongSaveViewModel
     [Display(Name = "Phụ thu quá giờ (VNĐ)")]
     public decimal GiaPhuThuQuaGio { get; set; }
 
+    [Range(0, 999999999, ErrorMessage = "Giá 1/3 đơn giá qua đêm không hợp lệ.")]
+    [Display(Name = "1/3 đơn giá qua đêm (VNĐ)")]
+    public decimal Gia1Phan3QuaDem { get; set; }
+
+    [Range(0, 999999999, ErrorMessage = "Giá 1/2 đơn giá qua đêm không hợp lệ.")]
+    [Display(Name = "1/2 đơn giá qua đêm (VNĐ)")]
+    public decimal Gia1Phan2QuaDem { get; set; }
+
     [Range(1, 50, ErrorMessage = "Số khách tối đa từ 1 đến 50.")]
     [Display(Name = "Số khách tối đa")]
     public int SoKhachToiDa { get; set; } = 2;

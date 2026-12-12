@@ -69,6 +69,12 @@ public sealed class LoaiPhongRepository : SharedFunctions, ILoaiPhongRepository
                 GiaPhuThuQuaGio = HasColumn(reader, "GiaPhuThuQuaGio") && reader["GiaPhuThuQuaGio"] != DBNull.Value
                     ? Convert.ToDecimal(reader["GiaPhuThuQuaGio"])
                     : null,
+                Gia1Phan3QuaDem = HasColumn(reader, "Gia1Phan3QuaDem") && reader["Gia1Phan3QuaDem"] != DBNull.Value
+                    ? Convert.ToDecimal(reader["Gia1Phan3QuaDem"])
+                    : null,
+                Gia1Phan2QuaDem = HasColumn(reader, "Gia1Phan2QuaDem") && reader["Gia1Phan2QuaDem"] != DBNull.Value
+                    ? Convert.ToDecimal(reader["Gia1Phan2QuaDem"])
+                    : null,
                 SoKhachToiDa = HasColumn(reader, "SoKhachToiDa") && reader["SoKhachToiDa"] != DBNull.Value
                     ? Convert.ToInt32(reader["SoKhachToiDa"])
                     : null,
@@ -136,6 +142,12 @@ public sealed class LoaiPhongRepository : SharedFunctions, ILoaiPhongRepository
                     GiaPhuThuQuaGio = HasColumn(reader, "GiaPhuThuQuaGio") && reader["GiaPhuThuQuaGio"] != DBNull.Value
                         ? Convert.ToDecimal(reader["GiaPhuThuQuaGio"])
                         : null,
+                    Gia1Phan3QuaDem = HasColumn(reader, "Gia1Phan3QuaDem") && reader["Gia1Phan3QuaDem"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["Gia1Phan3QuaDem"])
+                        : null,
+                    Gia1Phan2QuaDem = HasColumn(reader, "Gia1Phan2QuaDem") && reader["Gia1Phan2QuaDem"] != DBNull.Value
+                        ? Convert.ToDecimal(reader["Gia1Phan2QuaDem"])
+                        : null,
                     SoKhachToiDa = HasColumn(reader, "SoKhachToiDa") && reader["SoKhachToiDa"] != DBNull.Value
                         ? Convert.ToInt32(reader["SoKhachToiDa"])
                         : null,
@@ -180,6 +192,8 @@ public sealed class LoaiPhongRepository : SharedFunctions, ILoaiPhongRepository
                 AddParam(cmd, "@GiaQuaDem", SqlDbType.Decimal, item.GiaQuaDem);
                 AddParam(cmd, "@GiaNgay", SqlDbType.Decimal, item.GiaNgay);
                 AddParam(cmd, "@GiaPhuThuQuaGio", SqlDbType.Decimal, item.GiaPhuThuQuaGio);
+                AddParam(cmd, "@Gia1Phan3QuaDem", SqlDbType.Decimal, item.Gia1Phan3QuaDem);
+                AddParam(cmd, "@Gia1Phan2QuaDem", SqlDbType.Decimal, item.Gia1Phan2QuaDem);
                 AddParam(cmd, "@SoKhachToiDa", SqlDbType.Int, item.SoKhachToiDa);
                 AddParam(cmd, "@MoTa", SqlDbType.NVarChar, item.MoTa?.Trim(), 500);
                 AddParam(cmd, "@TrangThai", SqlDbType.Int, item.TrangThai);
@@ -215,6 +229,8 @@ public sealed class LoaiPhongRepository : SharedFunctions, ILoaiPhongRepository
                 AddParam(cmd, "@GiaQuaDem", SqlDbType.Decimal, item.GiaQuaDem);
                 AddParam(cmd, "@GiaNgay", SqlDbType.Decimal, item.GiaNgay);
                 AddParam(cmd, "@GiaPhuThuQuaGio", SqlDbType.Decimal, item.GiaPhuThuQuaGio);
+                AddParam(cmd, "@Gia1Phan3QuaDem", SqlDbType.Decimal, item.Gia1Phan3QuaDem);
+                AddParam(cmd, "@Gia1Phan2QuaDem", SqlDbType.Decimal, item.Gia1Phan2QuaDem);
                 AddParam(cmd, "@SoKhachToiDa", SqlDbType.Int, item.SoKhachToiDa);
                 AddParam(cmd, "@MoTa", SqlDbType.NVarChar, item.MoTa?.Trim(), 500);
                 AddParam(cmd, "@TrangThai", SqlDbType.Int, item.TrangThai);

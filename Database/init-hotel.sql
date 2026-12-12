@@ -327,6 +327,8 @@ CREATE TABLE [DM].[LoaiPhong](
 	[GiaQuaDem] [decimal](18, 0) NULL,
 	[GiaNgay] [decimal](18, 0) NULL,
 	[GiaPhuThuQuaGio] [decimal](18, 0) NULL,
+	[Gia1Phan3QuaDem] [decimal](18, 0) NULL,
+	[Gia1Phan2QuaDem] [decimal](18, 0) NULL,
 	[SoKhachToiDa] [int] NULL,
 	[MoTa] [nvarchar](500) NULL,
 	[TrangThai] [int] NULL,
@@ -1404,6 +1406,8 @@ RETURN
         ,[GiaQuaDem]
         ,[GiaNgay]
         ,[GiaPhuThuQuaGio]
+        ,[Gia1Phan3QuaDem]
+        ,[Gia1Phan2QuaDem]
         ,[SoKhachToiDa]
         ,[MoTa]
         ,[TrangThai]
@@ -1519,6 +1523,8 @@ RETURN
         ,[GiaQuaDem]
         ,[GiaNgay]
         ,[GiaPhuThuQuaGio]
+        ,[Gia1Phan3QuaDem]
+        ,[Gia1Phan2QuaDem]
         ,[SoKhachToiDa]
         ,[MoTa]
         ,[TrangThai]
@@ -1925,6 +1931,10 @@ GO
 ALTER TABLE [LT].[LichSuTrangThaiPhong] ADD  CONSTRAINT [DF_LichSuTrangThaiPhong_LichSuId]  DEFAULT (newid()) FOR [LichSuId]
 GO
 ALTER TABLE [DM].[LoaiPhong] ADD  CONSTRAINT [DF_LoaiPhong_LoaiPhongId]  DEFAULT (newid()) FOR [LoaiPhongId]
+GO
+ALTER TABLE [DM].[LoaiPhong] ADD  CONSTRAINT [DF_LoaiPhong_Gia1Phan3QuaDem]  DEFAULT ((0)) FOR [Gia1Phan3QuaDem]
+GO
+ALTER TABLE [DM].[LoaiPhong] ADD  CONSTRAINT [DF_LoaiPhong_Gia1Phan2QuaDem]  DEFAULT ((0)) FOR [Gia1Phan2QuaDem]
 GO
 ALTER TABLE [LT].[LuuTru] ADD  CONSTRAINT [DF_LuuTru_LuuTruId]  DEFAULT (newid()) FOR [LuuTruId]
 GO
@@ -2788,6 +2798,8 @@ CREATE OR ALTER PROCEDURE [DM].[CreateItemLoaiPhong]
     @GiaQuaDem DECIMAL(18, 0) = NULL,
     @GiaNgay DECIMAL(18, 0) = NULL,
     @GiaPhuThuQuaGio DECIMAL(18, 0) = NULL,
+    @Gia1Phan3QuaDem DECIMAL(18, 0) = NULL,
+    @Gia1Phan2QuaDem DECIMAL(18, 0) = NULL,
     @SoKhachToiDa INT = NULL,
     @MoTa NVARCHAR(500) = NULL,
     @TrangThai INT = NULL,
@@ -2816,6 +2828,8 @@ BEGIN
             ,[GiaQuaDem]
             ,[GiaNgay]
             ,[GiaPhuThuQuaGio]
+            ,[Gia1Phan3QuaDem]
+            ,[Gia1Phan2QuaDem]
             ,[SoKhachToiDa]
             ,[MoTa]
             ,[TrangThai]
@@ -2828,6 +2842,8 @@ BEGIN
             ISNULL(@GiaQuaDem, 0),
             ISNULL(@GiaNgay, 0),
             ISNULL(@GiaPhuThuQuaGio, 0),
+            ISNULL(@Gia1Phan3QuaDem, 0),
+            ISNULL(@Gia1Phan2QuaDem, 0),
             ISNULL(@SoKhachToiDa, 2),
             @MoTa,
             ISNULL(@TrangThai, 1),
@@ -4481,6 +4497,8 @@ CREATE OR ALTER PROCEDURE [DM].[UpdateItemLoaiPhong]
     @GiaQuaDem DECIMAL(18, 0) = NULL,
     @GiaNgay DECIMAL(18, 0) = NULL,
     @GiaPhuThuQuaGio DECIMAL(18, 0) = NULL,
+    @Gia1Phan3QuaDem DECIMAL(18, 0) = NULL,
+    @Gia1Phan2QuaDem DECIMAL(18, 0) = NULL,
     @SoKhachToiDa INT = NULL,
     @MoTa NVARCHAR(500) = NULL,
     @TrangThai INT = NULL,
@@ -4515,6 +4533,8 @@ BEGIN
             GiaQuaDem = COALESCE(@GiaQuaDem, GiaQuaDem),
             GiaNgay = COALESCE(@GiaNgay, GiaNgay),
             GiaPhuThuQuaGio = COALESCE(@GiaPhuThuQuaGio, GiaPhuThuQuaGio),
+            Gia1Phan3QuaDem = COALESCE(@Gia1Phan3QuaDem, Gia1Phan3QuaDem),
+            Gia1Phan2QuaDem = COALESCE(@Gia1Phan2QuaDem, Gia1Phan2QuaDem),
             SoKhachToiDa = COALESCE(@SoKhachToiDa, SoKhachToiDa),
             MoTa = COALESCE(@MoTa, MoTa),
             TrangThai = COALESCE(@TrangThai, TrangThai),

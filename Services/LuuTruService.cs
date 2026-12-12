@@ -351,51 +351,79 @@ public sealed class LuuTruService : ILuuTruService
 
         var checkedPoints = new HashSet<DateTime>();
         var upcomingList = new List<Hotel.Models.ViewModels.DatPhongs.WindowBookingConflictItem>();
+        LuuTruCheckInScheduleWarningViewModel? firstTightNotice = null;
 
+        static Hotel.Models.ViewModels.DatPhongs.WindowBookingConflictItem ToConflictItem(DatPhong b, DateTime start, DateTime end) => new()
+        {
+            DatPhongId = b.DatPhongId!.Value,
+            MaDatPhong = b.MaDatPhong ?? string.Empty,
+            TenKhachHang = b.TenKhachHang ?? string.Empty,
+            SoDienThoai = b.SoDienThoai,
+            NgayNhanDuKien = start,
+            NgayTraDuKien = end,
+            SoPhongGiu = b.SoPhongDuKien ?? 1,
+            LaDatUocChung = b.LaDatUocChung == true && b.UocChungDaChot != true
+        };
+
+        // 1. Ưu tiên kiểm tra trùng lịch trực tiếp trên chính phòng đang chọn
         foreach (var b in allBookings)
         {
             var start = b.GioHenMoi ?? b.NgayNhanDuKien!.Value;
             var end = b.NgayTraDuKien!.Value;
             var overlaps = start < effectiveCheckout && end > checkInStart;
-            var within48h = start <= checkInStart.AddHours(48);
+
+            if (heldThisRoomBookingIds.Contains(b.DatPhongId!.Value) && overlaps)
+            {
+                var phoneNote = BookingRoomReconciler.FormatPhoneNote(b.SoDienThoai);
+                var message = start > checkInStart
+                    ? $"Cảnh báo phòng đã có lịch đặt: {b.MaDatPhong} — {b.TenKhachHang} ({phoneNote}) nhận phòng lúc {start:HH:mm dd/MM/yyyy}. Nếu khách trả lúc {effectiveCheckout:HH:mm dd/MM} sẽ trùng lịch giao phòng. Nên thông báo khách trả trước {start:HH:mm dd/MM/yyyy} hoặc chọn phòng khác."
+                    : $"Cảnh báo phòng đã có lịch đặt: {b.MaDatPhong} — {b.TenKhachHang} ({phoneNote}) có lịch nhận phòng từ {start:HH:mm dd/MM/yyyy} đến {end:HH:mm dd/MM/yyyy}. Nếu nhận phòng lúc này sẽ trùng lịch giữ phòng. Nên kiểm tra lại phiếu đặt hoặc chọn phòng khác.";
+
+                return new LuuTruCheckInScheduleWarningViewModel
+                {
+                    HasConflict = true,
+                    HasHardRoomConflict = true,
+                    RecommendedCheckoutBefore = start > checkInStart ? start : null,
+                    RemainingSlotsAtNextCheckIn = 0,
+                    Message = message,
+                    UpcomingBookings = [ToConflictItem(b, start, end)]
+                };
+            }
+        }
+
+        // 2. Kiểm tra thiếu phòng / lịch sắp kín trong 48h tới
+        foreach (var b in allBookings)
+        {
+            var start = b.GioHenMoi ?? b.NgayNhanDuKien!.Value;
+            var end = b.NgayTraDuKien!.Value;
+            var overlaps = start < effectiveCheckout && end > checkInStart;
+            var isUpcoming = start > checkInStart;
+            var within48h = isUpcoming && start <= checkInStart.AddHours(48);
 
             if (!overlaps && !within48h)
             {
                 continue;
             }
 
-            var phoneNote = BookingRoomReconciler.FormatPhoneNote(b.SoDienThoai);
-
-            if (heldThisRoomBookingIds.Contains(b.DatPhongId!.Value) && overlaps)
+            if (within48h && heldThisRoomBookingIds.Contains(b.DatPhongId!.Value) && firstTightNotice is null)
             {
-                return new LuuTruCheckInScheduleWarningViewModel
+                var phoneNote = BookingRoomReconciler.FormatPhoneNote(b.SoDienThoai);
+                firstTightNotice = new LuuTruCheckInScheduleWarningViewModel
                 {
-                    HasConflict = true,
-                    HasHardRoomConflict = true,
+                    HasConflict = false,
+                    HasTightScheduleNotice = true,
                     RecommendedCheckoutBefore = start,
                     RemainingSlotsAtNextCheckIn = 0,
-                    Message = $"Cảnh báo phòng đã có lịch đặt: {b.MaDatPhong} — {b.TenKhachHang} ({phoneNote}) nhận phòng lúc {start:HH:mm dd/MM/yyyy}. Nếu khách trả lúc {effectiveCheckout:HH:mm dd/MM} sẽ trùng lịch giao phòng. Nên thông báo khách trả trước {start:HH:mm dd/MM/yyyy} hoặc chọn phòng khác.",
-                    UpcomingBookings =
-                    [
-                        new Hotel.Models.ViewModels.DatPhongs.WindowBookingConflictItem
-                        {
-                            DatPhongId = b.DatPhongId.Value,
-                            MaDatPhong = b.MaDatPhong ?? string.Empty,
-                            TenKhachHang = b.TenKhachHang ?? string.Empty,
-                            SoDienThoai = b.SoDienThoai,
-                            NgayNhanDuKien = start,
-                            NgayTraDuKien = end,
-                            SoPhongGiu = b.SoPhongDuKien ?? 1,
-                            LaDatUocChung = b.LaDatUocChung == true && b.UocChungDaChot != true
-                        }
-                    ]
+                    Message = $"Nhắc lịch trả phòng: Phòng này có lịch đặt {b.MaDatPhong} — {b.TenKhachHang} ({phoneNote}) nhận lúc {start:HH:mm dd/MM/yyyy}. Cần thông báo khách trả đúng hạn trước {start:HH:mm dd/MM/yyyy}.",
+                    UpcomingBookings = [ToConflictItem(b, start, end)]
                 };
             }
 
-            if (checkedPoints.Add(start))
+            var quotaWindowStart = isUpcoming ? start : checkInStart;
+            if (checkedPoints.Add(quotaWindowStart))
             {
                 var quotaAtStart = await BookingRoomReconciler.GetWindowQuotaAsync(
-                    start,
+                    quotaWindowStart,
                     end,
                     b.HinhThucThueDuKien ?? (int)HinhThucThueEnum.TheoNgay,
                     datPhongId,
@@ -418,36 +446,46 @@ public sealed class LuuTruService : ILuuTruService
 
                 if (overlaps && quotaAtStart.RemainingAvailableSlots <= 0)
                 {
+                    var conflictMsg = isUpcoming
+                        ? $"Cảnh báo thiếu phòng ngày {start:dd/MM/yyyy}: Nếu khách trả lúc {effectiveCheckout:HH:mm dd/MM}, tại mốc {start:HH:mm dd/MM} sẽ thiếu 1 phòng (còn 0/{quotaAtStart.TotalOperationalRooms} phòng trống). {BookingRoomReconciler.FormatConflictReason(quotaAtStart)} Nên thông báo khách trả trước {start:HH:mm dd/MM/yyyy} hoặc gọi xác nhận lại đoàn!"
+                        : $"Cảnh báo thiếu phòng: Hiện tại toàn khách sạn đã kín quỹ phòng (còn 0/{quotaAtStart.TotalOperationalRooms} phòng trống). {BookingRoomReconciler.FormatConflictReason(quotaAtStart)} Nên kiểm tra lại các phiếu đặt trước khi nhận thêm phòng.";
+
                     return new LuuTruCheckInScheduleWarningViewModel
                     {
                         HasConflict = true,
-                        RecommendedCheckoutBefore = start,
+                        RecommendedCheckoutBefore = isUpcoming ? start : null,
                         RemainingSlotsAtNextCheckIn = quotaAtStart.RemainingAvailableSlots,
-                        Message = $"Cảnh báo thiếu phòng ngày {start:dd/MM/yyyy}: Nếu khách trả lúc {effectiveCheckout:HH:mm dd/MM}, tại mốc {start:HH:mm dd/MM} sẽ thiếu 1 phòng (còn 0/{quotaAtStart.TotalOperationalRooms} phòng trống). {BookingRoomReconciler.FormatConflictReason(quotaAtStart)} Nên thông báo khách trả trước {start:HH:mm dd/MM/yyyy} hoặc gọi xác nhận lại đoàn!",
+                        Message = conflictMsg,
                         UpcomingBookings = quotaAtStart.HoldingBookings
                     };
                 }
 
-                if (within48h && quotaAtStart.HoldingBookings.Count > 0)
+                if (within48h && quotaAtStart.HoldingBookings.Count > 0 && firstTightNotice is null)
                 {
                     var isZeroLeft = quotaAtStart.RemainingAvailableSlots <= 0;
-                    var isRoomLockedSoon = heldThisRoomBookingIds.Contains(b.DatPhongId!.Value);
-                    if (isZeroLeft || isRoomLockedSoon || quotaAtStart.UnassignedHeldSlots > 0)
+                    var isLowSlotsWithHold = quotaAtStart.UnassignedHeldSlots > 0 && quotaAtStart.RemainingAvailableSlots <= 2;
+                    if (isZeroLeft || isLowSlotsWithHold)
                     {
-                        return new LuuTruCheckInScheduleWarningViewModel
+                        var holdingSummary = BookingRoomReconciler.FormatHoldingBookingsSummary(quotaAtStart);
+                        firstTightNotice = new LuuTruCheckInScheduleWarningViewModel
                         {
                             HasConflict = false,
                             HasTightScheduleNotice = true,
                             RecommendedCheckoutBefore = start,
                             RemainingSlotsAtNextCheckIn = quotaAtStart.RemainingAvailableSlots,
-                            Message = isZeroLeft || isRoomLockedSoon
-                                ? $"Nhắc lịch trả phòng: Lúc {start:HH:mm dd/MM/yyyy} đã kín lịch giữ phòng ({BookingRoomReconciler.FormatConflictReason(quotaAtStart).TrimEnd('.')}). Cần thông báo khách trả trước {start:HH:mm dd/MM/yyyy}."
-                                : $"Lưu ý lịch sắp tới ({start:HH:mm dd/MM}): {BookingRoomReconciler.FormatConflictReason(quotaAtStart).TrimEnd('.')} — hiện còn {quotaAtStart.RemainingAvailableSlots}/{quotaAtStart.TotalOperationalRooms} phòng trống. Nhắc khách trả đúng hạn trước {start:HH:mm dd/MM}.",
+                            Message = isZeroLeft
+                                ? $"Nhắc lịch trả phòng: Lúc {start:HH:mm dd/MM/yyyy} toàn khách sạn đã kín lịch giữ phòng ({holdingSummary}). Cần thông báo khách trả trước {start:HH:mm dd/MM/yyyy}."
+                                : $"Lưu ý lịch sắp tới ({start:HH:mm dd/MM}): Toàn khách sạn chỉ còn {quotaAtStart.RemainingAvailableSlots}/{quotaAtStart.TotalOperationalRooms} phòng trống ({holdingSummary}). Nhắc khách trả đúng hạn trước {start:HH:mm dd/MM}.",
                             UpcomingBookings = quotaAtStart.HoldingBookings
                         };
                     }
                 }
             }
+        }
+
+        if (firstTightNotice is not null)
+        {
+            return firstTightNotice;
         }
 
         return new LuuTruCheckInScheduleWarningViewModel

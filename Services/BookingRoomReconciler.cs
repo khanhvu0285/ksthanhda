@@ -199,6 +199,19 @@ internal static class BookingRoomReconciler
     public static string FormatPhoneNote(string? phone)
         => string.IsNullOrWhiteSpace(phone) ? "chưa có SĐT - cập nhật trước khi gọi" : $"SĐT: {phone.Trim()}";
 
+    public static string FormatHoldingBookingsSummary(WindowQuotaSummaryViewModel quota)
+    {
+        if (quota.HoldingBookings.Count == 0)
+        {
+            return "Hiện các phòng khác đã có khách đang ở hoặc đã có lịch đặt trong khung thời gian này";
+        }
+
+        var items = quota.HoldingBookings.Take(3).Select(h =>
+            $"{h.MaDatPhong} - {h.TenKhachHang} ({FormatPhoneNote(h.SoDienThoai)}, {h.SoPhongGiu} phòng{(h.LaDatUocChung ? " giữ chỗ" : " đã xếp phòng")}, {h.NgayNhanDuKien:HH:mm dd/MM}–{h.NgayTraDuKien:HH:mm dd/MM})");
+        var extra = quota.HoldingBookings.Count > 3 ? $" và {quota.HoldingBookings.Count - 3} phiếu khác" : string.Empty;
+        return $"{string.Join("; ", items)}{extra}";
+    }
+
     public static string FormatConflictReason(WindowQuotaSummaryViewModel quota)
     {
         if (quota.HoldingBookings.Count == 0)
@@ -206,10 +219,7 @@ internal static class BookingRoomReconciler
             return "Hiện các phòng khác đã có khách đang ở hoặc đã có lịch đặt trong khung thời gian này.";
         }
 
-        var items = quota.HoldingBookings.Take(3).Select(h =>
-            $"{h.MaDatPhong} - {h.TenKhachHang} ({FormatPhoneNote(h.SoDienThoai)}, {h.SoPhongGiu} phòng{(h.LaDatUocChung ? " giữ chỗ" : " đã xếp phòng")}, {h.NgayNhanDuKien:HH:mm dd/MM}–{h.NgayTraDuKien:HH:mm dd/MM})");
-        var extra = quota.HoldingBookings.Count > 3 ? $" và {quota.HoldingBookings.Count - 3} phiếu khác" : string.Empty;
-        return $"Đang trùng lịch với: {string.Join("; ", items)}{extra}.";
+        return $"Đang trùng lịch với: {FormatHoldingBookingsSummary(quota)}.";
     }
 
     public static string BuildImpactWarning(WindowQuotaSummaryViewModel quota, int requestedRooms)

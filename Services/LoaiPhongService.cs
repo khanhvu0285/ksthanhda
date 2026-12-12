@@ -96,6 +96,8 @@ public sealed class LoaiPhongService : ILoaiPhongService
             GiaQuaDem = model.GiaQuaDem,
             GiaNgay = model.GiaNgay,
             GiaPhuThuQuaGio = model.GiaPhuThuQuaGio,
+            Gia1Phan3QuaDem = model.Gia1Phan3QuaDem,
+            Gia1Phan2QuaDem = model.Gia1Phan2QuaDem,
             SoKhachToiDa = model.SoKhachToiDa,
             MoTa = model.MoTa?.Trim(),
             TrangThai = trangThai,
@@ -112,8 +114,8 @@ public sealed class LoaiPhongService : ILoaiPhongService
                     "LoaiPhong",
                     createRes.Data,
                     "ThemLoaiPhong",
-                    $"Thêm loại phòng {ten}: Giờ {model.GiaGio:#,##0}đ, Qua đêm {model.GiaQuaDem:#,##0}đ, Ngày {model.GiaNgay:#,##0}đ, Phụ thu quá giờ {model.GiaPhuThuQuaGio:#,##0}đ.",
-                    duLieuMoi: $"TenLoaiPhong={ten}; GiaGio={model.GiaGio:0}; GiaQuaDem={model.GiaQuaDem:0}; GiaNgay={model.GiaNgay:0}; GiaPhuThuQuaGio={model.GiaPhuThuQuaGio:0}; SoKhachToiDa={model.SoKhachToiDa}; TrangThai={trangThai}",
+                    $"Thêm loại phòng {ten}: Giờ {model.GiaGio:#,##0}đ, Qua đêm {model.GiaQuaDem:#,##0}đ, Ngày {model.GiaNgay:#,##0}đ, Phụ thu quá giờ {model.GiaPhuThuQuaGio:#,##0}đ, 1/3 qua đêm {model.Gia1Phan3QuaDem:#,##0}đ, 1/2 qua đêm {model.Gia1Phan2QuaDem:#,##0}đ.",
+                    duLieuMoi: $"TenLoaiPhong={ten}; GiaGio={model.GiaGio:0}; GiaQuaDem={model.GiaQuaDem:0}; GiaNgay={model.GiaNgay:0}; GiaPhuThuQuaGio={model.GiaPhuThuQuaGio:0}; Gia1Phan3QuaDem={model.Gia1Phan3QuaDem:0}; Gia1Phan2QuaDem={model.Gia1Phan2QuaDem:0}; SoKhachToiDa={model.SoKhachToiDa}; TrangThai={trangThai}",
                     cancellationToken: cancellationToken);
             }
             return createRes;
@@ -133,9 +135,9 @@ public sealed class LoaiPhongService : ILoaiPhongService
                 "LoaiPhong",
                 model.LoaiPhongId.Value,
                 "SuaLoaiPhong",
-                $"Cập nhật loại phòng {ten}: Giờ {model.GiaGio:#,##0}đ, Qua đêm {model.GiaQuaDem:#,##0}đ, Ngày {model.GiaNgay:#,##0}đ, Phụ thu quá giờ {model.GiaPhuThuQuaGio:#,##0}đ.",
-                duLieuCu: $"TenLoaiPhong={existing.TenLoaiPhong}; GiaGio={existing.GiaGio ?? 0m:0}; GiaQuaDem={existing.GiaQuaDem ?? 0m:0}; GiaNgay={existing.GiaNgay ?? 0m:0}; GiaPhuThuQuaGio={existing.GiaPhuThuQuaGio ?? 0m:0}; SoKhachToiDa={existing.SoKhachToiDa}; TrangThai={existing.TrangThai}",
-                duLieuMoi: $"TenLoaiPhong={ten}; GiaGio={model.GiaGio:0}; GiaQuaDem={model.GiaQuaDem:0}; GiaNgay={model.GiaNgay:0}; GiaPhuThuQuaGio={model.GiaPhuThuQuaGio:0}; SoKhachToiDa={model.SoKhachToiDa}; TrangThai={trangThai}",
+                $"Cập nhật loại phòng {ten}: Giờ {model.GiaGio:#,##0}đ, Qua đêm {model.GiaQuaDem:#,##0}đ, Ngày {model.GiaNgay:#,##0}đ, Phụ thu quá giờ {model.GiaPhuThuQuaGio:#,##0}đ, 1/3 qua đêm {model.Gia1Phan3QuaDem:#,##0}đ, 1/2 qua đêm {model.Gia1Phan2QuaDem:#,##0}đ.",
+                duLieuCu: $"TenLoaiPhong={existing.TenLoaiPhong}; GiaGio={existing.GiaGio ?? 0m:0}; GiaQuaDem={existing.GiaQuaDem ?? 0m:0}; GiaNgay={existing.GiaNgay ?? 0m:0}; GiaPhuThuQuaGio={existing.GiaPhuThuQuaGio ?? 0m:0}; Gia1Phan3QuaDem={existing.Gia1Phan3QuaDem ?? 0m:0}; Gia1Phan2QuaDem={existing.Gia1Phan2QuaDem ?? 0m:0}; SoKhachToiDa={existing.SoKhachToiDa}; TrangThai={existing.TrangThai}",
+                duLieuMoi: $"TenLoaiPhong={ten}; GiaGio={model.GiaGio:0}; GiaQuaDem={model.GiaQuaDem:0}; GiaNgay={model.GiaNgay:0}; GiaPhuThuQuaGio={model.GiaPhuThuQuaGio:0}; Gia1Phan3QuaDem={model.Gia1Phan3QuaDem:0}; Gia1Phan2QuaDem={model.Gia1Phan2QuaDem:0}; SoKhachToiDa={model.SoKhachToiDa}; TrangThai={trangThai}",
                 cancellationToken: cancellationToken);
         }
         return updateRes.Success

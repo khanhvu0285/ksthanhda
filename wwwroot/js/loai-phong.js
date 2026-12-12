@@ -81,6 +81,8 @@
             setValue('editGiaQuaDem', btn.dataset.giaquadem);
             setValue('editGiaNgay', btn.dataset.giangay);
             setValue('editGiaPhuThuQuaGio', btn.dataset.giaphuthu);
+            setValue('editGia1Phan3QuaDem', btn.dataset.gia1phan3);
+            setValue('editGia1Phan2QuaDem', btn.dataset.gia1phan2);
             setValue('editSoKhachToiDa', btn.dataset.sokhach);
             setValue('editMoTa', btn.dataset.mota);
             setValue('editTrangThai', btn.dataset.trangthai || '1');

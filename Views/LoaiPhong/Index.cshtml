@@ -109,6 +109,19 @@
                                 </div>
                             </div>
 
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label asp-for="CreateForm.Gia1Phan3QuaDem" class="form-label">1/3 đơn giá qua đêm</label>
+                                    <input asp-for="CreateForm.Gia1Phan3QuaDem" type="number" min="0" step="1" class="form-control" placeholder="0" />
+                                    <span asp-validation-for="CreateForm.Gia1Phan3QuaDem" class="text-danger small"></span>
+                                </div>
+                                <div class="col-6">
+                                    <label asp-for="CreateForm.Gia1Phan2QuaDem" class="form-label">1/2 đơn giá qua đêm</label>
+                                    <input asp-for="CreateForm.Gia1Phan2QuaDem" type="number" min="0" step="1" class="form-control" placeholder="0" />
+                                    <span asp-validation-for="CreateForm.Gia1Phan2QuaDem" class="text-danger small"></span>
+                                </div>
+                            </div>
+
                             <div class="lp-section-label">Thông tin phòng</div>
 
                             <div class="row g-2 mb-2">
@@ -209,6 +222,8 @@
                                 <th class="text-end">Qua đêm</th>
                                 <th class="text-end">Giá ngày</th>
                                 <th class="text-end">Phụ thu</th>
+                                <th class="text-end">1/3 qua đêm</th>
+                                <th class="text-end">1/2 qua đêm</th>
                                 <th class="text-center">Khách</th>
                                 <th>Trạng thái</th>
                                 @if (Model.CoQuyenQuanTri)
@@ -221,7 +236,7 @@
                             @if (Model.Items.Count == 0)
                             {
                                 <tr>
-                                    <td colspan="@(Model.CoQuyenQuanTri ? 9 : 8)">
+                                    <td colspan="@(Model.CoQuyenQuanTri ? 11 : 10)">
                                         <div class="lp-empty">
                                             <span class="lp-empty-icon" aria-hidden="true">
                                                 <svg viewBox="0 0 24 24">
@@ -257,6 +272,8 @@
                                         <td class="text-end lp-money">@((item.GiaQuaDem ?? 0m).ToString("#,##0"))<span class="lp-unit">đ</span></td>
                                         <td class="text-end lp-money lp-money-main">@((item.GiaNgay ?? 0m).ToString("#,##0"))<span class="lp-unit">đ</span></td>
                                         <td class="text-end lp-money lp-money-muted">@((item.GiaPhuThuQuaGio ?? 0m).ToString("#,##0"))<span class="lp-unit">đ</span></td>
+                                        <td class="text-end lp-money lp-money-muted">@((item.Gia1Phan3QuaDem ?? 0m).ToString("#,##0"))<span class="lp-unit">đ</span></td>
+                                        <td class="text-end lp-money lp-money-muted">@((item.Gia1Phan2QuaDem ?? 0m).ToString("#,##0"))<span class="lp-unit">đ</span></td>
                                         <td class="text-center">
                                             <span class="lp-guests">
                                                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -292,6 +309,8 @@
                                                             data-giaquadem="@(item.GiaQuaDem ?? 0)"
                                                             data-giangay="@(item.GiaNgay ?? 0)"
                                                             data-giaphuthu="@(item.GiaPhuThuQuaGio ?? 0)"
+                                                            data-gia1phan3="@(item.Gia1Phan3QuaDem ?? 0)"
+                                                            data-gia1phan2="@(item.Gia1Phan2QuaDem ?? 0)"
                                                             data-sokhach="@(item.SoKhachToiDa ?? 2)"
                                                             data-mota="@item.MoTa"
                                                             data-trangthai="@(item.TrangThai ?? 1)">
@@ -374,6 +393,17 @@
                                 <div class="col-6">
                                     <label class="form-label">Phụ thu quá giờ</label>
                                     <input type="number" name="GiaPhuThuQuaGio" id="editGiaPhuThuQuaGio" class="form-control" min="0" step="1" />
+                                </div>
+                            </div>
+
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label">1/3 đơn giá qua đêm</label>
+                                    <input type="number" name="Gia1Phan3QuaDem" id="editGia1Phan3QuaDem" class="form-control" min="0" step="1" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">1/2 đơn giá qua đêm</label>
+                                    <input type="number" name="Gia1Phan2QuaDem" id="editGia1Phan2QuaDem" class="form-control" min="0" step="1" />
                                 </div>
                             </div>
 
