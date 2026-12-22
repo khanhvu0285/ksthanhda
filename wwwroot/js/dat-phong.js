@@ -1,5 +1,6 @@
 // @ts-nocheck
 (function () {
+    function initDatPhongPage() {
 
     const filterForm = document.getElementById('datPhongFilterForm');
     if (filterForm) {
@@ -757,25 +758,16 @@
         if (errBox) { errBox.textContent = ''; errBox.classList.add('d-none'); }
         if (btn) btn.disabled = true;
         try {
-            const res = await fetch(form.action, {
-                method: 'POST',
-                body: customFormData || new FormData(form),
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const payload = await res.json().catch(function () { return null; });
-            if (!res.ok || !payload || !payload.success) {
+            const payload = await window.HotelApi.post(form.getAttribute('action') || form.action, customFormData || new FormData(form));
+            if (!payload || !payload.success) {
                 if (errBox) {
                     errBox.textContent = (payload && payload.message) ? payload.message : 'Thao tác thất bại.';
                     errBox.classList.remove('d-none');
                 }
                 return;
             }
-            window.location.reload();
-        } catch {
-            if (errBox) {
-                errBox.textContent = 'Lỗi kết nối đến máy chủ.';
-                errBox.classList.remove('d-none');
-            }
+            if (window.HotelToast) window.HotelToast.show(payload.message || 'Thao tác thành công.', 'success');
+            await window.HotelApi.syncContent();
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -1358,7 +1350,7 @@
             if (pickRoomModal) pickRoomModal.show();
 
             try {
-                const url = (pickRoomBody.dataset.pickdataUrl || '/DatPhong/PickRoomData')
+                const url = (pickRoomBody.dataset.pickdataUrl || '/api/datphong/pick-room-data')
                     + '?datPhongId=' + encodeURIComponent(datPhongId);
                 const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
                 const payload = await res.json().catch(function () { return null; });
@@ -1423,22 +1415,14 @@
         if (triggerBtn) triggerBtn.disabled = true;
 
         try {
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'RequestVerificationToken': getPickAntiForgeryToken(),
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                body: JSON.stringify(bodyObj)
-            });
-            const payload = await res.json().catch(function () { return null; });
-            if (!res.ok || !payload || !payload.success) {
+            const payload = await window.HotelApi.post(url, bodyObj);
+            if (!payload || !payload.success) {
                 showPickError((payload && payload.message) ? payload.message : 'Thao tác thất bại.');
                 renderPickRoomModal();
                 return;
             }
-            window.location.reload();
+            if (window.HotelToast) window.HotelToast.show(payload.message || 'Thao tác thành công.', 'success');
+            await window.HotelApi.syncContent();
         } catch {
             showPickError('Lỗi kết nối đến máy chủ.');
             renderPickRoomModal();
@@ -1449,7 +1433,7 @@
         pickRoomAdjustBtn.addEventListener('click', function () {
             if (!pickRoomBody || !pickState.datPhongId) return;
             postPickAction(
-                pickRoomBody.dataset.adjustUrl || '/DatPhong/AdjustRooms',
+                pickRoomBody.dataset.adjustUrl || '/api/datphong/adjust-rooms',
                 {
                     DatPhongId: pickState.datPhongId,
                     PhongIds: pickState.selectedIds
@@ -1505,7 +1489,7 @@
             const parsedGuests = rawGuests ? Number(rawGuests) : null;
 
             postPickAction(
-                pickRoomBody.dataset.batchcheckinUrl || '/DatPhong/BatchCheckIn',
+                pickRoomBody.dataset.batchcheckinUrl || '/api/datphong/batch-check-in',
                 {
                     DatPhongId: pickState.datPhongId,
                     PhongIds: pickState.selectedIds,
@@ -1519,4 +1503,8 @@
             );
         });
     }
+    }
+
+    initDatPhongPage();
+    document.addEventListener('hotel:content-synced', initDatPhongPage);
 })();

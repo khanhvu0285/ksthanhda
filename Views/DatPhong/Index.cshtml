@@ -410,7 +410,7 @@
 <div class="modal fade dp-modal" id="createDatPhongModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable dp-create-dialog">
         <div class="modal-content">
-            <form asp-action="Create" method="post" id="createDatPhongForm" novalidate>
+            <form action="/api/datphong/create" method="post" id="createDatPhongForm" novalidate>
                 <div class="modal-header dp-modal-head">
                     <div class="dp-modal-title-wrap">
                         <span class="dp-modal-icon" aria-hidden="true">
@@ -607,7 +607,7 @@
                                     </div>
                                 </div>
 
-                                <div id="dpUnassignedRoomWrap" class="dp-unassigned-box d-none flex-grow-1" data-quota-url="@Url.Action("WindowQuota", "DatPhong")">
+                                <div id="dpUnassignedRoomWrap" class="dp-unassigned-box d-none flex-grow-1" data-quota-url="/api/datphong/window-quota">
                                     <div class="dp-unassigned-intro">
                                         <strong>Đặt giữ chỗ theo số lượng phòng</strong>
                                         <p class="mb-0">Chưa cần xếp số phòng ngay lúc đặt. Khi khách đến nhận phòng, lễ tân tư vấn và chọn phòng thực tế cho khách.</p>
@@ -704,7 +704,7 @@
 <div class="modal fade dp-modal" id="huyDatPhongModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <form asp-action="Huy" method="post" id="huyDatPhongForm">
+            <form action="/api/datphong/huy" method="post" id="huyDatPhongForm">
                 <div class="modal-header">
                     <h5 class="modal-title text-danger">Hủy phiếu đặt phòng <span id="huyDpMaLabel"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -749,10 +749,10 @@
             </div>
             <div class="modal-body"
                  id="pickRoomModalBody"
-                 data-pickdata-url="@Url.Action("PickRoomData", "DatPhong")"
-                 data-adjust-url="@Url.Action("AdjustRooms", "DatPhong")"
-                 data-batchcheckin-url="@Url.Action("BatchCheckIn", "DatPhong")"
-                 data-schedulewarn-url="@Url.Action("CheckScheduleWarning", "LuuTru")"
+                 data-pickdata-url="/api/datphong/pick-room-data"
+                 data-adjust-url="/api/datphong/adjust-rooms"
+                 data-batchcheckin-url="/api/datphong/batch-check-in"
+                 data-schedulewarn-url="/api/luutru/check-schedule-warning"
                  data-nhanphong-url="@Url.Action("NhanPhong", "LuuTru")"
                  data-return-url="@Url.Action("Index", "DatPhong")">
                 @Html.AntiForgeryToken()
@@ -829,7 +829,7 @@
 <div class="modal fade dp-modal" id="updateEstimateModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <form asp-action="UpdateEstimate" method="post" id="updateEstimateForm" data-quota-url="@Url.Action("WindowQuota", "DatPhong")">
+            <form action="/api/datphong/update-estimate" method="post" id="updateEstimateForm" data-quota-url="/api/datphong/window-quota">
                 <div class="modal-header dp-modal-head">
                     <div>
                         <h5 class="modal-title mb-0">Sửa số lượng phòng giữ chỗ — <span id="updEstMa"></span></h5>

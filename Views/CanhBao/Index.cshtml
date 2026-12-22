@@ -51,7 +51,7 @@
             </button>
             @if (Model.CoQuyenXuLy)
             {
-                <form asp-action="QuetDoiSoat" method="post" id="quetDoiSoatForm" class="m-0">
+                <form action="/api/canhbao/quetdoisoat" method="post" id="quetDoiSoatForm" class="m-0">
                     <button type="submit" class="btn btn-warning pms-btn-compact fw-semibold" id="quetDoiSoatBtn">
                         Quét đối soát ngay
                     </button>
@@ -241,7 +241,7 @@
     <div class="modal fade" id="xuLyCanhBaoModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
-                <form asp-action="XuLy" method="post" id="xuLyCanhBaoForm">
+                <form action="/api/canhbao/xuly" method="post" id="xuLyCanhBaoForm">
                     <div class="modal-header">
                         <h5 class="modal-title fw-bold">Xử lý cảnh báo — <span id="xlSoPhong"></span></h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>

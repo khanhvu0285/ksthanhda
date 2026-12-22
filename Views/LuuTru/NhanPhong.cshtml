@@ -102,15 +102,14 @@
         @(sw?.Message ?? string.Empty)
     </div>
 
-    <form asp-controller="LuuTru"
-          asp-action="CheckIn"
+    <form action="/api/luutru/check-in"
           method="post"
           enctype="multipart/form-data"
           id="nhanPhongForm"
           data-returnurl="@Model.ReturnUrl"
           data-phongid="@Model.Phong.PhongId"
           data-datphongid="@(Model.Booking?.DatPhongId)"
-          data-schedulewarnurl="@Url.Action("CheckScheduleWarning", "LuuTru")"
+          data-schedulewarnurl="/api/luutru/check-schedule-warning"
           data-bizstart="@Model.BusinessDayStartHour"
           data-isbooked="@(isBooked ? "1" : "0")"
           data-giagio="@giaGio.ToString("0")"

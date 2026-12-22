@@ -140,7 +140,7 @@
                     <span>@(Model.ChuaLapHoaDon ? "Nhập thông tin công ty nhận hóa đơn điện tử" : "Cập nhật thông tin công ty nhận hóa đơn điện tử")</span>
                 </div>
                 <div class="p-3">
-                    <form asp-action="LuuThongTin" method="post" id="hoaDonSaveForm">
+                    <form action="/api/hoadontaichinh/luu-thong-tin" method="post" id="hoaDonSaveForm">
                         <div id="hdSaveError" class="alert alert-danger d-none py-2 small"></div>
                         <input type="hidden" name="PhieuTinhTienId" value="@Model.PhieuTinhTien.PhieuTinhTienId" />
                         <input type="hidden" name="HoaDonTaiChinhId" value="@hd.HoaDonTaiChinhId" />
@@ -311,7 +311,7 @@
     <div class="modal fade fo-modal d-print-none" id="huyHoaDonModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <form asp-action="HuyHoaDon" method="post" id="huyHoaDonForm">
+                <form action="/api/hoadontaichinh/huy-hoa-don" method="post" id="huyHoaDonForm">
                     <div class="modal-header">
                         <h5 class="modal-title">Hủy biên lai @hd.SoHoaDon</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>

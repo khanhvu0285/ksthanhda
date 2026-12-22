@@ -1,6 +1,13 @@
 // @ts-nocheck
 (function () {
-    const FLOOR_TAB_KEY = 'hotel.phong.activeFloorTab';
+    let stayTimerIntervalId = null;
+
+    function initPhongPage() {
+        if (stayTimerIntervalId) {
+            window.clearInterval(stayTimerIntervalId);
+            stayTimerIntervalId = null;
+        }
+        const FLOOR_TAB_KEY = 'hotel.phong.activeFloorTab';
     const floorTabsWrap = document.getElementById('phongFloorTabs');
     const floorPanels = Array.from(document.querySelectorAll('.phong-floor[data-floor]'));
 
@@ -193,17 +200,12 @@
             if (historyLoading) historyLoading.classList.remove('d-none');
             if (historyModal) historyModal.show();
 
-            const baseUrl = btn.dataset.historyurl || '/Phong/History';
+            const baseUrl = btn.dataset.historyurl || '/api/phong/history';
             const phongId = btn.dataset.phongid || '';
-            const url = phongId ? baseUrl + '?phongId=' + encodeURIComponent(phongId) : baseUrl;
 
             try {
-                const response = await fetch(url, {
-                    method: 'GET',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const payload = await response.json();
-                if (!response.ok || !payload || !payload.success) {
+                const payload = await window.HotelApi.get(baseUrl, phongId ? { phongId: phongId } : null);
+                if (!payload || !payload.success) {
                     showError(historyError, (payload && payload.message) ? payload.message : 'Không thể tải lịch sử.');
                     return;
                 }
@@ -246,25 +248,10 @@
         if (submitBtn) submitBtn.disabled = true;
 
         try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                body: customFormData || new FormData(form),
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            });
+            const payload = await window.HotelApi.post(form.getAttribute('action') || form.action, customFormData || new FormData(form));
 
-            let payload = null;
-            try {
-                payload = await response.json();
-            } catch {
-                payload = null;
-            }
-
-            if (!response.ok || !payload || !payload.success) {
-                const msg = (payload && payload.message)
-                    ? payload.message
-                    : (response.status === 403 ? 'Bạn không có quyền thực hiện thao tác này.' : 'Không thể xử lý yêu cầu.');
+            if (!payload || !payload.success) {
+                const msg = (payload && payload.message) ? payload.message : 'Không thể xử lý yêu cầu.';
                 showError(errorBox, msg);
                 return;
             }
@@ -280,9 +267,8 @@
                 }
             }
 
-            window.location.reload();
-        } catch {
-            showError(errorBox, 'Lỗi kết nối đến máy chủ.');
+            if (window.HotelToast) window.HotelToast.show(payload.message || 'Thao tác thành công.', 'success');
+            await window.HotelApi.syncContent();
         } finally {
             if (submitBtn) submitBtn.disabled = false;
         }
@@ -584,7 +570,7 @@
                 return;
             }
             const luuTruId = card.dataset.luutruid || '';
-            const baseUrl = card.dataset.staydetailurl || '/Phong/StayDetail';
+            const baseUrl = card.dataset.staydetailurl || '/api/phong/stay-detail';
             if (!luuTruId || !psdModal) return;
 
             currentStayData = null;
@@ -597,12 +583,8 @@
             psdModal.show();
 
             try {
-                const res = await fetch(baseUrl + '?luuTruId=' + encodeURIComponent(luuTruId), {
-                    method: 'GET',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const payload = await res.json().catch(function () { return null; });
-                if (!res.ok || !payload || !payload.success || !payload.data) {
+                const payload = await window.HotelApi.get(baseUrl, { luuTruId: luuTruId });
+                if (!payload || !payload.success || !payload.data) {
                     showError(psdError, (payload && payload.message) ? payload.message : 'Không thể tải chi tiết phòng.');
                     return;
                 }
@@ -742,6 +724,10 @@
         }
 
         updateAllTimers();
-        window.setInterval(updateAllTimers, 1000);
+        stayTimerIntervalId = window.setInterval(updateAllTimers, 1000);
     })();
+    }
+
+    initPhongPage();
+    document.addEventListener('hotel:content-synced', initPhongPage);
 })();

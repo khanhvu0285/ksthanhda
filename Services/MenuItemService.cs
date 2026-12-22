@@ -516,6 +516,11 @@ public sealed class MenuItemService : IMenuItemService
         }
 
         var normalizedPath = NormalizePath(url);
+        if (normalizedPath.StartsWith("/api/", StringComparison.Ordinal))
+        {
+            normalizedPath = normalizedPath["/api".Length..];
+        }
+
         if (PublicAuthenticatedPaths.Contains(normalizedPath))
         {
             return true;

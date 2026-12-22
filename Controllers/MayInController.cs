@@ -1,5 +1,4 @@
 using Hotel.Common;
-using Hotel.Options;
 using Hotel.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Hotel.Controllers;
 
 /// <summary>
-/// Công cụ máy in: in nhiệt trực tiếp qua Windows spooler, không mở hộp thoại in của trình duyệt.
+/// Công cụ máy in: hiển thị giao diện cấu hình và ảnh xem trước biên lai/phiếu tạm tính.
 /// </summary>
 [Authorize(Policy = Policies.FrontDesk)]
 public class MayInController : BaseMvcController
@@ -21,58 +20,6 @@ public class MayInController : BaseMvcController
 
     [HttpGet]
     public IActionResult Index() => View(_printerService.GetWorkspace());
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult Luu(PrinterSettings model)
-    {
-        var res = _printerService.SaveSettings(model);
-        if (!res.Success)
-        {
-            return StatusCode(res.Code, res);
-        }
-
-        return Json(res);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult InThu()
-    {
-        var res = _printerService.PrintTestReceipt();
-        if (!res.Success)
-        {
-            return StatusCode(res.Code, res);
-        }
-
-        return Json(res);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> InBienLai(Guid id, CancellationToken cancellationToken = default)
-    {
-        var res = await _printerService.PrintInvoiceAsync(CurrentUserName, id, cancellationToken);
-        if (!res.Success)
-        {
-            return StatusCode(res.Code, res);
-        }
-
-        return Json(res);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> InTamTinh(Guid id, CancellationToken cancellationToken = default)
-    {
-        var res = await _printerService.PrintProformaAsync(CurrentUserName, id, cancellationToken);
-        if (!res.Success)
-        {
-            return StatusCode(res.Code, res);
-        }
-
-        return Json(res);
-    }
 
     [HttpGet]
     public IActionResult AnhMau(int? rong)

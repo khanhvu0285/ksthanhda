@@ -64,7 +64,7 @@
                         <div class="ops-hint mb-3">
                             Bạn <strong>chưa mở ca thu ngân</strong>. Mở ca để ghi nhận thu/chi tiền mặt và chuyển khoản khi nhận phòng, đặt cọc hoặc trả phòng.
                         </div>
-                        <form asp-action="MoCa" method="post" class="ops-form-grid">
+                        <form id="moCaForm" method="post" class="ops-form-grid">
                             <div>
                                 <label asp-for="MoCaForm.TienDauCa" class="ops-label">Quỹ tiền mặt đầu ca (đ)</label>
                                 <input asp-for="MoCaForm.TienDauCa" type="number" min="0" step="1" class="form-control" placeholder="0" />

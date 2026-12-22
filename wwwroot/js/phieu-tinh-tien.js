@@ -1,5 +1,8 @@
 // @ts-nocheck
 (function () {
+    let hotkeysBound = false;
+
+    function initPhieuTinhTienPage() {
     const themDongFormEl = document.getElementById('themDongFolioForm');
     const loaiDongEl = document.getElementById('folioLoaiDong');
     const dichVuGroup = document.getElementById('folioDichVuGroup');
@@ -232,12 +235,8 @@
 
             const reqSeq = ++fcoPreviewSeq;
             try {
-                const res = await fetch('/LuuTru/CheckOutPreview?luuTruId=' + encodeURIComponent(luuTruId), {
-                    method: 'GET',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const payload = await res.json().catch(function () { return null; });
-                if (reqSeq !== fcoPreviewSeq || !res.ok || !payload || !payload.success || !payload.data) return;
+                const payload = await window.HotelApi.get('/api/luutru/check-out-preview', { luuTruId: luuTruId });
+                if (reqSeq !== fcoPreviewSeq || !payload || !payload.success || !payload.data) return;
 
                 const d = payload.data;
                 baseDebt = Number(d.conNo || 0);
@@ -297,13 +296,8 @@
         if (btn) btn.disabled = true;
         try {
             const fd = customFormData || new FormData(form);
-            const res = await fetch(form.action, {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const payload = await res.json().catch(function () { return null; });
-            if (!res.ok || !payload || !payload.success) {
+            const payload = await window.HotelApi.post(form.getAttribute('action') || form.action, fd);
+            if (!payload || !payload.success) {
                 if (payload && Array.isArray(payload.errors) && payload.errors.includes('OVER_CAPACITY')) {
                     const msg = (payload.message || 'Phòng vượt số khách tối đa tiêu chuẩn.') + ' Bạn có chắc chắn muốn tiếp tục không?';
                     const ok = window.HotelConfirm
@@ -327,12 +321,8 @@
                 }
                 return;
             }
-            window.location.reload();
-        } catch {
-            if (errBox) {
-                errBox.textContent = 'Lỗi kết nối đến máy chủ.';
-                errBox.classList.remove('d-none');
-            }
+            if (window.HotelToast) window.HotelToast.show(payload.message || 'Thao tác thành công.', 'success');
+            await window.HotelApi.syncContent();
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -590,7 +580,7 @@
 
     document.querySelectorAll('.js-set-primary-guest').forEach(function (btn) {
         btn.addEventListener('click', async function () {
-            const url = btn.dataset.url || '/LuuTru/DoiDaiDien';
+            const url = btn.dataset.url || '/api/luutru/doi-dai-dien';
             const khachHangId = btn.dataset.khachhangid || '';
             const luuTruId = btn.dataset.luutruid || '';
             const ten = btn.dataset.ten || 'khách này';
@@ -607,20 +597,16 @@
                 : window.confirm(msg);
             if (!ok) return;
 
-            const tokenInput = document.querySelector('#doiDaiDienForm input[name="__RequestVerificationToken"]')
-                || document.querySelector('#themKhachPhongForm input[name="__RequestVerificationToken"]')
-                || document.querySelector('#themDongFolioForm input[name="__RequestVerificationToken"]');
             const fd = new FormData();
             fd.append('LuuTruId', luuTruId);
             fd.append('KhachHangId', khachHangId);
-            if (tokenInput) fd.append('__RequestVerificationToken', tokenInput.value);
 
             btn.disabled = true;
             try {
-                const res = await fetch(url, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                const payload = await res.json().catch(function () { return null; });
-                if (res.ok && payload && payload.success) {
-                    window.location.reload();
+                const payload = await window.HotelApi.post(url, fd);
+                if (payload && payload.success) {
+                    if (window.HotelToast) window.HotelToast.show(payload.message || 'Đã cập nhật người đại diện phòng.', 'success');
+                    await window.HotelApi.syncContent();
                 } else if (window.HotelToast) {
                     window.HotelToast.show((payload && payload.message) ? payload.message : 'Không thể đổi người đại diện.', 'error');
                 }
@@ -654,13 +640,14 @@
     });
 
     // ---------- Hotkeys thao tác nhanh ----------
-    (function () {
+    if (!hotkeysBound) {
+        hotkeysBound = true;
         const tabIds = ['foTabCt', 'foTabTt', 'foTabKhach', 'foTabDoiPhong'];
 
         function activateTab(id) {
             const btn = document.getElementById(id + 'Btn');
-            if (!btn || !bs || !bs.Tab) return;
-            bs.Tab.getOrCreateInstance(btn).show();
+            if (!btn || !window.bootstrap || !window.bootstrap.Tab) return;
+            window.bootstrap.Tab.getOrCreateInstance(btn).show();
         }
 
         function focusEl(el) {
@@ -668,7 +655,7 @@
             const tabPane = el.closest('.tab-pane');
             if (tabPane && !tabPane.classList.contains('active')) {
                 const btn = document.querySelector('.fo-tabs [data-bs-target="#' + tabPane.id + '"]');
-                if (btn && bs && bs.Tab) bs.Tab.getOrCreateInstance(btn).show();
+                if (btn && window.bootstrap && window.bootstrap.Tab) window.bootstrap.Tab.getOrCreateInstance(btn).show();
             }
             el.focus();
             if (typeof el.select === 'function' && el.tagName === 'INPUT') el.select();
@@ -677,7 +664,7 @@
         function submitActiveForm() {
             const active = document.activeElement;
             let form = (active && active.closest) ? active.closest('form') : null;
-            if (!form) form = themDongForm || ttForm;
+            if (!form) form = document.getElementById('themDongFolioForm') || document.getElementById('thanhToanFolioForm');
             if (!form) return;
             if (typeof form.requestSubmit === 'function') {
                 form.requestSubmit();
@@ -687,6 +674,7 @@
         }
 
         document.addEventListener('keydown', function (e) {
+            if (!document.getElementById('themDongFolioForm') && !document.getElementById('thanhToanFolioForm')) return;
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                 e.preventDefault();
                 submitActiveForm();
@@ -720,26 +708,23 @@
             if (e.code === 'Digit3' || e.code === 'Numpad3') { e.preventDefault(); activateTab(tabIds[2]); return; }
             if (e.code === 'Digit4' || e.code === 'Numpad4') { e.preventDefault(); activateTab(tabIds[3]); return; }
         });
-    })();
+    }
 
     document.querySelectorAll('.js-remove-folio-guest').forEach(function (btn) {
         btn.addEventListener('click', async function () {
-            const url = btn.dataset.url || '/LuuTru/XoaKhach';
+            const url = btn.dataset.url || '/api/luutru/xoa-khach';
             const id = btn.dataset.id || '';
             const luuTruId = btn.dataset.luutruid || '';
-            const tokenInput = document.querySelector('#themKhachPhongForm input[name="__RequestVerificationToken"]')
-                || document.querySelector('#themDongFolioForm input[name="__RequestVerificationToken"]');
             const fd = new FormData();
             fd.append('luuTruKhachId', id);
             fd.append('luuTruId', luuTruId);
-            if (tokenInput) fd.append('__RequestVerificationToken', tokenInput.value);
 
             btn.disabled = true;
             try {
-                const res = await fetch(url, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                const payload = await res.json().catch(function () { return null; });
-                if (res.ok && payload && payload.success) {
-                    window.location.reload();
+                const payload = await window.HotelApi.post(url, fd);
+                if (payload && payload.success) {
+                    if (window.HotelToast) window.HotelToast.show(payload.message || 'Đã gỡ khách khỏi phòng.', 'success');
+                    await window.HotelApi.syncContent();
                 } else if (window.HotelToast) {
                     window.HotelToast.show((payload && payload.message) ? payload.message : 'Không thể gỡ khách khỏi phòng.', 'error');
                 }
@@ -748,61 +733,52 @@
             }
         });
     });
-})();
 
-(function () {
     const printBtn = document.getElementById('btnPrintTamTinh');
-    if (!printBtn) return;
+    if (printBtn) {
+        printBtn.addEventListener('click', async function () {
+            const id = printBtn.dataset.phieuId;
+            if (!id) return;
 
-    const tokenForm = document.getElementById('pttPrintTokenForm');
-    const tokenEl = tokenForm ? tokenForm.querySelector('input[name="__RequestVerificationToken"]') : null;
+            const originalLabel = printBtn.textContent;
+            printBtn.disabled = true;
+            printBtn.textContent = 'Đang in...';
 
-    printBtn.addEventListener('click', async function () {
-        const id = printBtn.dataset.phieuId;
-        if (!id) return;
+            try {
+                const fd = new FormData();
+                fd.append('id', id);
 
-        const originalLabel = printBtn.textContent;
-        printBtn.disabled = true;
-        printBtn.textContent = 'Đang in...';
+                const payload = await window.HotelApi.post('/api/mayin/in-tam-tinh', fd);
 
-        try {
-            const fd = new FormData();
-            if (tokenEl) fd.append('__RequestVerificationToken', tokenEl.value);
-            fd.append('id', id);
+                if (!payload || !payload.success) {
+                    const message = (payload && payload.message) ? payload.message : 'Không gửi được lệnh in tới máy in.';
+                    if (window.HotelToast) window.HotelToast.show(message, 'error');
 
-            const res = await fetch('/MayIn/InTamTinh', {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const payload = await res.json().catch(function () { return null; });
+                    const openConfig = window.HotelConfirm
+                        ? await window.HotelConfirm.ask({
+                            title: 'Chưa in được phiếu tạm tính',
+                            message: message + ' Mở trang cấu hình máy in để kiểm tra?',
+                            confirmText: 'Mở trang Máy in'
+                        })
+                        : true;
 
-            if (!res.ok || !payload || !payload.success) {
-                const message = (payload && payload.message) ? payload.message : 'Không gửi được lệnh in tới máy in.';
-                if (window.HotelToast) window.HotelToast.show(message, 'error');
-
-                const openConfig = window.HotelConfirm
-                    ? await window.HotelConfirm.ask({
-                        title: 'Chưa in được phiếu tạm tính',
-                        message: message + ' Mở trang cấu hình máy in để kiểm tra?',
-                        confirmText: 'Mở trang Máy in'
-                    })
-                    : true;
-
-                if (openConfig) {
-                    window.location.href = '/MayIn';
+                    if (openConfig) {
+                        window.location.href = '/MayIn';
+                    }
+                    return;
                 }
-                return;
-            }
 
-            if (window.HotelToast) {
-                window.HotelToast.show(payload.message || 'Đã gửi lệnh in tới máy in.', 'success');
+                if (window.HotelToast) {
+                    window.HotelToast.show(payload.message || 'Đã gửi lệnh in tới máy in.', 'success');
+                }
+            } finally {
+                printBtn.disabled = false;
+                printBtn.textContent = originalLabel;
             }
-        } catch {
-            if (window.HotelToast) window.HotelToast.show('Lỗi kết nối đến máy chủ.', 'error');
-        } finally {
-            printBtn.disabled = false;
-            printBtn.textContent = originalLabel;
-        }
-    });
+        });
+    }
+    }
+
+    initPhieuTinhTienPage();
+    document.addEventListener('hotel:content-synced', initPhieuTinhTienPage);
 })();

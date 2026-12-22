@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,10 +39,31 @@ builder.Services.Configure<PrinterSettings>(
     builder.Configuration.GetSection(PrinterSettings.SectionName));
 
 builder.Services.AddMemoryCache();
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+});
 builder.Services.AddScoped<MenuPermissionFilter>();
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.AddService<MenuPermissionFilter>();
+}).ConfigureApiBehaviorOptions(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context.ModelState.Values
+            .SelectMany(v => v.Errors)
+            .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage) ? "Dữ liệu không hợp lệ." : e.ErrorMessage)
+            .Distinct()
+            .ToList();
+
+        var fail = Result.Fail(
+            StatusCodes.Status400BadRequest,
+            errors.FirstOrDefault() ?? "Dữ liệu gửi lên không hợp lệ.",
+            errors);
+
+        return new BadRequestObjectResult(fail);
+    };
 });
 
 // SQL Server connection factory & ADO.NET helpers.
@@ -113,7 +135,31 @@ builder.Services
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.Events = new CookieAuthenticationEvents
         {
-            OnValidatePrincipal = Hotel.Services.SecurityStampValidator.ValidatePrincipalAsync
+            OnValidatePrincipal = Hotel.Services.SecurityStampValidator.ValidatePrincipalAsync,
+            OnRedirectToLogin = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/api"))
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return context.Response.WriteAsJsonAsync(
+                        Result.Fail(StatusCodes.Status401Unauthorized, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
+                }
+
+                context.Response.Redirect(context.RedirectUri);
+                return Task.CompletedTask;
+            },
+            OnRedirectToAccessDenied = context =>
+            {
+                if (context.Request.Path.StartsWithSegments("/api"))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return context.Response.WriteAsJsonAsync(
+                        Result.Fail(StatusCodes.Status403Forbidden, "Bạn không có quyền thực hiện thao tác này."));
+                }
+
+                context.Response.Redirect(context.RedirectUri);
+                return Task.CompletedTask;
+            }
         };
     });
 

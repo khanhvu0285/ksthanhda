@@ -39,7 +39,7 @@
                     <span class="ops-badge ops-badge--violet">DevOps</span>
                 </div>
                 <div class="ops-panel-body">
-                    <form asp-action="Create" method="post" id="createMenuForm" class="ops-form-grid">
+                    <form action="/api/menusetting/create" method="post" id="createMenuForm" class="ops-form-grid">
                         <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
 
                         <div>
@@ -140,7 +140,7 @@
 <div class="modal fade ops-modal" id="patchRolesModal" tabindex="-1" aria-labelledby="patchRolesModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form id="patchRolesForm" asp-action="PatchRoles" method="post">
+            <form id="patchRolesForm" action="/api/menusetting/patchroles" method="post">
                 <div class="modal-header">
                     <h5 class="modal-title" id="patchRolesModalLabel">Phân quyền vai trò cho menu</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -175,7 +175,7 @@
 <div class="modal fade ops-modal" id="editMenuModal" tabindex="-1" aria-labelledby="editMenuModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
-            <form id="editMenuForm" asp-action="Edit" method="post">
+            <form id="editMenuForm" action="/api/menusetting/edit" method="post">
                 <div class="modal-header">
                     <h5 class="modal-title" id="editMenuModalLabel">Chỉnh sửa mục menu</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -265,7 +265,7 @@
 <div class="modal fade ops-modal" id="deleteMenuModal" tabindex="-1" aria-labelledby="deleteMenuModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form id="deleteMenuForm" asp-action="Delete" method="post">
+            <form id="deleteMenuForm" action="/api/menusetting/delete" method="post">
                 <div class="modal-header">
                     <h5 class="modal-title" id="deleteMenuModalLabel">Xóa mục menu</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>

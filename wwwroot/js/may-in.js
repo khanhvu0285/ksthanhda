@@ -3,7 +3,6 @@
     const form = document.getElementById('miSettingsForm');
     if (!form) return;
 
-    const tokenEl = form.querySelector('input[name="__RequestVerificationToken"]');
     const saveBtn = document.getElementById('miSaveBtn');
     const testBtn = document.getElementById('miTestBtn');
     const printerSelect = form.querySelector('[data-mi-printer-select]');
@@ -47,33 +46,20 @@
         refreshBtn.addEventListener('click', refreshPreview);
     }
 
-    async function readJson(response) {
-        const payload = await response.json().catch(function () { return null; });
-        if (!response.ok || !payload || payload.success !== true) {
+    async function saveSettings() {
+        const payload = await window.HotelApi.post('/api/mayin/luu', new FormData(form));
+        if (!payload || payload.success !== true) {
             throw new Error((payload && payload.message) || 'Thao tác thất bại.');
         }
         return payload;
     }
 
-    async function saveSettings() {
-        const response = await fetch('/MayIn/Luu', {
-            method: 'POST',
-            body: new FormData(form),
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        return readJson(response);
-    }
-
     async function sendPrintCommand(url) {
-        const fd = new FormData();
-        if (tokenEl) fd.append('__RequestVerificationToken', tokenEl.value);
-
-        const response = await fetch(url, {
-            method: 'POST',
-            body: fd,
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        return readJson(response);
+        const payload = await window.HotelApi.post(url);
+        if (!payload || payload.success !== true) {
+            throw new Error((payload && payload.message) || 'Thao tác thất bại.');
+        }
+        return payload;
     }
 
     form.addEventListener('submit', async function (event) {
@@ -99,7 +85,7 @@
 
             try {
                 await saveSettings();
-                const result = await sendPrintCommand('/MayIn/InThu');
+                const result = await sendPrintCommand('/api/mayin/in-thu');
                 toast(result.message || 'Đã gửi bản in thử.', 'success');
             } catch (error) {
                 toast(error.message, 'error');

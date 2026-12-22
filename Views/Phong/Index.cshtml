@@ -176,7 +176,7 @@
                     class="btn btn-sm btn-outline-secondary pms-btn-compact js-open-history-modal"
                     data-phongid=""
                     data-sophong="Tất cả phòng"
-                    data-historyurl="@Url.Action("History", "Phong")"
+                    data-historyurl="/api/phong/history"
                     aria-label="Lịch sử đổi trạng thái"
                     title="Lịch sử đổi trạng thái">
                 <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-history" /></svg>
@@ -430,7 +430,7 @@
                             <article class="phong-room-card phong-room-card--compact phong-tone-@statusInt @(isClickableStay ? "phong-room-card--clickable js-open-stay-detail" : "") h-100"
                                      data-status="@statusInt"
                                      data-luutruid="@(isClickableStay ? activeStay!.LuuTruId!.Value.ToString() : "")"
-                                     data-staydetailurl="@(isClickableStay ? Url.Action("StayDetail", "Phong") : "")"
+                                     data-staydetailurl="@(isClickableStay ? "/api/phong/stay-detail" : "")"
                                      style="--d:@(delayMs)ms"
                                      title="@(isClickableStay ? "Bấm vào thẻ phòng để xem chi tiết khách & dịch vụ" : null)">
                                 <div class="phong-room-head">
@@ -567,7 +567,7 @@
                                                 class="btn phong-btn phong-btn-ghost js-open-history-modal"
                                                 data-phongid="@room.PhongId"
                                                 data-sophong="@RoomDisplayHelper.FormatRoom(room.SoPhong, room.Tang)"
-                                                data-historyurl="@Url.Action("History", "Phong")">
+                                                data-historyurl="/api/phong/history">
                                             <svg class="phong-ico" aria-hidden="true"><use href="#phong-i-history" /></svg>
                                             Lịch sử
                                         </button>

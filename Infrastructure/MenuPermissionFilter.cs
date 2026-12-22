@@ -47,12 +47,13 @@ public sealed class MenuPermissionFilter : IAsyncAuthorizationFilter
             return;
         }
 
-        var isAjax = string.Equals(
-            context.HttpContext.Request.Headers["X-Requested-With"],
-            "XMLHttpRequest",
-            StringComparison.OrdinalIgnoreCase);
+        var isApiOrAjax = context.HttpContext.Request.Path.StartsWithSegments("/api")
+            || string.Equals(
+                context.HttpContext.Request.Headers["X-Requested-With"],
+                "XMLHttpRequest",
+                StringComparison.OrdinalIgnoreCase);
 
-        if (isAjax)
+        if (isApiOrAjax)
         {
             context.Result = new JsonResult(Result.Fail(403, "Bạn không có quyền truy cập chức năng này."))
             {

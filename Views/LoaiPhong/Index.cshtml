@@ -16,7 +16,10 @@
     <link rel="stylesheet" href="~/css/loai-phong.css" asp-append-version="true" />
 }
 
-<div class="pms-workspace lp-page">
+<div class="pms-workspace lp-page"
+     id="loaiPhongWorkspace"
+     data-api-base="/api/loaiphong"
+     data-can-manage="@(Model.CoQuyenQuanTri ? "true" : "false")">
     <!-- Hero -->
     <div class="lp-hero">
         <div class="lp-hero-main">
@@ -37,15 +40,15 @@
         <div class="lp-hero-stats">
             <div class="lp-stat">
                 <span class="lp-stat-label">Loại phòng</span>
-                <span class="lp-stat-value" data-lp-count="@totalAllLp">@totalAllLp</span>
+                <span class="lp-stat-value" id="lpStatTotal" data-lp-count="@totalAllLp">@totalAllLp</span>
             </div>
             <div class="lp-stat">
                 <span class="lp-stat-label">Hoạt động</span>
-                <span class="lp-stat-value is-mint" data-lp-count="@activeCount">@activeCount</span>
+                <span class="lp-stat-value is-mint" id="lpStatActive" data-lp-count="@activeCount">@activeCount</span>
             </div>
             <div class="lp-stat">
                 <span class="lp-stat-label">Giá ngày từ</span>
-                <span class="lp-stat-value">@giaNgayTu.ToString("#,##0")<small>đ</small></span>
+                <span class="lp-stat-value" id="lpStatMinPrice">@giaNgayTu.ToString("#,##0")<small>đ</small></span>
             </div>
         </div>
     </div>
@@ -67,7 +70,8 @@
                         </div>
                     </div>
                     <div class="lp-card-body">
-                        <form asp-action="Create" method="post" id="createLoaiPhongForm">
+                        <form method="post" id="createLoaiPhongForm" novalidate>
+                            <div id="createLoaiPhongError" class="alert alert-danger d-none py-2 small mb-2"></div>
                             <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
 
                             <div class="mb-2">
@@ -146,7 +150,7 @@
 
                             <div class="d-flex gap-2">
                                 <button type="reset" class="btn lp-btn-ghost flex-fill">Làm mới</button>
-                                <button type="submit" class="btn btn-primary lp-btn-primary flex-fill">Tạo loại phòng</button>
+                                <button type="submit" class="btn btn-primary lp-btn-primary flex-fill" id="createLoaiPhongSubmitBtn">Tạo loại phòng</button>
                             </div>
                         </form>
                     </div>
@@ -156,7 +160,7 @@
 
         <!-- Cột phải: Danh sách loại phòng -->
         <div class="@colTable">
-            <div class="lp-card" data-pms-paginate="true" data-pms-unit="loại phòng" data-pms-page-key="loaiphong.index">
+            <div class="lp-card" id="loaiPhongTablePanel" data-pms-paginate="true" data-pms-unit="loại phòng" data-pms-page-key="loaiphong.index">
                 <div class="lp-card-head">
                     <div class="lp-head-text">
                         <h2 class="lp-card-title">
@@ -168,11 +172,11 @@
                     </div>
                     @if (!Model.CoQuyenQuanTri)
                     {
-                        <span class="lp-soft-badge">Chế độ xem · Lễ tân</span>
+                        <span class="lp-soft-badge" id="lpCountBadge">Chế độ xem · Lễ tân</span>
                     }
                     else
                     {
-                        <span class="lp-soft-badge">@Model.Items.Count mục</span>
+                        <span class="lp-soft-badge" id="lpCountBadge">@Model.Items.Count mục</span>
                     }
                 </div>
 
@@ -183,31 +187,35 @@
                             <path d="m20 20-3.2-3.2" />
                         </svg>
                         <input type="text"
+                               id="lpSearchInput"
                                name="tuKhoa"
                                value="@Model.TuKhoa"
                                class="form-control form-control-sm"
                                autocomplete="off"
                                placeholder="Tìm tên loại phòng hoặc mô tả..." />
                     </div>
-                    <select name="trangThaiFilter" class="form-select form-select-sm" aria-label="Lọc trạng thái">
+                    <select id="lpTrangThaiSelect" name="trangThaiFilter" class="form-select form-select-sm" aria-label="Lọc trạng thái">
                         <option value="">Tất cả (@totalAllLp)</option>
                         <option value="1" selected="@(Model.TrangThaiFilter == 1)">Hoạt động (@activeCount)</option>
                         <option value="0" selected="@(Model.TrangThaiFilter == 0)">Ngưng (@inactiveCount)</option>
                     </select>
                     <button type="submit" class="btn btn-sm btn-outline-primary pms-btn-compact">Tìm kiếm</button>
-                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary pms-btn-compact">Đặt lại</a>
+                    <a asp-action="Index" id="lpResetFilterBtn" class="btn btn-sm btn-outline-secondary pms-btn-compact">Đặt lại</a>
                     <div class="pms-status-chips border-0 pt-0 ms-lg-auto">
                         <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa"
+                           data-lp-chip-status=""
                            class="pms-chip @(!Model.TrangThaiFilter.HasValue ? "is-active" : "")">
-                            Tất cả <span class="pms-chip-badge">@totalAllLp</span>
+                            Tất cả <span class="pms-chip-badge" data-lp-chip-count="">@totalAllLp</span>
                         </a>
                         <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThaiFilter="1"
+                           data-lp-chip-status="1"
                            class="pms-chip is-mint @(Model.TrangThaiFilter == 1 ? "is-active" : "")">
-                            <span class="pms-chip-dot"></span>Hoạt động <span class="pms-chip-badge">@activeCount</span>
+                            <span class="pms-chip-dot"></span>Hoạt động <span class="pms-chip-badge" data-lp-chip-count="1">@activeCount</span>
                         </a>
                         <a asp-action="Index" asp-route-tuKhoa="@Model.TuKhoa" asp-route-trangThaiFilter="0"
+                           data-lp-chip-status="0"
                            class="pms-chip is-slate @(Model.TrangThaiFilter == 0 ? "is-active" : "")">
-                            <span class="pms-chip-dot"></span>Ngưng <span class="pms-chip-badge">@inactiveCount</span>
+                            <span class="pms-chip-dot"></span>Ngưng <span class="pms-chip-badge" data-lp-chip-count="0">@inactiveCount</span>
                         </a>
                     </div>
                 </form>
@@ -232,7 +240,7 @@
                                 }
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="loaiPhongTableBody">
                             @if (Model.Items.Count == 0)
                             {
                                 <tr>
@@ -353,7 +361,7 @@
         <div class="modal fade lp-modal" id="editLoaiPhongModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
-                    <form asp-action="Edit" method="post" id="editLoaiPhongForm">
+                    <form method="post" id="editLoaiPhongForm">
                         <div class="modal-header">
                             <h5 class="modal-title">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -441,7 +449,7 @@
         <div class="modal fade lp-modal is-danger" id="deleteLoaiPhongModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-sm">
                 <div class="modal-content">
-                    <form asp-action="Delete" method="post" id="deleteLoaiPhongForm">
+                    <form method="post" id="deleteLoaiPhongForm">
                         <div class="modal-header">
                             <h5 class="modal-title">
                                 <svg viewBox="0 0 24 24" aria-hidden="true">

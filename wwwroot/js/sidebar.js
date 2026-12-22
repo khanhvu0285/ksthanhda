@@ -3,13 +3,66 @@
     const sidebar = document.getElementById('appSidebar');
     const nav = document.getElementById('appSidebarNav');
     const reorderBtn = document.getElementById('sbReorderToggleBtn');
+    const settingsWrap = document.getElementById('sbSettingsWrap');
+    const settingsToggleBtn = document.getElementById('sbSettingsMenuToggleBtn');
+    const reorderMenuItemBtn = document.getElementById('sbReorderMenuItemBtn');
+    const userSettingsMenuItemBtn = document.getElementById('sbUserSettingsBtn');
     if (!sidebar || !nav) return;
+
+    function closeSettingsMenu() {
+        if (!settingsWrap) return;
+        settingsWrap.classList.remove('is-open');
+        if (settingsToggleBtn) settingsToggleBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleSettingsMenu() {
+        if (!settingsWrap) return;
+        const willOpen = !settingsWrap.classList.contains('is-open');
+        settingsWrap.classList.toggle('is-open', willOpen);
+        if (settingsToggleBtn) settingsToggleBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    if (settingsToggleBtn) {
+        settingsToggleBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            toggleSettingsMenu();
+        });
+    }
+
+    if (reorderMenuItemBtn) {
+        reorderMenuItemBtn.addEventListener('click', function () {
+            closeSettingsMenu();
+            if (!isReordering) {
+                enterReorderMode();
+            }
+        });
+    }
+
+    if (userSettingsMenuItemBtn) {
+        userSettingsMenuItemBtn.addEventListener('click', function () {
+            closeSettingsMenu();
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!settingsWrap || !settingsWrap.classList.contains('is-open')) return;
+        if (!settingsWrap.contains(e.target)) {
+            closeSettingsMenu();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && settingsWrap && settingsWrap.classList.contains('is-open')) {
+            closeSettingsMenu();
+            if (settingsToggleBtn) settingsToggleBtn.focus();
+        }
+    });
 
     const userKey = (sidebar.dataset.user || 'anon').trim().toLowerCase();
     const openStorageKey = 'hotel.sidebar.open.v1:' + userKey;
     const orderStorageKey = 'hotel.sidebar.order.v1:' + userKey;
     const canSaveGlobal = sidebar.dataset.canSaveGlobal === '1';
-    const reorderUrl = sidebar.dataset.reorderUrl || '/MenuSetting/ReorderGroups';
+    const reorderUrl = sidebar.dataset.reorderUrl || '/api/menusetting/reordergroups';
 
     let isReordering = false;
     let isSaving = false;
@@ -91,33 +144,14 @@
     }
 
     async function persistOrderToServer(orderedIds) {
-        const tokenEl = sidebar.querySelector('#sbAntiforgeryBox input[name="__RequestVerificationToken"]')
-            || document.querySelector('input[name="__RequestVerificationToken"]');
-
         const fd = new FormData();
-        if (tokenEl && tokenEl.value) {
-            fd.append('__RequestVerificationToken', tokenEl.value);
-        }
         orderedIds.forEach(function (id) {
             fd.append('orderedMenuIds', id);
         });
 
-        const response = await fetch(reorderUrl, {
-            method: 'POST',
-            body: fd,
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        });
+        const payload = await window.HotelApi.post(reorderUrl || '/api/menusetting/reordergroups', fd);
 
-        let payload = null;
-        try {
-            payload = await response.json();
-        } catch {
-            payload = null;
-        }
-
-        if (!response.ok || !payload || !payload.success) {
+        if (!payload || !payload.success) {
             const msg = (payload && payload.message)
                 ? payload.message
                 : 'Không thể lưu thứ tự menu.';

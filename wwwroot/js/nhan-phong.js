@@ -62,10 +62,7 @@
         if (gioTraEl && gioTraEl.value) params.set('gioTraDuKien', gioTraEl.value);
 
         try {
-            const res = await fetch(warnUrl + '?' + params.toString(), {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const payload = await res.json().catch(function () { return null; });
+            const payload = await window.HotelApi.get(warnUrl, Object.fromEntries(params.entries()));
             const w = payload && payload.success ? payload.data : null;
             if (!w || (!w.hasConflict && !w.hasTightScheduleNotice)) {
                 currentScheduleConflictMsg = '';
@@ -218,20 +215,14 @@
 
         if (submitBtn) submitBtn.disabled = true;
         try {
-            const res = await fetch(form.action, {
-                method: 'POST',
-                body: fd,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const payload = await res.json().catch(function () { return null; });
-            if (!res.ok || !payload || !payload.success) {
+            const payload = await window.HotelApi.post(form.getAttribute('action') || '/api/luutru/check-in', fd);
+            if (!payload || !payload.success) {
                 showError((payload && payload.message) ? payload.message : 'Không thể nhận phòng.');
                 return;
             }
 
+            if (window.HotelToast) window.HotelToast.show(payload.message || 'Nhận phòng thành công.', 'success');
             window.location.href = form.dataset.returnurl || '/Phong';
-        } catch {
-            showError('Lỗi kết nối đến máy chủ.');
         } finally {
             if (submitBtn) submitBtn.disabled = false;
         }

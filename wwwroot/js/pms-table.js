@@ -2,14 +2,26 @@
 (function () {
     const PAGE_SIZE_OPTIONS = [10, 15, 20, 50, 100];
 
+    const panelControllers = new WeakMap();
+
     function initTablePagination(panel) {
+        if (panelControllers.has(panel)) {
+            panelControllers.get(panel).refresh(false);
+            return;
+        }
+
         const table = panel.querySelector('table');
         if (!table || !table.tBodies || table.tBodies.length === 0) return;
 
         const tbody = table.tBodies[0];
-        const allRows = Array.from(tbody.rows).filter(function (row) {
-            return !(row.cells.length === 1 && row.cells[0].colSpan > 1);
-        });
+
+        function collectRows() {
+            return Array.from(tbody.rows).filter(function (row) {
+                return !(row.cells.length === 1 && row.cells[0].colSpan > 1);
+            });
+        }
+
+        let allRows = collectRows();
 
         const unit = panel.dataset.pmsUnit || 'dòng';
         const storeKey = 'hotel.pms.pageSize.' + (panel.dataset.pmsPageKey || window.location.pathname);
@@ -21,7 +33,6 @@
         } catch { /* ignore storage errors */ }
 
         let currentPage = 1;
-        const total = allRows.length;
 
         const footer = document.createElement('div');
         footer.className = 'pms-table-footer d-print-none';
@@ -57,6 +68,7 @@
         const tableWrap = panel.querySelector('.pms-table-wrap, .vs-scroll, .ops-scroll, .kh-table-wrap, .lp-table-wrap, .dv-table-wrap');
 
         function render() {
+            const total = allRows.length;
             const totalPages = Math.max(1, Math.ceil(total / pageSize));
             if (currentPage > totalPages) currentPage = totalPages;
             if (currentPage < 1) currentPage = 1;
@@ -88,10 +100,16 @@
             if (tableWrap) tableWrap.scrollTop = 0;
         }
 
+        function refresh(resetPage) {
+            allRows = collectRows();
+            if (resetPage) currentPage = 1;
+            render();
+        }
+
         firstBtn.addEventListener('click', function () { goTo(1); });
         prevBtn.addEventListener('click', function () { goTo(currentPage - 1); });
         nextBtn.addEventListener('click', function () { goTo(currentPage + 1); });
-        lastBtn.addEventListener('click', function () { goTo(Math.ceil(total / pageSize)); });
+        lastBtn.addEventListener('click', function () { goTo(Math.ceil(allRows.length / pageSize)); });
 
         sizeSelect.addEventListener('change', function () {
             pageSize = parseInt(sizeSelect.value, 10) || 15;
@@ -99,6 +117,7 @@
             goTo(1);
         });
 
+        panelControllers.set(panel, { refresh: refresh, goTo: goTo });
         render();
     }
 
@@ -143,8 +162,27 @@
         });
     }
 
+    window.PmsTable = {
+        refresh: function (panelOrSelector, resetPage) {
+            const panel = typeof panelOrSelector === 'string'
+                ? document.querySelector(panelOrSelector)
+                : panelOrSelector;
+            if (!panel) return;
+            const ctrl = panelControllers.get(panel);
+            if (ctrl) {
+                ctrl.refresh(!!resetPage);
+            } else {
+                initTablePagination(panel);
+            }
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('[data-pms-paginate="true"]').forEach(initTablePagination);
+        initCollapseToggles();
+    });
+
+    document.addEventListener('hotel:content-synced', function () {
         initCollapseToggles();
     });
 })();

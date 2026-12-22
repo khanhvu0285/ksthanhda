@@ -1,31 +1,22 @@
 // @ts-nocheck
 (function () {
+    let indexClickBound = false;
+    let editorKeyBound = false;
+
     function toast(message, type) {
         if (window.HotelToast) {
             window.HotelToast.show(message, type);
         }
     }
 
-    function tokenOf(form) {
-        const input = form ? form.querySelector('input[name="__RequestVerificationToken"]') : null;
-        return input ? input.value : '';
-    }
-
-    async function postJson(url, data, form) {
+    async function postJson(url, data) {
         const fd = new FormData();
-        fd.append('__RequestVerificationToken', tokenOf(form));
         Object.keys(data || {}).forEach(function (key) {
             fd.append(key, data[key]);
         });
 
-        const response = await fetch(url, {
-            method: 'POST',
-            body: fd,
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
-
-        const payload = await response.json().catch(function () { return null; });
-        if (!response.ok || !payload || payload.success !== true) {
+        const payload = await window.HotelApi.post(url, fd);
+        if (!payload || payload.success !== true) {
             const message = (payload && payload.message) ? payload.message : 'Thao tác thất bại.';
             const errors = payload && payload.errors ? ' ' + payload.errors.join(' ') : '';
             throw new Error(message + errors);
@@ -43,12 +34,14 @@
     }
 
     function initIndex() {
+        if (indexClickBound) return;
         const tokenForm = document.getElementById('mi2TokenForm');
         if (!tokenForm) return;
+        indexClickBound = true;
 
         document.addEventListener('click', async function (event) {
             const button = event.target.closest('[data-action]');
-            if (!button) return;
+            if (!button || !document.getElementById('mi2TokenForm')) return;
 
             const action = button.dataset.action;
             const id = button.dataset.id;
@@ -59,21 +52,21 @@
 
             try {
                 if (action === 'print') {
-                    const result = await postJson('/MauIn/InThu', { id: id }, tokenForm);
+                    const result = await postJson('/api/mauin/inthu', { id: id });
                     toast(result.message || 'Đã gửi bản in thử.', 'success');
                 } else if (action === 'default') {
-                    const result = await postJson('/MauIn/MacDinh', { id: id }, tokenForm);
+                    const result = await postJson('/api/mauin/macdinh', { id: id });
                     toast(result.message || 'Đã đặt mẫu mặc định.', 'success');
-                    window.location.reload();
+                    await window.HotelApi.syncContent();
                 } else if (action === 'toggle') {
                     const enabled = button.dataset.enabled === 'true';
-                    const result = await postJson('/MauIn/BatTat', { id: id, enabled: enabled ? 'false' : 'true' }, tokenForm);
+                    const result = await postJson('/api/mauin/battat', { id: id, enabled: enabled ? 'false' : 'true' });
                     toast(result.message || 'Đã cập nhật trạng thái.', 'success');
-                    window.location.reload();
+                    await window.HotelApi.syncContent();
                 } else if (action === 'duplicate') {
-                    const result = await postJson('/MauIn/NhanBan', { id: id }, tokenForm);
+                    const result = await postJson('/api/mauin/nhanban', { id: id });
                     toast(result.message || 'Đã tạo bản sao.', 'success');
-                    window.location.reload();
+                    await window.HotelApi.syncContent();
                 } else if (action === 'reset') {
                     const name = button.dataset.name || 'mẫu này';
                     const confirmed = await confirmAction({
@@ -83,9 +76,9 @@
                     });
                     if (!confirmed) return;
 
-                    const result = await postJson('/MauIn/KhoiPhuc', { id: id }, tokenForm);
+                    const result = await postJson('/api/mauin/khoiphuc', { id: id });
                     toast(result.message || 'Đã khôi phục mẫu.', 'success');
-                    window.location.reload();
+                    await window.HotelApi.syncContent();
                 } else if (action === 'delete') {
                     const name = button.dataset.name || 'mẫu này';
                     const confirmed = await confirmAction({
@@ -95,9 +88,9 @@
                     });
                     if (!confirmed) return;
 
-                    const result = await postJson('/MauIn/Xoa', { id: id }, tokenForm);
+                    const result = await postJson('/api/mauin/xoa', { id: id });
                     toast(result.message || 'Đã xóa mẫu.', 'success');
-                    window.location.reload();
+                    await window.HotelApi.syncContent();
                 }
             } catch (error) {
                 toast(error.message || 'Thao tác thất bại.', 'error');
@@ -112,7 +105,6 @@
         const root = document.getElementById('mi2Editor');
         if (!root) return;
 
-        const form = document.getElementById('mi2EditorForm');
         const textarea = document.getElementById('mi2Json');
         const saveBtn = document.getElementById('mi2SaveBtn');
         const previewBtn = document.getElementById('mi2PreviewBtn');
@@ -141,7 +133,7 @@
 
         async function save() {
             if (!textarea) return null;
-            const result = await postJson('/MauIn/Luu', { id: id, json: textarea.value }, form);
+            const result = await postJson('/api/mauin/luu', { id: id, json: textarea.value });
             toast(result.message || 'Đã lưu biểu mẫu.', 'success');
             refreshPreview();
             return result;
@@ -164,13 +156,8 @@
             });
         }
 
-        if (previewBtn) {
-            previewBtn.addEventListener('click', refreshPreview);
-        }
-
-        if (paperSelect) {
-            paperSelect.addEventListener('change', refreshPreview);
-        }
+        if (previewBtn) previewBtn.addEventListener('click', refreshPreview);
+        if (paperSelect) paperSelect.addEventListener('change', refreshPreview);
 
         if (formatBtn && textarea) {
             formatBtn.addEventListener('click', function () {
@@ -192,7 +179,7 @@
 
                 try {
                     await save();
-                    const result = await postJson('/MauIn/InThu', { id: id }, form);
+                    const result = await postJson('/api/mauin/inthu', { id: id });
                     toast(result.message || 'Đã gửi bản in thử.', 'success');
                 } catch (error) {
                     toast(error.message || 'Không in thử được.', 'error');
@@ -215,12 +202,17 @@
             });
         });
 
-        document.addEventListener('keydown', function (event) {
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
-                event.preventDefault();
-                if (saveBtn) saveBtn.click();
-            }
-        });
+        if (!editorKeyBound) {
+            editorKeyBound = true;
+            document.addEventListener('keydown', function (event) {
+                if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                    const btn = document.getElementById('mi2SaveBtn');
+                    if (!btn) return;
+                    event.preventDefault();
+                    btn.click();
+                }
+            });
+        }
     }
 
     initIndex();

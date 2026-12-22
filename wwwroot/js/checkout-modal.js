@@ -61,12 +61,8 @@
 
             const reqSeq = ++previewSeq;
             try {
-                const res = await fetch('/LuuTru/CheckOutPreview?luuTruId=' + encodeURIComponent(luuTruId), {
-                    method: 'GET',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const payload = await res.json().catch(function () { return null; });
-                if (reqSeq !== previewSeq || !res.ok || !payload || !payload.success || !payload.data) return;
+                const payload = await window.HotelApi.get('/api/luutru/check-out-preview', { luuTruId: luuTruId });
+                if (reqSeq !== previewSeq || !payload || !payload.success || !payload.data) return;
 
                 const d = payload.data;
                 baseDebt = Number(d.conNo || 0);
@@ -121,25 +117,17 @@
             if (coError) { coError.textContent = ''; coError.classList.add('d-none'); }
             if (coBtn) coBtn.disabled = true;
             try {
-                const res = await fetch(coForm.action, {
-                    method: 'POST',
-                    body: new FormData(coForm),
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const payload = await res.json().catch(function () { return null; });
-                if (!res.ok || !payload || !payload.success) {
+                const payload = await window.HotelApi.post(coForm.getAttribute('action') || '/api/luutru/check-out', new FormData(coForm));
+                if (!payload || !payload.success) {
                     if (coError) {
                         coError.textContent = (payload && payload.message) ? payload.message : 'Thao tác trả phòng thất bại.';
                         coError.classList.remove('d-none');
                     }
                     return;
                 }
-                window.location.reload();
-            } catch {
-                if (coError) {
-                    coError.textContent = 'Lỗi kết nối đến máy chủ.';
-                    coError.classList.remove('d-none');
-                }
+                coModal.hide();
+                if (window.HotelToast) window.HotelToast.show(payload.message || 'Trả phòng thành công.', 'success');
+                await window.HotelApi.syncContent();
             } finally {
                 if (coBtn) coBtn.disabled = false;
             }
@@ -149,6 +137,10 @@
     }
 
     let instance = null;
+
+    document.addEventListener('hotel:content-synced', function () {
+        instance = null;
+    });
 
     window.HotelCheckOutModal = {
         bind: function (selector) {

@@ -6,18 +6,16 @@ using Microsoft.AspNetCore.Mvc;
 namespace Hotel.Controllers;
 
 /// <summary>
-/// Quản lý biểu mẫu in chuẩn: danh sách mẫu JSON, sửa bố cục, xem trước và đặt mặc định.
+/// Quản lý biểu mẫu in chuẩn: danh sách mẫu JSON, sửa bố cục và xem trước.
 /// </summary>
 [Authorize(Policy = Policies.AdminOrIT)]
 public class MauInController : BaseMvcController
 {
     private readonly IPrintTemplateService _templates;
-    private readonly IPrinterService _printerService;
 
-    public MauInController(IPrintTemplateService templates, IPrinterService printerService)
+    public MauInController(IPrintTemplateService templates)
     {
         _templates = templates;
-        _printerService = printerService;
     }
 
     [HttpGet]
@@ -35,38 +33,6 @@ public class MauInController : BaseMvcController
 
         return View(result.Data);
     }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult Luu(string id, string? json)
-    {
-        var result = _templates.SaveJson(id, json);
-        return result.Success ? Json(result) : StatusCode(result.Code, result);
-    }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult MacDinh(string id) => JsonOrStatus(_templates.SetDefault(id));
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult BatTat(string id, bool enabled) => JsonOrStatus(_templates.SetEnabled(id, enabled));
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult NhanBan(string id, string? name = null) => JsonOrStatus(_templates.Duplicate(id, name));
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult Xoa(string id) => JsonOrStatus(_templates.Delete(id));
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult KhoiPhuc(string id) => JsonOrStatus(_templates.ResetToDefault(id));
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult InThu(string id) => JsonOrStatus(_printerService.PrintTemplateSample(id));
 
     [HttpGet]
     public IActionResult XemTruoc(string id, int? rong)
@@ -93,10 +59,4 @@ public class MauInController : BaseMvcController
         Response.Headers.CacheControl = "no-store";
         return Content(result.Data, "text/html; charset=utf-8");
     }
-
-    private IActionResult JsonOrStatus(Result result) =>
-        result.Success ? Json(result) : StatusCode(result.Code, result);
-
-    private IActionResult JsonOrStatus<T>(Result<T> result) =>
-        result.Success ? Json(result) : StatusCode(result.Code, result);
 }

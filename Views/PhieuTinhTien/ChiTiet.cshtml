@@ -192,7 +192,7 @@
                         {
                             <div class="tab-pane show active" id="foActDv" role="tabpanel">
                                 <div class="fo-action-body">
-                                    <form asp-action="ThemDong" method="post" id="themDongFolioForm"
+                                    <form action="/api/phieutinhtien/them-dong" method="post" id="themDongFolioForm"
                                           data-phuthuquagio="@Model.GiaPhuThuQuaGioMacDinh.ToString("0")"
                                           data-sophong="@roomLabel">
                                         <div id="themDongError" class="alert alert-danger d-none py-1 small mb-2"></div>
@@ -326,7 +326,7 @@
                                             Chưa mở <strong>Ca thu ngân</strong> — nếu thu <strong>Tiền mặt</strong> hãy <a asp-controller="CaThuNgan" asp-action="Index">mở ca trước</a>.
                                         </div>
                                     }
-                                    <form asp-action="ThanhToan" method="post" id="thanhToanFolioForm">
+                                    <form action="/api/phieutinhtien/thanh-toan" method="post" id="thanhToanFolioForm">
                                         <div id="thanhToanError" class="alert alert-danger d-none py-1 small mb-2"></div>
                                         <input type="hidden" name="PhieuTinhTienId" value="@Model.PhieuTinhTien.PhieuTinhTienId" />
 
@@ -681,7 +681,7 @@
                                                                         data-khachhangid="@gk.KhachHangId"
                                                                         data-luutruid="@gk.LuuTruId"
                                                                         data-ten="@gk.HoTen"
-                                                                        data-url="@Url.Action("DoiDaiDien", "LuuTru")">
+                                                                        data-url="/api/luutru/doi-dai-dien">
                                                                     Đặt đại diện
                                                                 </button>
                                                                 <button type="button"
@@ -689,7 +689,7 @@
                                                                         data-id="@gk.LuuTruKhachId"
                                                                         data-luutruid="@gk.LuuTruId"
                                                                         data-ten="@gk.HoTen"
-                                                                        data-url="@Url.Action("XoaKhach", "LuuTru")">
+                                                                        data-url="/api/luutru/xoa-khach">
                                                                     Gỡ
                                                                 </button>
                                                             </div>
@@ -773,7 +773,7 @@
     <div class="modal fade fo-modal" id="themKhachPhongModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
-                <form asp-controller="LuuTru" asp-action="ThemKhach" method="post" enctype="multipart/form-data" id="themKhachPhongForm">
+                <form action="/api/luutru/them-khach" method="post" enctype="multipart/form-data" id="themKhachPhongForm">
                     <div class="modal-header">
                         <h5 class="modal-title">Xếp thêm khách vào @roomLabel</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -837,7 +837,7 @@
     <div class="modal fade fo-modal" id="doiDaiDienModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
-                <form asp-controller="LuuTru" asp-action="DoiDaiDien" method="post" enctype="multipart/form-data" id="doiDaiDienForm">
+                <form action="/api/luutru/doi-dai-dien" method="post" enctype="multipart/form-data" id="doiDaiDienForm">
                     <div class="modal-header">
                         <h5 class="modal-title">Đổi người đại diện @roomLabel</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -901,7 +901,7 @@
     <div class="modal fade fo-modal" id="folioCheckOutModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
-                <form asp-controller="LuuTru" asp-action="CheckOut" method="post" id="folioCheckOutForm">
+                <form action="/api/luutru/check-out" method="post" id="folioCheckOutForm">
                     <div class="modal-header">
                         <h5 class="modal-title">Trả phòng @roomLabel</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -970,7 +970,7 @@
     <div class="modal fade fo-modal" id="editChiTietFolioModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <form asp-action="SuaDong" method="post" id="editChiTietFolioForm">
+                <form action="/api/phieutinhtien/sua-dong" method="post" id="editChiTietFolioForm">
                     <div class="modal-header">
                         <h5 class="modal-title">Sửa chi tiết doanh thu / phụ thu</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
@@ -1029,7 +1029,7 @@
     <div class="modal fade fo-modal" id="deleteChiTietFolioModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content">
-                <form asp-action="XoaDong" method="post" id="deleteChiTietFolioForm">
+                <form action="/api/phieutinhtien/xoa-dong" method="post" id="deleteChiTietFolioForm">
                     <div class="modal-header">
                         <h5 class="modal-title text-danger">Xóa dòng chi phí</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>

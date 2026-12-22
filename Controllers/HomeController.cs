@@ -1,4 +1,3 @@
-using Hotel.Common;
 using Hotel.Models;
 using Hotel.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -10,12 +9,10 @@ namespace Hotel.Controllers;
 public class HomeController : BaseMvcController
 {
     private readonly IDashboardService _dashboardService;
-    private readonly IMenuItemService _menuItemService;
 
-    public HomeController(IDashboardService dashboardService, IMenuItemService menuItemService)
+    public HomeController(IDashboardService dashboardService)
     {
         _dashboardService = dashboardService;
-        _menuItemService = menuItemService;
     }
 
     [HttpGet]
@@ -28,20 +25,6 @@ public class HomeController : BaseMvcController
         }
 
         return View(result.Data);
-    }
-
-    [HttpGet]
-    [Authorize(Policy = Policies.AllStaff)]
-    public async Task<IActionResult> CheckMenuUrlPermission(
-        string? url,
-        CancellationToken cancellationToken = default)
-    {
-        var allowed = await _menuItemService.CheckMenuUrlPermissionAsync(
-            url ?? "/",
-            CurrentUserName,
-            cancellationToken);
-
-        return Json(new { success = true, allowed });
     }
 
     [HttpGet]
